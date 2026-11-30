@@ -1422,7 +1422,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-11-30c';
+const APP_VERSION = '2026-11-30d';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -13419,6 +13419,8 @@ async function kepcoFetch(url, init){
     if(action){
       const call = kepcoExtCall(action, payload, action === 'nearest' ? 600000 : 90000);
       const r = await (init.signal ? Promise.race([call, new Promise((_, rej) => { if(init.signal.aborted) rej(new DOMException('aborted', 'AbortError')); init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))); })]) : call);
+      /* 2026-11-30: 이 PC 조회가 한전ON에 막히면(403/429) 중계 서버로 한 번 더 — 둘 중 하나라도 열려 있으면 조회됨 */
+      if(r && (r.status === 403 || r.status === 429)){ if(typeof kepcoDebug !== 'undefined' && kepcoDebug){ kepcoDebug.extErr = '이 PC 조회도 한전ON이 막음(HTTP ' + r.status + ') → 중계 서버로 시도'; kepcoDebug.via = 'worker'; } return fetch(url, init); }
       if(r && r.status){
         if(typeof kepcoDebug !== 'undefined' && kepcoDebug) kepcoDebug.via = 'ext';
         return new Response(JSON.stringify(r.json || {}), { status: r.status, headers: { 'Content-Type': 'application/json' } });
