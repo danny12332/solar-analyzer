@@ -159,7 +159,7 @@
   .cs-tabs button i{display:none;width:7px;height:7px;border-radius:50%;background:var(--leaf);margin-left:5px;vertical-align:middle;}
   .cs-tabs button.has i{display:inline-block;}
   .cs-tabs button.on.has i{background:#9BE28A;}
-  #railPaneConsult[data-cs-tab="land"] [data-cs]:not([data-cs="land"]), #railPaneConsult[data-cs-tab="kepco"] [data-cs]:not([data-cs="kepco"]), #railPaneConsult[data-cs-tab="bld"] [data-cs]:not([data-cs="bld"]), #railPaneConsult[data-cs-tab="site"] [data-cs]:not([data-cs="site"]), #railPaneConsult[data-cs-tab="links"] [data-cs]:not([data-cs="links"]){display:none !important;}
+  #railPaneConsult[data-cs-tab="land"] [data-cs]:not([data-cs="land"]), #railPaneConsult[data-cs-tab="kepco"] [data-cs]:not([data-cs="kepco"]), #railPaneConsult[data-cs-tab="bld"] [data-cs]:not([data-cs="bld"]), #railPaneConsult[data-cs-tab="site"] [data-cs]:not([data-cs="site"]), #railPaneConsult[data-cs-tab="links"] [data-cs]:not([data-cs="links"]), #railPaneConsult[data-cs-tab="multi"] [data-cs]:not([data-cs="multi"]){display:none !important;}
   /* 왼쪽 패널 탭: 컨설팅 · 배치도 · 제안서 */
   .rail-tabs{position:sticky;top:0;z-index:3;display:flex;gap:2px;background:#1C2430;border-radius:var(--r-md);padding:4px;box-shadow:var(--shadow);}
   .rail-tab-btn{flex:1;border:none;background:transparent;color:#B8C2CE;font-family:inherit;font-size:14px;font-weight:700;padding:9px 6px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;}
@@ -652,6 +652,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
           <button type="button" role="tab" data-t="bld" onclick="csTab('bld')">건축물대장<i></i></button>
           <button type="button" role="tab" data-t="site" onclick="csTab('site')">부지 조건<i></i></button>
           <button type="button" role="tab" data-t="links" onclick="csTab('links')">지도·연락처<i></i></button>
+          <button type="button" role="tab" data-t="multi" onclick="csTab('multi')">여러 필지<i></i></button>
         </div>
         <div class="lookups">
           <div data-cs="land">
@@ -670,6 +671,17 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
           </div>
         </div>
         <p id="parcelStatus" class="hint" style="margin-top:8px;min-height:18px;"></p>
+        <div data-cs="multi">
+          <p class="hint" style="margin:10px 0 6px;">지번 주소를 <b>한 줄에 하나씩</b> 넣으면 필지마다 토지대장·공시지가·토지이용계획을 조회해 한 번에 요약합니다(최대 30필지). 둘째 줄부터는 번지만 적어도 됩니다(예: <code>497</code>).</p>
+          <textarea id="multiInput" rows="7" placeholder="전북 고창군 부안면 수동리 496&#10;497&#10;498&#10;510" style="width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;padding:8px;border:1px solid var(--card-line);border-radius:8px;resize:vertical;"></textarea>
+          <div style="display:flex;flex-direction:column;gap:5px;margin:8px 0;font-size:12.5px;">
+            <label><input type="checkbox" id="multiComb" checked> 합친 한 사업지 기준 판정도 넣기 <span class="sum-muted">(지목 분류·용도지역이 모두 같을 때)</span></label>
+            <label><input type="checkbox" id="multiDetail"> 필지별 상세(부담금 내역·토지이용계획)도 붙이기</label>
+            <label>한전ON 여유용량 <select id="multiKepco" style="padding:2px 4px;"><option value="one" selected>가장 큰 필지 1곳만 조회</option><option value="dong">리·동마다 1곳씩 조회</option><option value="none">조회 안 함</option></select></label>
+          </div>
+          <button class="run sun" id="multiRunBtn" onclick="multiRun()">🧾 여러 필지 분석 리포트 만들기</button>
+          <p id="multiStatus" class="hint" style="margin-top:8px;min-height:18px;"></p>
+        </div>
         <div data-cs="links">
         <div id="contactPanel"></div>
         <div id="mapLinks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"></div>
@@ -1437,7 +1449,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-02f';
+const APP_VERSION = '2026-12-02i';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2108,7 +2120,10 @@ let autoAnalyzeSeq = 0;
 async function autoKepcoAfterAnalysis(seq){
   if(!lastJibunAddress) return;
   try{
-    await checkKepcoCapacity();
+    if(vwEarlyKepco && vwEarlyKepco.addr === lastJibunAddress && Date.now() - vwEarlyKepco.t < 120000){ /* 방금 먼저 조회했으면 다시 보내지 않고 끝나기만 기다림 */
+      for(let i = 0; i < 600 && kepcoRunning; i++) await new Promise(r => setTimeout(r, 200));
+      if(seq === autoAnalyzeSeq && document.querySelector('#resultsWrap .sum-card')) runAnalysis();
+    } else await checkKepcoCapacity();
   }catch(e){ console.warn('auto kepco', e); }
   if(seq !== autoAnalyzeSeq) return; // 그 사이 다른 주소를 검색했으면 갱신하지 않음
   if(document.querySelector('#resultsWrap .sum-card')){
@@ -2459,6 +2474,7 @@ function parseVworldGeom(geomLike){
 }
 
 let parcelGroupId = null; // 현재 표시중인 필지 경계선의 그룹 id
+let vwFallbackSeq = 0, vwEarlyKepco = null; /* vwEarlyKepco: 브이월드를 기다리지 않고 먼저 시작한 한전 조회(같은 주소를 곧바로 또 조회하지 않게) */
 
 async function showParcelBoundary(){
   const statusEl = document.getElementById('parcelStatus');
@@ -2470,6 +2486,14 @@ async function showParcelBoundary(){
   statusEl.textContent = '필지 경계 조회 중...';
   statusEl.style.color = 'var(--ink-soft)';
   if(parcelGroupId){ removeMeasureGroup(parcelGroupId); parcelGroupId = null; }
+  /* 브이월드가 늦거나 답이 없어도 한전ON·건축물대장은 따로 조회(2026-12-02): 3초 안에 필지 경계가 안 오면 먼저 시작 */
+  const vwSeq = ++vwFallbackSeq; let vwFallbackDone = false;
+  const vwFallback = why => { if(vwFallbackDone || vwSeq !== vwFallbackSeq || !lastJibunAddress) return; vwFallbackDone = true;
+    vwEarlyKepco = { addr: lastJibunAddress, t: Date.now() };
+    try{ checkKepcoCapacity(); }catch(e){} try{ checkBuildingRegister(); }catch(e){}
+    if(why === 'slow'){ statusEl.textContent = '필지 경계 조회 중... (브이월드 응답이 늦어 한전ON·건축물대장을 먼저 조회합니다)'; } };
+  const vwSlowTimer = setTimeout(() => vwFallback('slow'), 3000);
+  const vwFailNote = ' — 브이월드(필지 경계·토지이용·공시지가) 없이 한전ON 여유용량과 건축물대장은 따로 조회했습니다(한전 용량·건축물대장 칸 확인).';
 
   try{
     const lat = lastLatLng.getLat(), lng = lastLatLng.getLng();
@@ -2485,14 +2509,16 @@ async function showParcelBoundary(){
 
     const resp = data && data.response;
     if(!resp || resp.status !== 'OK'){
-      statusEl.textContent = `❌ 이 위치의 필지 경계를 찾지 못했습니다${resp && resp.status ? ' (status: '+resp.status+')' : ''}.`;
+      clearTimeout(vwSlowTimer); vwFallback('fail');
+      statusEl.textContent = `❌ 이 위치의 필지 경계를 찾지 못했습니다${resp && resp.status ? ' (status: '+resp.status+')' : ''}.` + (vwFallbackDone ? vwFailNote : '');
       statusEl.style.color = '#b3402a';
       return;
     }
     const fc = resp.result && resp.result.featureCollection;
     const features = fc && fc.features;
     if(!features || features.length === 0){
-      statusEl.textContent = '❌ 이 위치의 필지 경계를 찾지 못했습니다. 브이월드 연속지적도에 등록되지 않은 지역일 수 있습니다.';
+      clearTimeout(vwSlowTimer); vwFallback('fail');
+      statusEl.textContent = '❌ 이 위치의 필지 경계를 찾지 못했습니다. 브이월드 연속지적도에 등록되지 않은 지역일 수 있습니다.' + (vwFallbackDone ? vwFailNote : '');
       statusEl.style.color = '#b3402a';
       return;
     }
@@ -2506,6 +2532,7 @@ async function showParcelBoundary(){
       return;
     }
 
+    clearTimeout(vwSlowTimer);
     const map = ensureKakaoMap();
     const kakaoPath = path.map(p => new kakao.maps.LatLng(p.lat, p.lng));
     const poly = new kakao.maps.Polygon({
@@ -2522,9 +2549,9 @@ async function showParcelBoundary(){
     statusEl.style.color = 'var(--ink-soft)';
   }catch(err){
     console.error(err);
-    statusEl.textContent = '❌ 조회 중 오류가 발생했습니다: ' + err.message;
+    clearTimeout(vwSlowTimer); vwFallback('fail');
+    statusEl.textContent = '❌ 조회 중 오류가 발생했습니다: ' + err.message + (vwFallbackDone ? vwFailNote : '');
     statusEl.style.color = '#b3402a';
-    try{ if(lastJibunAddress) checkKepcoCapacity(); }catch(e){} // 필지 경계를 못 받아도 한전 조회는 자동으로 진행(2026-11-26)
   }
 }
 
@@ -13053,6 +13080,273 @@ async function openGov24ForBldrgst(){
 // 건축물대장 조회 결과를 인쇄용 창으로 열어 "PDF로 저장" (브라우저 인쇄 대화상자) — 정식 증명서가 아닌 조회 결과 출력물
 let lastBldrgst = null;
 // 건축물대장 조회 결과 → PDF 파일 바로 저장(인쇄 대화상자 없이, A4 세로, 캔버스 → canvasesToPdfA4). 여러 동이면 쪽을 이어서 만듦
+// ===== 여러 필지 분석 리포트 (2026-12-02): 지번을 여러 줄로 넣으면 필지마다 토지대장·공시지가·토지이용계획을 조회해 한 필지 분석과 같은 계산(runAnalysis)으로 판정하고, 합계와 함께 표·PDF로 정리 =====
+let multiCapture = null;      /* 값이 있으면 runAnalysis 결과를 화면에 그리지 않고 여기에 담음 */
+let multiReport = null;       /* 마지막 여러 필지 분석 결과 */
+let multiRunning = false;
+function multiGeocode(q){ return new Promise(res => { try{ new kakao.maps.services.Geocoder().addressSearch(q, (r, st) => res(st === kakao.maps.services.Status.OK && r && r.length ? r : [])); }catch(e){ res([]); } }); }
+function multiPnuOf(a){ /* 카카오 지번 주소 → PNU 19자리(법정동코드 10 + 대지1/산2 + 본번 4 + 부번 4) */
+  if(!a || !/^\d{10}$/.test(a.b_code || '') || !a.main_address_no) return '';
+  return a.b_code + (a.mountain_yn === 'Y' ? '2' : '1') + String(a.main_address_no).padStart(4, '0') + String(a.sub_address_no || '0').padStart(4, '0');
+}
+function multiSetStatus(t){ const el = document.getElementById('multiStatus'); if(el) el.textContent = t; }
+async function multiRun(){
+  if(multiRunning) return;
+  const ta = document.getElementById('multiInput'); if(!ta) return;
+  const lines = [...new Set(ta.value.split(/[\n;]+/).map(x => x.trim()).filter(Boolean))];
+  if(!lines.length){ multiSetStatus('지번 주소를 한 줄에 하나씩 넣어 주세요.'); return; }
+  if(lines.length > 30){ multiSetStatus(`한 번에 30필지까지 분석합니다(지금 ${lines.length}줄). 나눠서 넣어 주세요.`); return; }
+  /* "…리 496, 497, 498"처럼 뒤 줄에 번지만 있으면 앞 줄의 동·리까지를 붙임 */
+  let prefix = ''; const qs = lines.map(l => { if(/^(산\s*)?\d+(-\d+)?$/.test(l) && prefix) return prefix + ' ' + l; const m = l.match(/^(.*\S)\s+(산\s*)?\d+(-\d+)?$/); if(m) prefix = m[1]; return l; });
+  const kepcoMode = (document.getElementById('multiKepco') || {}).value || 'one';
+  const btn = document.getElementById('multiRunBtn'); multiRunning = true; if(btn) btn.disabled = true;
+  const g = id => document.getElementById(id);
+  const formIds = ['landCategory', 'farmZone', 'forestType', 'slope', 'useZone', 'area', 'price'];
+  const noteIds = ['jimokNote', 'areaNote', 'zoneNote', 'priceNote'];
+  const snap = { vals: formIds.map(id => g(id) ? g(id).value : null), notes: noteIds.map(id => g(id) ? [g(id).textContent, g(id).className] : null), land: lastLandInfo, jibun: lastJibunAddress, pnu: lastParcelPnu, kep: lastKepcoSummary };
+  const rows = []; const started = new Date();
+  try{
+    for(let i = 0; i < qs.length; i++){
+      const q = qs[i]; const row = { input: lines[i], query: q, ok: false };
+      rows.push(row); multiSetStatus(`(${i + 1}/${qs.length}) ${q} — 주소 확인 중…`);
+      const gr = await multiGeocode(q); const hit = gr.find(x => x.address && multiPnuOf(x.address));
+      if(!hit){ row.err = gr.length ? '지번(본번)까지 확인되지 않는 주소 — 지번 주소로 넣어 주세요' : '카카오 주소 검색 결과 없음'; continue; }
+      row.addr = hit.address.address_name; row.pnu = multiPnuOf(hit.address); row.lat = parseFloat(hit.y); row.lng = parseFloat(hit.x);
+      row.dong = [hit.address.region_1depth_name, hit.address.region_2depth_name, hit.address.region_3depth_h_name || '', hit.address.region_3depth_name].filter(Boolean).join(' ');
+      row.dongKey = hit.address.b_code;
+      multiSetStatus(`(${i + 1}/${qs.length}) ${row.addr} — 토지대장·공시지가·토지이용계획 조회 중…`);
+      let info; try{ info = await fetchLandInfo(row.pnu); }catch(e){ const em = String(e && e.message ? e.message : e); row.err = '토지 공부정보 조회 실패: ' + (/응답 없음/.test(em) ? '브이월드가 토지대장·공시지가·토지이용계획 모두 응답하지 않음(없는 지번이거나 브이월드 장애)' : em); continue; }
+      row.jimok = info.jimok || ''; row.area = info.area || 0; row.price = info.price || null;
+      row.uses = info.uses || []; row.infoErr = info.errors || {};
+      const zoneIn = row.uses.filter(u => useZoneKeyFromName(u.name) && /포함/.test(u.rel || '')); row.zoneNames = [...new Set(zoneIn.map(u => u.name))];
+      /* 한 필지 분석과 같은 계산: 입력 양식에 넣고 runAnalysis 결과만 받아 옴(화면은 그리지 않음) */
+      let allSet = false; try{ allSet = applyLandInfoToForm(info); }catch(e){ row.calcErr = '양식 반영 오류: ' + e.message; }
+      row.flags = landUseRegulationFlags().filter(f => f.level !== 'note').map(f => ({ level: f.level, title: f.title || f.name || '', short: f.short || '' }));
+      if(!allSet || !(row.area > 0)){
+        row.calc = false; row.why = noteIds.map(id => g(id) ? g(id).textContent : '').filter(t => /^⚠|직접 골라/.test(t)).join(' / ') || (row.area > 0 ? '' : '토지대장 면적 없음');
+      } else {
+        multiCapture = {}; try{ runAnalysis(); }catch(e){ row.calcErr = '분석 계산 오류: ' + e.message; } const r = multiCapture.r; multiCapture = null;
+        if(r){ row.calc = true; row.cat = r.cat; row.zoneKey = g('useZone').value; row.zoneLabel = r.zone.label; row.farmZone = g('farmZone').value; row.forestType = g('forestType').value;
+          row.stamp = r.stampText.replace('\n', ' '); row.stampClass = r.stampClass; row.limit = r.effectiveLimit; row.block = r.absoluteBlock || '';
+          row.chargeTotal = r.chargeTotal; row.chargeRows = r.chargeRows.map(c => ({ label: c.label, amount: c.amount, note: c.note })); row.civilTotal = r.civilTotal;
+          row.checklist = r.checklist.filter(c => c.tag !== 'clear').map(c => ({ tag: c.tag, title: String(c.title).replace(/<[^>]+>/g, '') }));
+          row.kw = densityTargetKw(r.area, false); row.ok = true; }
+        else row.calc = false;
+      }
+    }
+    /* 합친 한 사업지 기준(지목 분류·용도지역이 모두 같을 때만): 면적 합계로 규모·평가 대상 판정 */
+    const done = rows.filter(r => r.calc); let combined = null;
+    const same = k => done.every(r => r[k] === done[0][k]);
+    if(done.length >= 2 && same('cat') && same('zoneKey') && same('farmZone') && same('forestType')){
+      const sum = done.reduce((s, r) => s + r.area, 0);
+      g('landCategory').value = done[0].cat; g('landCategory').dispatchEvent(new Event('change')); g('farmZone').value = done[0].farmZone; g('forestType').value = done[0].forestType; g('useZone').value = done[0].zoneKey; g('area').value = sum; lastLandInfo = { uses: [] };
+      multiCapture = {}; try{ runAnalysis(); }catch(e){} const r = multiCapture.r; multiCapture = null;
+      if(r) combined = { area: sum, stamp: done.some(x => x.block) ? '원칙적 불허 필지 포함' : r.stampText.replace('\n', ' '), stampClass: done.some(x => x.block) ? '' : r.stampClass, limit: r.effectiveLimit, zoneLabel: r.zone.label,
+        items: r.checklist.filter(c => /개발행위허가|소규모환경영향평가|재해영향평가/.test(c.title)).map(c => ({ tag: c.tag, title: String(c.title).replace(/<[^>]+>/g, ''), desc: String(c.desc).replace(/<[^>]+>/g, '') })) };
+    }
+    /* 한전ON: 요청 수를 줄이려고 고른 필지만 조회 */
+    const kepco = [];
+    if(kepcoMode !== 'none'){
+      const cand = rows.filter(r => r.addr); let targets = [];
+      if(kepcoMode === 'one'){ const big = cand.slice().sort((a, b) => (b.area || 0) - (a.area || 0))[0]; if(big) targets = [big]; }
+      else { const seen = new Set(); cand.slice().sort((a, b) => (b.area || 0) - (a.area || 0)).forEach(r => { if(!seen.has(r.dongKey)){ seen.add(r.dongKey); targets.push(r); } }); }
+      for(const t of targets){
+        multiSetStatus(`한전ON 여유용량 조회 중… ${t.addr}`);
+        lastJibunAddress = t.addr; lastKepcoSummary = null;
+        try{ await checkKepcoCapacity(); for(let k = 0; k < 900 && kepcoRunning; k++) await new Promise(r => setTimeout(r, 200)); }catch(e){}
+        const s = lastKepcoSummary; const mw = v => { const m = (Number(v) || 0) / 1000; return (Math.abs(m) >= 100 ? Math.round(m) : Math.round(m * 10) / 10).toLocaleString('ko-KR') + 'MW'; };
+        if(s && !s.failed && s.lines && s.lines.length) kepco.push({ addr: t.addr, usedJibun: s.jibun || '', level: s.matchLevel || '', text: s.lines.map(l => `${l.subst}변전소 ${mw(l.vol1)}, #${l.mtr} MTR-${mw(l.vol2)}, ${l.dl}DL-${mw(l.vol3)} 출력제어조건부-${mw(l.ctrlOk ? l.ctrlA : 0)} ${l.vol1 > 0 && l.vol2 > 0 && l.vol3 > 0 ? '(여유)' : '(부족)'}`).join(' / '), guides: s.guides || [] });
+        else kepco.push({ addr: t.addr, fail: s && s.reason ? String(s.reason).replace(/<[^>]+>/g, '') : '결과 없음' });
+      }
+    }
+    multiReport = { rows, combined, kepco, kepcoMode, at: started, opts: { detail: !!(g('multiDetail') || {}).checked, comb: !!(g('multiComb') || {}).checked } };
+    multiRender();
+    const nOk = rows.filter(r => r.calc).length, nFail = rows.filter(r => r.err).length;
+    multiSetStatus(`✅ ${rows.length}필지 중 분석 ${nOk} · 자동 계산 제외 ${rows.length - nOk - nFail} · 조회 실패 ${nFail} — 오른쪽 결과 맨 위에 표시했습니다.`);
+  }catch(e){ console.error(e); multiSetStatus('❌ 여러 필지 분석 중 오류: ' + (e && e.message ? e.message : e)); }
+  finally{
+    multiCapture = null;
+    formIds.forEach((id, i) => { const el = g(id); if(el && snap.vals[i] !== null){ el.value = snap.vals[i]; if(el.tagName === 'SELECT') el.dispatchEvent(new Event('change')); } });
+    noteIds.forEach((id, i) => { const el = g(id); if(el && snap.notes[i]){ el.textContent = snap.notes[i][0]; el.className = snap.notes[i][1]; } });
+    lastLandInfo = snap.land; lastJibunAddress = snap.jibun; lastParcelPnu = snap.pnu; if(kepcoMode === 'none') lastKepcoSummary = snap.kep;
+    multiRunning = false; if(btn) btn.disabled = false;
+  }
+}
+function multiTotals(R){
+  const rows = R.rows, calc = rows.filter(r => r.calc), withArea = rows.filter(r => r.area > 0);
+  const byJimok = {}; withArea.forEach(r => { byJimok[r.jimok || '미상'] = (byJimok[r.jimok || '미상'] || 0) + r.area; });
+  return { n: rows.length, nCalc: calc.length, nNoCalc: rows.filter(r => !r.err && !r.calc).length, nFail: rows.filter(r => r.err).length,
+    area: withArea.reduce((s, r) => s + r.area, 0), nArea: withArea.length, byJimok,
+    charge: calc.reduce((s, r) => s + r.chargeTotal, 0), civil: calc.reduce((s, r) => s + r.civilTotal, 0), kw: calc.reduce((s, r) => s + r.kw, 0),
+    nBlock: calc.filter(r => r.block).length, stamps: calc.reduce((o, r) => { o[r.stamp] = (o[r.stamp] || 0) + 1; return o; }, {}) };
+}
+function multiFlagText(r){ /* 계산된 필지: 한 필지 분석 체크리스트의 불허·확인 항목(이격거리·진입로는 여러 필지 분석에서 조사하지 않아 뺌) / 계산 제외 필지: 토지이용계획 규제 항목만 */
+  if(r.calc){ let a = (r.checklist || []).filter(c => !/^이격거리|^진입로/.test(c.title)).map(c => (c.tag === 'need' ? '⛔ ' : '⚠ ') + c.title);
+    if(a.filter(x => x[0] === '⛔').length > 1) a = a.filter(x => x !== '⛔ 절대/원칙적 제한 지역'); return [...new Set(a)]; }
+  return [...new Set((r.flags || []).filter(f => f.level !== 'info').map(f => ((f.level === 'block' || f.level === 'need') ? '⛔ ' : '⚠ ') + (f.title || f.short)))]; }
+function multiRender(){
+  const R = multiReport; if(!R) return; const T = multiTotals(R);
+  let wrap = document.getElementById('multiWrap');
+  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'multiWrap'; const rs = document.getElementById('resultsWrap'); rs.parentNode.insertBefore(wrap, rs); }
+  const n0 = v => Math.round(v).toLocaleString('ko-KR'); const p2 = v => String(v).padStart(2, '0'); const d = R.at;
+  const when = `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const td = 'padding:6px 8px;border:1px solid var(--line);vertical-align:top;';
+  const stampCol = c => c === 'ok' ? 'var(--leaf)' : c === 'warn' ? 'var(--sun-deep)' : 'var(--coral)';
+  const body = R.rows.map((r, i) => {
+    if(r.err) return `<tr><td style="${td}">${i + 1}</td><td style="${td}">${escLand(r.addr || r.input)}</td><td style="${td}color:var(--coral);" colspan="8">조회 실패 — ${escLand(r.err)}</td></tr>`;
+    const flags = multiFlagText(r).map(escLand).join('<br>') || '<span class="sum-muted">없음</span>';
+    const price = r.price && r.price.price ? `${n0(r.price.price)}원/㎡<br><span class="sum-muted">${r.price.year}년</span>` : '<span class="sum-muted">미조회</span>';
+    const zone = r.zoneNames && r.zoneNames.length ? r.zoneNames.map(escLand).join(', ') : '<span class="sum-muted">확인 안 됨</span>';
+    const calcCells = r.calc ? `<td style="${td}font-weight:700;color:${stampCol(r.stampClass)};">${escLand(r.stamp)}</td><td style="${td}text-align:right;">${n0(r.chargeTotal)}원</td><td style="${td}text-align:right;">약 ${n0(r.kw)}kW</td>`
+      : `<td style="${td}color:#7A4E05;" colspan="3">자동 계산 제외${r.why ? ' — ' + escLand(r.why) : ''}${r.calcErr ? ' — ' + escLand(r.calcErr) : ''}</td>`;
+    return `<tr><td style="${td}">${i + 1}</td><td style="${td}"><b>${escLand(r.addr)}</b><br><span class="sum-muted">PNU ${r.pnu}</span></td><td style="${td}">${escLand(r.jimok || '-')}</td><td style="${td}text-align:right;">${r.area ? n0(r.area) + '㎡' : '-'}</td><td style="${td}">${zone}</td><td style="${td}text-align:right;">${price}</td><td style="${td}">${flags}</td>${calcCells}</tr>`;
+  }).join('');
+  const jimokTxt = Object.entries(T.byJimok).map(([k, v]) => `${escLand(k)} ${n0(v)}㎡`).join(' · ');
+  const stampTxt = Object.entries(T.stamps).map(([k, v]) => `${escLand(k)} ${v}필지`).join(' · ');
+  const comb = R.opts.comb ? (R.combined ? `<div class="sum-row"><span class="sum-k">합친 한 사업지 기준</span><span class="sum-v"><b style="color:${stampCol(R.combined.stampClass)};">${escLand(R.combined.stamp)}</b> — ${escLand(R.combined.zoneLabel)} · 합계 ${n0(R.combined.area)}㎡ (개발행위허가 규모 상한 ${n0(R.combined.limit)}㎡)<br>${R.combined.items.map(c => `${c.tag === 'clear' ? '✔' : c.tag === 'need' ? '⛔' : '⚠'} ${escLand(c.title)} — ${escLand(c.desc)}`).join('<br>')}<br><span class="sum-muted">필지를 한 사업으로 합산해 보는지는 관할 지자체 판단 사항입니다.</span></span></div>`
+    : `<div class="sum-row"><span class="sum-k">합친 한 사업지 기준</span><span class="sum-v sum-muted">${T.nCalc < 2 ? '계산된 필지가 2개 미만이라 합산 판정을 하지 않았습니다.' : '필지마다 지목 분류·용도지역이 달라 합산 판정을 하지 않았습니다(필지별 판정 참고).'}</span></div>`) : '';
+  const kep = R.kepcoMode === 'none' ? '' : `<div class="sum-row"><span class="sum-k">계통(한전ON)</span><span class="sum-v">${R.kepco.length ? R.kepco.map(k => k.fail ? `${escLand(k.addr)} — <span style="color:var(--coral);">조회 실패: ${escLand(k.fail)}</span>` : `<b>${escLand(k.text)}</b><br><span class="sum-muted">조회 필지 ${escLand(k.addr)}${k.usedJibun ? ' · 조회지번 ' + escLand(k.usedJibun) : ''} · ${R.kepcoMode === 'one' ? '가장 큰 필지 1곳만 조회' : '리·동마다 가장 큰 필지 1곳씩 조회'}</span>${(k.guides || []).map(t => '<br><span class="sum-guide">' + escLand(t) + '</span>').join('')}`).join('<br>') : '<span class="sum-muted">조회할 필지가 없습니다</span>'}</span></div>`;
+  const detail = R.opts.detail ? R.rows.filter(r => r.calc).map((r, i) => `<div style="margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;"><b>${escLand(r.addr)}</b> — ${escLand(r.jimok)} ${n0(r.area)}㎡ · ${escLand(r.zoneLabel)} · <b style="color:${stampCol(r.stampClass)};">${escLand(r.stamp)}</b>
+      <div style="font-size:12.5px;line-height:1.6;margin-top:4px;">${r.chargeRows.map(c => `${escLand(c.label)} <b>${n0(c.amount)}원</b> <span class="sum-muted">(${escLand(c.note)})</span>`).join('<br>')}<br>토목공사비(추정) <b>${n0(r.civilTotal)}원</b>${multiFlagText(r).length ? '<br>' + multiFlagText(r).map(escLand).join(' · ') : ''}${r.uses.length ? `<br><span class="sum-muted">토지이용계획: ${r.uses.map(u => escLand(u.name + (u.rel ? '(' + u.rel + ')' : ''))).join(', ')}</span>` : ''}</div></div>`).join('') : '';
+  wrap.innerHTML = `<div class="card sum-card" id="multiCard">
+    <div class="sum-head"><h2>여러 필지 분석 리포트 <span class="sum-muted" style="font-weight:400;">${T.n}필지 · ${when}</span></h2>
+      <span style="display:flex;gap:8px;margin-bottom:10px;"><button type="button" onclick="multiExportPdf()" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><button type="button" onclick="document.getElementById('multiWrap').innerHTML='';multiReport=null;" style="font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-soft);cursor:pointer;">닫기</button></span></div>
+    <div class="sum-grid">
+      <div class="sum-row"><span class="sum-k">필지</span><span class="sum-v">전체 <b>${T.n}</b>필지 — 분석 ${T.nCalc} · 자동 계산 제외 ${T.nNoCalc} · 조회 실패 ${T.nFail}</span></div>
+      <div class="sum-row"><span class="sum-k">면적 합계</span><span class="sum-v"><b>${n0(T.area)}㎡</b> (약 ${n0(T.area / 3.3058)}평, 토지대장 면적이 조회된 ${T.nArea}필지) — ${jimokTxt || '-'}</span></div>
+      <div class="sum-row"><span class="sum-k">필지별 판정</span><span class="sum-v">${stampTxt || '<span class="sum-muted">계산된 필지 없음</span>'}${T.nBlock ? ` · <b style="color:var(--coral);">원칙적 불허 ${T.nBlock}필지</b>` : ''}</span></div>
+      ${comb}
+      <div class="sum-row"><span class="sum-k">예상 용량</span><span class="sum-v">토지 기준 약 <b>${n0(T.kw)}kW</b> (300평/100kW, 분석된 ${T.nCalc}필지 합계) <span class="sum-muted">— 실무 밀도 기준 개략치</span></span></div>
+      ${kep}
+      <div class="sum-row"><span class="sum-k">초기 비용</span><span class="sum-v">부담금 <b>${n0(T.charge)}원</b> + 토목공사비 <b>${n0(T.civil)}원</b> = <b>${n0(T.charge + T.civil)}원</b> <span class="sum-muted">(분석된 ${T.nCalc}필지 합계 · 설비·EPC 비용 별도)</span></span></div>
+    </div>
+    <div style="overflow-x:auto;margin-top:12px;"><table style="border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.5;">
+      <tr style="background:var(--surface-2);font-weight:700;"><td style="${td}">#</td><td style="${td}">지번</td><td style="${td}">지목</td><td style="${td}">면적</td><td style="${td}">용도지역(포함)</td><td style="${td}">공시지가</td><td style="${td}">불허·확인 필요</td><td style="${td}">판정</td><td style="${td}">부담금</td><td style="${td}">예상 용량</td></tr>${body}</table></div>
+    ${detail}
+    <p class="hint" style="margin:10px 0 0;">필지별 값은 한 필지 분석과 같은 방식(토지대장·개별공시지가·토지이용계획, 왼쪽 "부지 조건"의 조례·토목 단가 설정)으로 계산했습니다. 경사도·이격거리·진입로·건축물대장은 여러 필지 분석에 포함하지 않았습니다. 용량·비용은 개략치이며 인허가·계통은 관할 기관·한전 확인이 필요합니다.</p></div>`;
+  try{ wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){}
+}
+function multiExportPdf(){
+  const R = multiReport; if(!R){ alert('먼저 여러 필지 분석을 실행해 주세요.'); return; } const T = multiTotals(R);
+  const W = 2480, H = 1754, M = 90, F = (sz, w) => `${w || ''} ${sz}px "Noto Sans KR", "Malgun Gothic", "IBM Plex Sans KR", sans-serif`;
+  const n0 = v => Math.round(v).toLocaleString('ko-KR'); const p2 = v => String(v).padStart(2, '0'); const d = R.at;
+  const when = `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const pages = []; let cv, g, y;
+  const wrap = (txt, maxW, font) => { g.font = font; const out = []; String(txt).split('\n').forEach(par => { let line = ''; par.split(/(\s+)/).forEach(tok => { const t = line + tok; if(g.measureText(t).width <= maxW){ line = t; return; } if(line.trim()){ out.push(line.trim()); line = ''; } tok = tok.trimStart(); for(const ch of tok){ const t2 = line + ch; if(g.measureText(t2).width > maxW && line){ out.push(line); line = ch; } else line = t2; } }); out.push(line.trim()); }); return out.filter(x => x).length ? out.filter(x => x) : ['']; };
+  const newPage = () => { cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = '#1E2D3C'; g.font = F(42, 'bold'); g.fillText('여러 필지 분석 리포트', M, 130);
+    g.fillStyle = '#666'; g.font = F(21); g.fillText(`${T.n}필지 · 작성 ${when} · 태양광사업 분석기 v${typeof APP_VERSION === 'string' ? APP_VERSION : ''}`, M, 170);
+    g.strokeStyle = '#1E2D3C'; g.lineWidth = 3; g.beginPath(); g.moveTo(M, 192); g.lineTo(W - M, 192); g.stroke(); y = 220; pages.push(cv); };
+  const tw = W - 2 * M, FS = 22, LH = 31, BOT = H - 120;
+  const tableRow = (cells, widths, opt) => { opt = opt || {}; const font = F(FS, opt.bold ? 'bold' : ''); const ls = cells.map((c, i) => wrap(c, widths[i] - 20, font)); const h = Math.max(...ls.map(l => l.length)) * LH + 18;
+    if(y + h > BOT){ newPage(); if(opt.head) opt.head(); }
+    let x = M; cells.forEach((c, i) => { g.fillStyle = opt.bg && opt.bg[i] ? opt.bg[i] : (opt.fill || '#fff'); g.fillRect(x, y, widths[i], h); g.strokeStyle = '#C9D3DD'; g.lineWidth = 2; g.strokeRect(x, y, widths[i], h);
+      g.fillStyle = opt.col && opt.col[i] ? opt.col[i] : '#1E2D3C'; g.font = F(FS, opt.bold || (opt.boldCols && opt.boldCols.includes(i)) ? 'bold' : ''); ls[i].forEach((t, j) => g.fillText(t, x + 10, y + 32 + j * LH)); x += widths[i]; }); y += h; };
+  newPage();
+  /* 합계 */
+  const kw = [300, tw - 300]; const kv = (k, v) => tableRow([k, v], kw, { bg: ['#EEF2F6', '#fff'], boldCols: [0] });
+  kv('필지', `전체 ${T.n}필지 — 분석 ${T.nCalc} · 자동 계산 제외 ${T.nNoCalc} · 조회 실패 ${T.nFail}`);
+  kv('면적 합계', `${n0(T.area)}㎡ (약 ${n0(T.area / 3.3058)}평, 토지대장 면적이 조회된 ${T.nArea}필지) — ${Object.entries(T.byJimok).map(([k, v]) => `${k} ${n0(v)}㎡`).join(' · ') || '-'}`);
+  kv('필지별 판정', (Object.entries(T.stamps).map(([k, v]) => `${k} ${v}필지`).join(' · ') || '계산된 필지 없음') + (T.nBlock ? ` · 원칙적 불허 ${T.nBlock}필지` : ''));
+  if(R.opts.comb) kv('합친 한 사업지 기준', R.combined ? `${R.combined.stamp} — ${R.combined.zoneLabel} · 합계 ${n0(R.combined.area)}㎡ (개발행위허가 규모 상한 ${n0(R.combined.limit)}㎡)\n${R.combined.items.map(c => `${c.tag === 'clear' ? '✔' : c.tag === 'need' ? '⛔' : '⚠'} ${c.title} — ${c.desc}`).join('\n')}\n필지를 한 사업으로 합산해 보는지는 관할 지자체 판단 사항입니다.` : (T.nCalc < 2 ? '계산된 필지가 2개 미만이라 합산 판정을 하지 않았습니다.' : '필지마다 지목 분류·용도지역이 달라 합산 판정을 하지 않았습니다(필지별 판정 참고).'));
+  kv('예상 용량', `토지 기준 약 ${n0(T.kw)}kW (300평/100kW, 분석된 ${T.nCalc}필지 합계) — 실무 밀도 기준 개략치`);
+  if(R.kepcoMode !== 'none') kv('계통(한전ON)', R.kepco.length ? R.kepco.map(k => k.fail ? `${k.addr} — 조회 실패: ${k.fail}` : `${k.text}\n조회 필지 ${k.addr}${k.usedJibun ? ' · 조회지번 ' + k.usedJibun : ''} · ${R.kepcoMode === 'one' ? '가장 큰 필지 1곳만 조회' : '리·동마다 가장 큰 필지 1곳씩 조회'}${(k.guides || []).map(t => '\n' + t).join('')}`).join('\n') : '조회할 필지가 없습니다');
+  kv('초기 비용', `부담금 ${n0(T.charge)}원 + 토목공사비 ${n0(T.civil)}원 = ${n0(T.charge + T.civil)}원 (분석된 ${T.nCalc}필지 합계 · 설비·EPC 비용 별도)`);
+  y += 30;
+  /* 필지별 표 */
+  const cw = [60, 470, 110, 170, 330, 200, 480, 170, 160, 150]; const sc = tw / cw.reduce((a, b) => a + b, 0); const cws = cw.map(v => Math.floor(v * sc));
+  const head = () => tableRow(['#', '지번', '지목', '면적', '용도지역(포함)', '공시지가', '불허·확인 필요', '판정', '부담금', '예상 용량'], cws, { fill: '#EEF2F6', bold: true });
+  if(y > BOT - 200) newPage(); head();
+  const stampCol = c => c === 'ok' ? '#2E7D32' : c === 'warn' ? '#B26B00' : '#B3402A';
+  R.rows.forEach((r, i) => {
+    if(r.err){ tableRow([String(i + 1), r.addr || r.input, '조회 실패 — ' + r.err], [cws[0], cws[1], tw - cws[0] - cws[1]], { col: [null, null, '#B3402A'], head }); return; }
+    const base = [String(i + 1), `${r.addr}\nPNU ${r.pnu}`, r.jimok || '-', r.area ? n0(r.area) + '㎡' : '-', r.zoneNames && r.zoneNames.length ? r.zoneNames.join(', ') : '확인 안 됨', r.price && r.price.price ? `${n0(r.price.price)}원/㎡\n(${r.price.year}년)` : '미조회', multiFlagText(r).join('\n') || '없음'];
+    if(r.calc) tableRow(base.concat([r.stamp, n0(r.chargeTotal) + '원', '약 ' + n0(r.kw) + 'kW']), cws, { col: [null, null, null, null, null, null, null, stampCol(r.stampClass)], boldCols: [1, 7], head });
+    else tableRow(base.concat(['자동 계산 제외' + (r.why ? ' — ' + r.why : '') + (r.calcErr ? ' — ' + r.calcErr : '')]), cws.slice(0, 7).concat([cws[7] + cws[8] + cws[9]]), { col: [null, null, null, null, null, null, null, '#7A4E05'], boldCols: [1], head });
+  });
+  /* 필지별 상세 */
+  if(R.opts.detail){ const det = R.rows.filter(r => r.calc); if(det.length){ y += 30; if(y > BOT - 200) newPage(); g.fillStyle = '#1E2F6B'; g.font = F(28, 'bold'); g.fillText('필지별 상세', M, y + 28); y += 48;
+    det.forEach(r => tableRow([`${r.addr}\n${r.jimok} ${n0(r.area)}㎡ · ${r.zoneLabel}\n판정: ${r.stamp}`, r.chargeRows.map(c => `${c.label} ${n0(c.amount)}원 (${c.note})`).join('\n') + `\n토목공사비(추정) ${n0(r.civilTotal)}원` + (multiFlagText(r).length ? '\n' + multiFlagText(r).join(' · ') : '') + (r.uses.length ? '\n토지이용계획: ' + r.uses.map(u => u.name + (u.rel ? '(' + u.rel + ')' : '')).join(', ') : '')], [560, tw - 560], { bg: ['#F5F7FA', '#fff'], boldCols: [0] })); } }
+  pages.forEach((c, i) => { const gg = c.getContext('2d'); gg.fillStyle = '#888'; gg.font = F(18); gg.textAlign = 'left';
+    gg.fillText('토지대장·개별공시지가·토지이용계획(브이월드) 조회값으로 계산한 참고 자료입니다. 경사도·이격거리·진입로·건축물대장은 포함하지 않았습니다. 인허가·계통은 관할 기관·한전 확인이 필요합니다.', M, H - 70);
+    gg.textAlign = 'right'; gg.fillText(`${i + 1} / ${pages.length}`, W - M, H - 70); });
+  const first = (R.rows.find(r => r.addr) || {}).addr || '분석결과';
+  const base = (`여러필지분석_${first}${T.n > 1 ? '_외' + (T.n - 1) + '필지' : ''}`).replace(/[\\/:*?"<>|]/g, '_');
+  const blob = canvasesToPdfA4(pages); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = base + '.pdf'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  return { pages: pages.length };
+}
+// 핵심 요약 리포트 PDF: 화면에 보이는 핵심 요약 카드의 줄을 그대로 A4 세로로 옮겨 그림(값을 새로 계산하지 않음) (2026-12-02)
+function exportSummaryPdf(){
+  const card = document.querySelector('#resultsWrap .sum-card');
+  if(!card){ alert('먼저 주소를 검색해 분석 결과(핵심 요약)를 만들어 주세요.'); return; }
+  const textOf = el => {
+    const c = el.cloneNode(true);
+    c.querySelectorAll('button, svg, canvas, script, style').forEach(x => x.remove());
+    c.querySelectorAll('input, select, textarea').forEach(x => { const src = el.querySelector(x.id ? '#' + CSS.escape(x.id) : null); const v = x.tagName === 'SELECT' ? ((src || x).selectedOptions[0] || {}).text || '' : (src || x).value; x.replaceWith(document.createTextNode(' ' + v + ' ')); });
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-99999px;top:0;width:900px;white-space:normal;'; box.appendChild(c); document.body.appendChild(box);
+    const t = (c.innerText || c.textContent || '').replace(/[ \t ]+/g, ' ').split('\n').map(x => x.trim()).filter(Boolean).join('\n'); box.remove(); return t;
+  };
+  const rows = [...card.querySelectorAll('.sum-grid > .sum-row')].filter(r => r.style.display !== 'none' && r.offsetParent !== null).map(r => {
+    const k = r.querySelector('.sum-k'), v = r.querySelector('.sum-v');
+    return { k: k ? k.innerText.trim() : '', v: v ? textOf(v) : '', cls: r.classList.contains('warn') ? 'warn' : r.classList.contains('check') ? 'check' : r.classList.contains('ok') ? 'ok' : '' };
+  }).filter(r => r.k || r.v);
+  const flags = [...card.querySelectorAll('.sum-flags .sum-flag')].map(li => ({ t: textOf(li), need: li.classList.contains('need') }));
+  const stampEl = card.querySelector('.sum-stamp'); const stamp = stampEl ? stampEl.innerText.trim() : '';
+  const notes = [...card.querySelectorAll(':scope > p.hint')].map(p => p.innerText.trim()).filter(Boolean);
+  const W = 1754, H = 2480, M = 110, F = (sz, w) => `${w || ''} ${sz}px "Noto Sans KR", "Malgun Gothic", "IBM Plex Sans KR", sans-serif`;
+  const d = new Date(), p2 = v => String(v).padStart(2, '0');
+  const when = `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const addr = (typeof lastJibunAddress === 'string' && lastJibunAddress) || ((document.getElementById('siteAddress') || {}).value || '').trim();
+  const pages = []; let cv, g, y;
+  const wrap = (txt, maxW, font) => { g.font = font; const out = [];
+    String(txt).split('\n').forEach(par => { let line = '';
+      par.split(/(\s+)/).forEach(tok => { const t = line + tok;
+        if(g.measureText(t).width <= maxW){ line = t; return; }
+        if(line.trim()){ out.push(line.trim()); line = ''; }
+        tok = tok.trimStart(); for(const ch of tok){ const t2 = line + ch; if(g.measureText(t2).width > maxW && line){ out.push(line); line = ch; } else line = t2; } });
+      out.push(line.trim()); });
+    return out.filter((x, i, a) => x || (i && a[i - 1])); };
+  const newPage = () => { cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = '#1E2D3C'; g.font = F(46, 'bold'); g.fillText('태양광 부지 핵심 요약 리포트', M, 180);
+    g.fillStyle = '#555'; g.font = F(24); g.fillText(`대상: ${addr || '-'}`, M, 228);
+    g.fillStyle = '#777'; g.font = F(20); g.fillText(`작성 ${when} · 태양광사업 분석기 v${typeof APP_VERSION === 'string' ? APP_VERSION : ''}`, M, 262);
+    g.strokeStyle = '#1E2D3C'; g.lineWidth = 3; g.beginPath(); g.moveTo(M, 290); g.lineTo(W - M, 290); g.stroke();
+    y = 330; pages.push(cv); };
+  newPage();
+  if(stamp){ g.font = F(30, 'bold'); const tw0 = g.measureText(stamp).width + 48; const col = stampEl.classList.contains('ok') ? '#2E7D32' : stampEl.classList.contains('warn') ? '#B26B00' : '#B3402A'; /* 화면 도장 색과 같게 */
+    g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.roundRect ? g.roundRect(M, y, tw0, 62, 31) : g.rect(M, y, tw0, 62); g.stroke(); g.fillStyle = col; g.fillText(stamp, M + 24, y + 42); y += 96; }
+  const kw = 260, tw = W - 2 * M, LH = 34, FS = 24;
+  const bg = { warn: '#FBE9E4', check: '#FFF4D6', ok: '#E8F3E2', '': '#fff' };
+  rows.forEach(r => {
+    const lines = wrap(r.v, tw - kw - 36, F(FS)); let i0 = 0;
+    while(i0 < lines.length){
+      const room = Math.floor((H - 170 - y - 24) / LH);
+      if(room < 2 && y > 340){ newPage(); continue; }
+      const take = lines.slice(i0, i0 + Math.max(1, room)); const h = Math.max(56, take.length * LH + 24);
+      g.fillStyle = bg[r.cls] || '#fff'; g.fillRect(M, y, tw, h); g.fillStyle = '#EEF2F6'; g.fillRect(M, y, kw, h);
+      g.strokeStyle = '#C9D3DD'; g.lineWidth = 2; g.strokeRect(M, y, tw, h); g.beginPath(); g.moveTo(M + kw, y); g.lineTo(M + kw, y + h); g.stroke();
+      g.fillStyle = '#334'; g.font = F(FS, 'bold'); if(i0 === 0) g.fillText(r.k, M + 16, y + 38);
+      g.fillStyle = '#1E2D3C'; g.font = F(FS); take.forEach((t, j) => g.fillText(t, M + kw + 18, y + 38 + j * LH));
+      y += h; i0 += take.length; }
+  });
+  y += 30;
+  if(flags.length){
+    if(y > H - 330) newPage();
+    g.fillStyle = '#1E2F6B'; g.font = F(28, 'bold'); g.fillText('불허·확인 필요 항목', M, y + 30); y += 56;
+    flags.forEach(f => { const lines = wrap(f.t, tw - 40, F(23)); const h = lines.length * 32 + 20;
+      if(y + h > H - 170) newPage();
+      g.fillStyle = f.need ? '#FBE9E4' : '#FFF4D6'; g.fillRect(M, y, tw, h); g.fillStyle = f.need ? '#B3402A' : '#7A4E05'; g.font = F(23);
+      lines.forEach((t, j) => g.fillText(t, M + 20, y + 34 + j * 32)); y += h + 8; });
+    y += 20;
+  }
+  notes.forEach(n => { const lines = wrap(n, tw, F(20)); if(y + lines.length * 28 > H - 170) newPage(); g.fillStyle = '#666'; g.font = F(20); lines.forEach(t => { g.fillText(t, M, y + 24); y += 28; }); y += 10; });
+  pages.forEach((c, i) => { const gg = c.getContext('2d'); gg.fillStyle = '#888'; gg.font = F(19); gg.textAlign = 'left';
+    gg.fillText('분석기 화면의 핵심 요약을 옮긴 참고 자료입니다. 인허가·계통 여부는 관할 기관·한전 확인이 필요합니다.', M, H - 90);
+    gg.textAlign = 'right'; gg.fillText(`${i + 1} / ${pages.length}`, W - M, H - 90); });
+  const base = ('핵심요약_' + (addr || '분석결과')).replace(/[\\/:*?"<>|]/g, '_');
+  const blob = canvasesToPdfA4(pages); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = base + '.pdf'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  return { pages: pages.length, rows: rows.length, flags: flags.length };
+}
 function exportBldrgstPdfFile(){
   if(!lastBldrgst || !Array.isArray(lastBldrgst.items) || !lastBldrgst.items.length){ alert('먼저 건축물대장을 조회해 주세요.'); return; }
   const W = 1754, H = 2480, M = 110; const F = (sz, w) => `${w || ''} ${sz}px "Noto Sans KR", "Malgun Gothic", "IBM Plex Sans KR", sans-serif`;
@@ -14625,7 +14919,7 @@ function buildSummaryHtml(r){
     <div class="card sum-card">
       <div class="sum-head">
         <h2>핵심 요약</h2>
-        <span class="sum-stamp ${r.stampClass}">${r.stampText.replace('\n', ' ')}</span>
+        <span style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><button type="button" class="sum-pdf-btn" onclick="exportSummaryPdf()" title="화면의 핵심 요약 내용을 A4 PDF 파일로 저장합니다" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><span class="sum-stamp ${r.stampClass}" style="margin-bottom:0;">${r.stampText.replace('\n', ' ')}</span></span>
       </div>
       <div class="sum-grid">
         <div class="sum-row"><span class="sum-k">위치</span><span class="sum-v">${addr}${pnu ? ` <span class="sum-muted">PNU ${pnu}</span>` : ''}</span></div>
@@ -14663,6 +14957,7 @@ function buildSummaryHtml(r){
 }
 
 function renderResults(r){
+  if(multiCapture){ multiCapture.r = r; return; } /* 여러 필지 분석 중에는 결과만 받아 가고 화면은 그대로 둠 */
   const wrap = document.getElementById('resultsWrap');
   const checklistHtml = r.checklist.map(c => `
     <li>
