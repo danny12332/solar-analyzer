@@ -1437,7 +1437,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-02e';
+const APP_VERSION = '2026-12-02f';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -7361,7 +7361,9 @@ function s4Data(){
       nb.push({ P, key, manual: man != null, H: man != null ? man : (fl > 0 ? fl * fh : nd), src: man != null ? '직접 입력' : (fl > 0 ? `${fl}층 × ${fh}m` : '층수 없음(가정)'), short: man != null ? '직접' : (fl > 0 ? `${fl}층` : '가정') }); });
   }
   // 직접 넣은 건물(미건축·자료에 없는 건물)은 '주변 건물' 체크와 상관없이 항상 계산
-  XB.list.forEach(x => { if(x.h > 0 && x.w > 0 && x.d > 0) nb.push({ P: xbPath(x).map(XY), H: x.h, src: '직접 놓은 건물', extra: true, name: x.name }); });
+  XB.list.forEach(x => { if(!(x.h > 0 && x.w > 0 && x.d > 0)) return; const g = xbGeom(x);
+    nb.push({ P: g.base.map(XY), H: x.h, src: '직접 놓은 건물', extra: true, name: x.name, gab: g.ridge ? { A: XY(g.ridge[0]), B: XY(g.ridge[1]), hr: g.hr + (x.pv ? 0.3 : 0) } : null });
+    g.pv.forEach(pv => { if(pv.flat) nb.push({ P: pv.P.map(XY), H: pv.top, src: '기존 태양광', extra: true, pvOf: x.id, name: x.name + ' 태양광' }); }); });
   const mods = [];
   B.forEach((b, bi) => { const ed = b.ed; const R = Math.PI / 180; const tilt = typeof ed.tilt === 'number' ? ed.tilt : 0, tanT = Math.tan(tilt * R); const base = typeof ed.tsBaseH === 'number' ? ed.tsBaseH : 0.5;
     let dir = null; const az = ed.azRad || 0;
@@ -7374,10 +7376,11 @@ function s4Data(){
   });
   return { la, lat, lng, o, B, nb, mods, XY, toLL: (x, y) => solarToLatLng(o.x + x, o.y + y, la) };
 }
+function s4Hull(P){ const a = P.slice().sort((p, q) => p.x - q.x || p.y - q.y); if(a.length < 3) return a; const cr = (o, p, q) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x); const lo = [], up = []; a.forEach(p => { while(lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); a.slice().reverse().forEach(p => { while(up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }); return lo.slice(0, -1).concat(up.slice(0, -1)); }
 function s4Model(D, nPts){
   const segs = []; const wall = (P, top, own) => { for(let i = 0; i < P.length; i++){ segs.push({ A: P[i], B: P[(i + 1) % P.length], za: top, zb: top, own }); } };
   D.B.forEach(b => { if(b.H > 0) wall(b.P, b.H, -1); b.segs.forEach(s => segs.push({ A: s.A, B: s.B, za: b.H + s.h, zb: b.H + s.h, own: -1 })); b.areas.forEach(a => wall(a.P, b.H + a.h, -1)); });
-  D.nb.forEach(n => { if(n.H > 0) wall(n.P, n.H, -1); });
+  D.nb.forEach(n => { if(n.H > 0) wall(n.P, n.H, -1); if(n.gab){ const g = n.gab; segs.push({ A: g.A, B: g.B, za: g.hr, zb: g.hr, own: -1 }); n.P.forEach(p => { const e = Math.hypot(p.x - g.A.x, p.y - g.A.y) < Math.hypot(p.x - g.B.x, p.y - g.B.y) ? g.A : g.B; segs.push({ A: p, B: e, za: n.H, zb: g.hr, own: -1 }); }); } });
   D.mods.forEach((o, k) => { if(o.m.removed) return; for(let i = 0; i < o.P.length; i++){ const j = (i + 1) % o.P.length; segs.push({ A: o.P[i], B: o.P[j], za: o.zs[i], zb: o.zs[j], own: k }); } });
   const C = 2, grid = new Map(); const key = (i, j) => i + ',' + j; const put = (k2, si) => { let L = grid.get(k2); if(!L){ L = []; grid.set(k2, L); } L.push(si); };
   segs.forEach((s, si) => { const L = Math.hypot(s.B.x - s.A.x, s.B.y - s.A.y), n = Math.max(1, Math.ceil(L)); let last = ''; for(let t = 0; t <= n; t++){ const x = s.A.x + (s.B.x - s.A.x) * t / n, y = s.A.y + (s.B.y - s.A.y) * t / n; const k2 = key(Math.floor(x / C), Math.floor(y / C)); if(k2 !== last){ put(k2, si); last = k2; } } });
@@ -7435,7 +7438,7 @@ function smDraw(){
   const wallSeg = (ctx, A, Bq, zb, zt, zr) => { if(zt <= zr + 1e-3) return; const zl = Math.max(zb, zr); fillPoly(ctx, [sh(A, zl - zr), sh(Bq, zl - zr), sh(Bq, zt - zr), sh(A, zt - zr)]); };
   const panel = (ctx, o, zr) => { if(o.m.removed || o.P.length < 3) return; if(Math.max(...o.zs) <= zr + 1e-3) return; fillPoly(ctx, o.P.map((p, i) => sh(p, Math.max(0, o.zs[i] - zr)))); };
   const casters = (ctx, zr, skipBi) => {
-    D.nb.forEach(n => prism(ctx, n.P, 0, n.H, zr));
+    D.nb.forEach(n => { prism(ctx, n.P, 0, n.H, zr); if(n.gab && n.gab.hr > zr + 1e-3){ /* 박공 지붕: 처마 4점·용마루 2점 그림자의 볼록 껍질 */ const pts = n.P.map(p => sh(p, Math.max(0, n.H - zr))).concat([n.gab.A, n.gab.B].map(p => sh(p, n.gab.hr - zr))); fillPoly(ctx, s4Hull(pts)); } });
     D.B.forEach((b, bi) => { if(bi !== skipBi) prism(ctx, b.P, 0, b.H, zr); b.segs.forEach(s => wallSeg(ctx, s.A, s.B, b.H, b.H + s.h, zr)); b.areas.forEach(a => prism(ctx, a.P, b.H, b.H + a.h, zr)); });
     D.mods.forEach(o => panel(ctx, o, zr));
   };
@@ -7532,7 +7535,22 @@ function s4Play(){
   if(b) b.textContent = '■ 멈춤'; S4.play = setInterval(() => { const sp = +((document.getElementById('s4Speed') || {}).value || 20) / 4; let t = S4.min + sp; if(t > s4Set()) t = s4Rise(); s4SetTime(Math.round(t)); }, 120);
 }
 // ===== ➕ 건물 놓기(2026-11-26 단순화): 가로·세로·높이를 정하고 지도를 한 번 클릭하면 그 자리에 놓임. 놓은 뒤 목록에서 크기·높이·방향을 고치거나 다시 옮김 =====
-const XB = { list: [], nbH: {}, mode: null, moveId: null, w: 20, d: 10, h: 10, ovs: [], lbls: [], down: null, hooked: false, seq: 0 };
+const XB = { list: [], nbH: {}, mode: null, moveId: null, w: 20, d: 10, h: 10, roof: 'flat', slope: 15, pv: false, ovs: [], lbls: [], down: null, hooked: false, seq: 0, drag: null };
+/* 2026-12-02: 놓은 건물 모양 — 평슬라브(상자) / 경사지붕(박공: 긴 변 방향 용마루, 처마 높이 = 입력 높이) + 지붕 위 기존 태양광(있으면 음영 계산에 포함)
+   반환: base(바닥 LatLng 4점), ridge(용마루 양 끝 LatLng)·hr(용마루 높이), pv(태양광 줄: [{P:LatLng[], top}]) */
+function xbGeom(b){
+  const la = b.c.getLat() * Math.PI / 180, c = solarToXY(b.c, la), r = -(b.rot || 0) * Math.PI / 180;
+  const T = (x, y) => { const q = rotateXY(x, y, r); return solarToLatLng(c.x + q.x, c.y + q.y, la); };
+  const w = b.w, d = b.d, h = b.h || 0, gable = b.roof === 'gable', sl = Math.max(0, Math.min(60, b.slope != null ? b.slope : 15)) * Math.PI / 180;
+  const base = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([x, y]) => T(x, y));
+  const alongX = w >= d; const half = (alongX ? d : w) / 2; const hr = gable ? h + half * Math.tan(sl) : h;
+  const ridge = gable ? (alongX ? [T(-w / 2, 0), T(w / 2, 0)] : [T(0, -d / 2), T(0, d / 2)]) : null;
+  const pv = []; if(b.pv){ const ins = 0.5;
+    if(!gable){ /* 평지붕: 경사 거치 줄(깊이 2.0m, 줄 간격 3.5m, 상단 = 지붕 + 1.2m) */ const L = alongX ? w : d, S = alongX ? d : w; for(let t = -S / 2 + ins; t + 2.0 <= S / 2 - ins + 1e-6; t += 3.5){ const pts = alongX ? [[-L / 2 + ins, t], [L / 2 - ins, t], [L / 2 - ins, t + 2.0], [-L / 2 + ins, t + 2.0]] : [[t, -L / 2 + ins], [t + 2.0, -L / 2 + ins], [t + 2.0, L / 2 - ins], [t, L / 2 - ins]]; pv.push({ P: pts.map(([x, y]) => T(x, y)), top: h + 1.2, flat: true }); } }
+    else { /* 경사지붕: 지붕면에 붙여 설치(양쪽 면, 지붕보다 0.3m 위) */ const L = alongX ? w : d; [-1, 1].forEach(sg => { const a0 = ins, a1 = half - 0.3; if(a1 <= a0) return; const pts = alongX ? [[-L / 2 + ins, sg * a0], [L / 2 - ins, sg * a0], [L / 2 - ins, sg * a1], [-L / 2 + ins, sg * a1]] : [[sg * a0, -L / 2 + ins], [sg * a0, L / 2 - ins], [sg * a1, L / 2 - ins], [sg * a1, -L / 2 + ins]];
+      const zAt = k => h + (half - Math.abs(alongX ? pts[k][1] : pts[k][0])) * Math.tan(sl) + 0.3; pv.push({ P: pts.map(([x, y]) => T(x, y)), zs: [0, 1, 2, 3].map(zAt), top: hr + 0.3 }); }); } }
+  return { base, ridge, hr, pv, h, gable };
+}
 function xbKey(path){ const la = path.reduce((a, q) => a + q.getLat(), 0) / path.length, ln = path.reduce((a, q) => a + q.getLng(), 0) / path.length; return la.toFixed(6) + ',' + ln.toFixed(6); }
 function xbPath(b){ const la = b.c.getLat() * Math.PI / 180, c = solarToXY(b.c, la), r = -(b.rot || 0) * Math.PI / 180; return [[-b.w / 2, -b.d / 2], [b.w / 2, -b.d / 2], [b.w / 2, b.d / 2], [-b.w / 2, b.d / 2]].map(([x, y]) => { const q = rotateXY(x, y, r); return solarToLatLng(c.x + q.x, c.y + q.y, la); }); }
 function xbHook(){
@@ -7542,16 +7560,26 @@ function xbHook(){
   el.addEventListener('pointerup', e => { if(!XB.mode || !XB.down) return; const d = Math.hypot(e.clientX - XB.down.x, e.clientY - XB.down.y); XB.down = null; if(d > 5) return; const r = el.getBoundingClientRect(); XB.eat = Date.now(); xbClick(e.clientX - r.left, e.clientY - r.top); }, true);
   el.addEventListener('click', e => { if(XB.eat && Date.now() - XB.eat < 400){ e.stopPropagation(); e.preventDefault(); } }, true); // 건물을 놓은 클릭이 필지 선택 등 다른 기능으로 넘어가지 않게
 }
+/* 놓은 건물을 지도에서 잡고 끌어 옮기기(2026-12-02) */
+function xbDragStart(id, ll){
+  if(XB.mode || !ll) return; const b = XB.list.find(x => x.id === id); if(!b) return;
+  XB.drag = { id, c0: b.c, s: ll, moved: false }; try{ ensureKakaoMap().setDraggable(false); }catch(e){}
+  document.addEventListener('mousemove', xbDragMove); document.addEventListener('mouseup', xbDragEnd);
+}
+function xbDragMove(e){ const d = XB.drag; if(!d) return; let ll; try{ ll = mapLatLngFromClient(e.clientX, e.clientY); }catch(x){ return; } const b = XB.list.find(x => x.id === d.id); if(!b || !ll) return;
+  const la = d.c0.getLat() * Math.PI / 180, a = solarToXY(d.s, la), q = solarToXY(ll, la), c = solarToXY(d.c0, la); const dx = q.x - a.x, dy = q.y - a.y; if(!d.moved && Math.hypot(dx, dy) < 0.3) return; d.moved = true;
+  b.c = solarToLatLng(c.x + dx, c.y + dy, la); if(!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; xbRender(); }); }
+function xbDragEnd(){ document.removeEventListener('mousemove', xbDragMove); document.removeEventListener('mouseup', xbDragEnd); try{ ensureKakaoMap().setDraggable(true); }catch(e){} const d = XB.drag; XB.drag = null; if(!d) return; if(d.moved){ window.__shapeClickAt = Date.now(); XB.eat = Date.now(); xbRender(); s4Rebuild(); } }
 function xbStart(){ if(typeof PP !== 'undefined' && PP.ed) ppEditEnd(); xbHook(); XB.mode = XB.mode === 'place' ? null : 'place'; XB.moveId = null; xbRender(); }
 function xbMove(id){ xbHook(); XB.mode = 'move'; XB.moveId = id; xbRender(); }
 function xbCancel(){ XB.mode = null; XB.moveId = null; xbRender(); }
 function xbClick(px, py){
   const map = ensureKakaoMap(), pr = map.getProjection(); const ll = pr.coordsFromContainerPoint(new kakao.maps.Point(px, py));
   if(XB.mode === 'move'){ const b = XB.list.find(x => x.id === XB.moveId); if(b) b.c = ll; }
-  else { XB.list.push({ id: ++XB.seq, c: ll, w: XB.w, d: XB.d, h: XB.h, rot: xbSiteRot(ll), name: '건물 ' + XB.seq }); /* 처음 방향은 설치 건물과 같게 */ }
+  else { XB.list.push({ id: ++XB.seq, c: ll, w: XB.w, d: XB.d, h: XB.h, roof: XB.roof, slope: XB.slope, pv: XB.pv, rot: xbSiteRot(ll), name: '건물 ' + XB.seq }); /* 처음 방향은 설치 건물과 같게 */ }
   XB.mode = null; XB.moveId = null; xbRender(); s4Rebuild();
 }
-function xbSet(id, k, v){ const b = XB.list.find(x => x.id === id); if(!b) return; if(k === 'del') XB.list = XB.list.filter(x => x.id !== id); else if(k === 'name') b.name = String(v).slice(0, 30); else { const n = parseFloat(v); if(!isFinite(n)) return; if(k === 'rot'){ let a = ((n % 360) + 540) % 360 - 180; b.rot = Math.round(a * 10) / 10; } else if(n >= 0) b[k] = Math.round(n * 100) / 100; } xbRender(); s4Rebuild(); }
+function xbSet(id, k, v){ const b = XB.list.find(x => x.id === id); if(!b) return; if(k === 'del') XB.list = XB.list.filter(x => x.id !== id); else if(k === 'name') b.name = String(v).slice(0, 30); else if(k === 'roof') b.roof = v === 'gable' ? 'gable' : 'flat'; else if(k === 'pv') b.pv = !!v; else { const n = parseFloat(v); if(!isFinite(n)) return; if(k === 'rot'){ let a = ((n % 360) + 540) % 360 - 180; b.rot = Math.round(a * 10) / 10; } else if(n >= 0) b[k] = Math.round(n * 100) / 100; } xbRender(); s4Rebuild(); }
 // 놓는 건물의 기본 방위각 = 가장 가까운 설치 건물(배치)의 방향 — 지도 북쪽 기준 시계 방향 각도
 function xbSiteRot(ll){ let best = null, bd = Infinity; layoutRegistry.forEach(ed => { if(!ed.boundary || !ed.boundary.length) return; const q = ed.boundary[0]; const d = Math.hypot(q.getLat() - ll.getLat(), q.getLng() - ll.getLng()); if(d < bd){ bd = d; best = ed; } }); if(!best) return 0; let deg = -(best.azRad || 0) * 180 / Math.PI; deg = ((deg % 90) + 90) % 90; if(deg > 45) deg -= 90; return Math.round(deg); }
 function xbAlign(id){ const b = XB.list.find(x => x.id === id); if(!b) return; xbSet(id, 'rot', xbSiteRot(b.c)); }
@@ -7575,13 +7603,18 @@ function xbRender(){
   if(on){
     /* 2026-12-02: 놓은 건물을 지도에 입체(블록)로 — 지붕을 높이만큼 화면 위(북쪽)로 띄워 그리고 벽을 이어 그림(보기용 비스듬한 투영, 높이 1m = 0.6m 위로) */
     XB.list.forEach(b => {
-      const base = xbPath(b); const la = base[0].getLat() * Math.PI / 180; const B = base.map(q => solarToXY(q, la)); const lift = (b.h || 0) * 0.6;
-      const top = B.map(p => solarToLatLng(p.x, p.y + lift, la)); const sel = XB.moveId === b.id;
-      XB.ovs.push(new kakao.maps.Polygon({ map, path: base, strokeWeight: 1.5, strokeColor: '#0B3E5A', strokeStyle: 'shortdash', fillColor: '#000', fillOpacity: 0.18, zIndex: 5 }));
+      const G = xbGeom(b); const base = G.base; const la = base[0].getLat() * Math.PI / 180; const B = base.map(q => solarToXY(q, la)); const k = 0.6; /* 높이 1m = 화면 위로 0.6m (보기용) */
+      const up = (q, z) => { const t = solarToXY(q, la); return solarToLatLng(t.x, t.y + z * k, la); };
+      const top = base.map(q => up(q, G.h)); const sel = XB.moveId === b.id || (XB.drag && XB.drag.id === b.id);
+      const add = o => { const pg = new kakao.maps.Polygon(Object.assign({ map }, o)); XB.ovs.push(pg); try{ kakao.maps.event.addListener(pg, 'mousedown', ev => xbDragStart(b.id, ev && ev.latLng)); }catch(e){} return pg; };
+      add({ path: base, strokeWeight: 1.5, strokeColor: '#0B3E5A', strokeStyle: 'shortdash', fillColor: '#000', fillOpacity: 0.18, zIndex: 5 });
       const walls = B.map((p, i) => { const q = B[(i + 1) % B.length]; return { i, y: (p.y + q.y) / 2, dx: q.x - p.x }; }).sort((a, c) => c.y - a.y);
-      walls.forEach(w => { const i = w.i, j = (i + 1) % B.length; const light = w.dx > 0 ? 0.62 : 0.5; /* 남쪽을 향한 벽은 조금 밝게 */
-        XB.ovs.push(new kakao.maps.Polygon({ map, path: [base[i], base[j], top[j], top[i]], strokeWeight: 1.2, strokeColor: '#073047', strokeOpacity: 0.9, fillColor: '#0B6E99', fillOpacity: sel ? 0.85 : light, zIndex: 6 })); });
-      XB.ovs.push(new kakao.maps.Polygon({ map, path: top, strokeWeight: 2, strokeColor: '#073047', fillColor: '#8FD0EE', fillOpacity: sel ? 0.95 : 0.88, zIndex: 7 }));
+      walls.forEach(w => { const i = w.i, j = (i + 1) % B.length; add({ path: [base[i], base[j], top[j], top[i]], strokeWeight: 1.2, strokeColor: '#073047', strokeOpacity: 0.9, fillColor: '#0B6E99', fillOpacity: sel ? 0.85 : (w.dx > 0 ? 0.62 : 0.5), zIndex: 6 }); });
+      if(G.ridge){ /* 박공 지붕: 처마 → 용마루 두 면 + 박공 끝 삼각형 */ const R = G.ridge.map(q => up(q, G.hr)); const RX = G.ridge.map(q => solarToXY(q, la)); const near = q => { const t = solarToXY(q, la); return Math.hypot(t.x - RX[0].x, t.y - RX[0].y) < Math.hypot(t.x - RX[1].x, t.y - RX[1].y) ? 0 : 1; };
+        const faces = []; for(let i = 0; i < 4; i++){ const j = (i + 1) % 4, ni = near(base[i]), nj = near(base[j]); faces.push({ path: ni === nj ? [top[i], top[j], R[ni]] : [top[i], top[j], R[nj], R[ni]], y: (B[i].y + B[j].y) / 2 }); }
+        faces.sort((a, c) => c.y - a.y).forEach(f => add({ path: f.path, strokeWeight: 1.5, strokeColor: '#073047', fillColor: f.path.length === 3 ? '#5FA9C9' : '#8FD0EE', fillOpacity: sel ? 0.95 : 0.9, zIndex: 7 })); }
+      else add({ path: top, strokeWeight: 2, strokeColor: '#073047', fillColor: '#8FD0EE', fillOpacity: sel ? 0.95 : 0.88, zIndex: 7 });
+      G.pv.forEach(pv => { const zs = pv.zs || pv.P.map(() => pv.top); add({ path: pv.P.map((q, i) => up(q, zs[i])), strokeWeight: 1, strokeColor: '#0A1F44', fillColor: '#1b3f7a', fillOpacity: 0.92, zIndex: 8 }); });
     });
     const show = (document.getElementById('xbLabels') || {}).checked !== false && !(typeof PP !== 'undefined' && PP.ed); const D = S4.D;
     XB.lblMap = {}; XB.lblJs = {}; XB.lblPos = XB.lblPos || {}; XB.lblHide = XB.lblHide || {};
@@ -7592,15 +7625,16 @@ function xbRender(){
         if(b.land){ if(mt != null) lbl(p0, `🌱 토지 · 모듈 상단 <b>${mt.toFixed(1)}m</b>`, '#3E6B2F', '', 's' + b.ed.groupId); return; }
         lbl(p0, `🏢 설치 건물 <b>${b.H.toFixed(1)}m</b> <span style="opacity:.8;">(${b.src})</span>${mt != null ? `<br>모듈 상단 <b>${mt.toFixed(1)}m</b> (지붕 +${(mt - b.H).toFixed(1)}m)` : ''}`, '#1B3A5C', '', 's' + b.ed.groupId); });
       const site = D.B.flatMap(b => b.P); const sc = { x: site.reduce((a, p) => a + p.x, 0) / site.length, y: site.reduce((a, p) => a + p.y, 0) / site.length };
-      D.nb.map(n => ({ n, c: ctr(n.P) })).filter(o => o.n.H > 0).sort((a, c) => Math.hypot(a.c.x - sc.x, a.c.y - sc.y) - Math.hypot(c.c.x - sc.x, c.c.y - sc.y)).slice(0, 60).forEach(o => { const n = o.n;
+      D.nb.map(n => ({ n, c: ctr(n.P) })).filter(o => o.n.H > 0 && !o.n.pvOf).sort((a, c) => Math.hypot(a.c.x - sc.x, a.c.y - sc.y) - Math.hypot(c.c.x - sc.x, c.c.y - sc.y)).slice(0, 60).forEach(o => { const n = o.n;
         lbl(o.c.ll, `${n.extra ? escLand(n.name) + ' ' : ''}<b>${n.H.toFixed(1)}m</b>${n.extra ? '' : ` <span style="opacity:.8;">${escLand(n.short || '')}</span>`}`, n.extra ? '#0B6E99' : (n.manual ? '#7A4E05' : '#5A6470'), n.extra ? '' : `xbNbEdit('${n.key}')`, n.extra ? 'x' + n.name : 'n' + n.key); });
     }
   }
   if(!bx) return; const num = (v, js, w, step, lab) => `<input type="number" step="${step || 1}" value="${v}" style="width:${w || 50}px;font-size:12px;" onchange="${js}" aria-label="${lab}">`;
   bx.innerHTML = `<div class="s4-row"><b>➕ 건물 놓기</b> <span class="sum-muted" style="font-size:11.5px;">지도에 없는 건물·지을 예정 건물</span></div>
     <div class="s4-row" style="font-size:12px;">가로 ${num(XB.w, 'XB.w = Math.max(1, parseFloat(this.value) || 1); xbRender()', 50, 1, '가로(m)')}m × 세로 ${num(XB.d, 'XB.d = Math.max(1, parseFloat(this.value) || 1); xbRender()', 50, 1, '세로(m)')}m · 높이 ${num(XB.h, 'XB.h = Math.max(0, parseFloat(this.value) || 0)', 50, 0.5, '높이(m)')}m <span class="sum-muted">= ${Math.round(XB.w * XB.d).toLocaleString('ko-KR')}㎡</span></div>
+    <div class="s4-row" style="font-size:12px;">지붕 <select onchange="XB.roof = this.value; xbRender()" style="font-size:12px;"><option value="flat"${XB.roof !== 'gable' ? ' selected' : ''}>평슬라브</option><option value="gable"${XB.roof === 'gable' ? ' selected' : ''}>경사지붕(박공)</option></select>${XB.roof === 'gable' ? ` 경사 ${num(XB.slope, 'XB.slope = Math.max(0, Math.min(60, parseFloat(this.value) || 0))', 44, 1, '지붕 경사(도)')}° <span class="sum-muted">높이 = 처마 높이</span>` : ''} · <label><input type="checkbox" ${XB.pv ? 'checked' : ''} onchange="XB.pv = this.checked"> 지붕에 태양광 설치됨</label></div>
     <div class="s4-row"><button type="button" class="pp-btn${XB.mode === 'place' ? ' on' : ''}" onclick="xbStart()" style="font-weight:700;">${XB.mode === 'place' ? '지도에서 놓을 자리를 클릭하세요 (Esc 취소)' : '📍 지도에 놓기'}</button>${XB.mode === 'move' ? ' <span style="color:#B45309;font-size:12px;">옮길 자리를 지도에서 클릭하세요 (Esc 취소)</span>' : ''}</div>
-    ${XB.list.map(x => `<div style="font-size:12px;border-top:1px dashed var(--card-line);padding:4px 0;"><input value="${escLand(x.name)}" style="width:70px;font-size:12px;" onchange="xbSet(${x.id}, 'name', this.value)" aria-label="건물 이름"> ${num(x.w, `xbSet(${x.id}, 'w', this.value)`, 44, 1, '가로')}×${num(x.d, `xbSet(${x.id}, 'd', this.value)`, 44, 1, '세로')}m 높이 ${num(x.h, `xbSet(${x.id}, 'h', this.value)`, 44, 0.5, '높이')}m<br>방위각(직접 입력 후 Enter) <button type="button" class="pp-btn" onclick="xbSet(${x.id}, 'rot', ${(x.rot || 0) - 5})" title="왼쪽(반시계)으로 5° 돌리기">⟲ 5°</button> <input type="number" step="0.5" min="-180" max="180" value="${x.rot || 0}" style="width:58px;font-size:12px;" onchange="xbSet(${x.id}, 'rot', this.value)" onkeydown="if(event.key==='Enter'){ this.blur(); }" aria-label="방위각(도, 시계 방향)" title="각도를 직접 입력하고 Enter (시계 방향 +, -180~180)">° <button type="button" class="pp-btn" onclick="xbSet(${x.id}, 'rot', ${(x.rot || 0) + 5})" title="오른쪽(시계)으로 5° 돌리기">⟳ 5°</button> <button type="button" class="pp-btn" onclick="xbAlign(${x.id})" title="설치 건물(배치)과 같은 방향으로 맞춤">설치 건물과 같게</button><br><button type="button" class="pp-btn" onclick="xbMove(${x.id})">📍 옮기기</button> <button type="button" class="pp-btn" onclick="xbSet(${x.id}, 'del')" title="삭제">🗑</button></div>`).join('')}
+    ${XB.list.map(x => `<div style="font-size:12px;border-top:1px dashed var(--card-line);padding:4px 0;"><input value="${escLand(x.name)}" style="width:70px;font-size:12px;" onchange="xbSet(${x.id}, 'name', this.value)" aria-label="건물 이름"> ${num(x.w, `xbSet(${x.id}, 'w', this.value)`, 44, 1, '가로')}×${num(x.d, `xbSet(${x.id}, 'd', this.value)`, 44, 1, '세로')}m 높이 ${num(x.h, `xbSet(${x.id}, 'h', this.value)`, 44, 0.5, '높이')}m<br>지붕 <select onchange="xbSet(${x.id}, 'roof', this.value)" style="font-size:12px;"><option value="flat"${x.roof !== 'gable' ? ' selected' : ''}>평슬라브</option><option value="gable"${x.roof === 'gable' ? ' selected' : ''}>경사지붕(박공)</option></select>${x.roof === 'gable' ? ` 경사 ${num(x.slope != null ? x.slope : 15, `xbSet(${x.id}, 'slope', this.value)`, 40, 1, '지붕 경사(도)')}° <span class="sum-muted">용마루 ${xbGeom(x).hr.toFixed(1)}m</span>` : ''} <label><input type="checkbox" ${x.pv ? 'checked' : ''} onchange="xbSet(${x.id}, 'pv', this.checked)"> 태양광 설치됨</label><br>방위각(직접 입력 후 Enter) <button type="button" class="pp-btn" onclick="xbSet(${x.id}, 'rot', ${(x.rot || 0) - 5})" title="왼쪽(반시계)으로 5° 돌리기">⟲ 5°</button> <input type="number" step="0.5" min="-180" max="180" value="${x.rot || 0}" style="width:58px;font-size:12px;" onchange="xbSet(${x.id}, 'rot', this.value)" onkeydown="if(event.key==='Enter'){ this.blur(); }" aria-label="방위각(도, 시계 방향)" title="각도를 직접 입력하고 Enter (시계 방향 +, -180~180)">° <button type="button" class="pp-btn" onclick="xbSet(${x.id}, 'rot', ${(x.rot || 0) + 5})" title="오른쪽(시계)으로 5° 돌리기">⟳ 5°</button> <button type="button" class="pp-btn" onclick="xbAlign(${x.id})" title="설치 건물(배치)과 같은 방향으로 맞춤">설치 건물과 같게</button><br><button type="button" class="pp-btn" onclick="xbMove(${x.id})" title="지도에서 건물을 잡고 끌어도 옮겨집니다">📍 옮기기</button> <span class="sum-muted">(지도에서 끌어서 이동 가능)</span> <button type="button" class="pp-btn" onclick="xbSet(${x.id}, 'del')" title="삭제">🗑</button></div>`).join('')}
     <div class="s4-row" style="font-size:12px;"><label><input type="checkbox" id="xbLabels" ${(document.getElementById('xbLabels') || { checked: true }).checked ? 'checked' : ''} onchange="xbRender()"> 지도에 건물 높이 표시</label> <span class="sum-muted" style="font-size:11px;">끌어서 옮기기 · ✕ 지우기</span>${(XB.lblHide && Object.keys(XB.lblHide).length) || (XB.lblPos && Object.keys(XB.lblPos).length) ? ` <button type="button" onclick="xbLblReset()" style="font-size:11px;padding:1px 6px;">↺ 지운·옮긴 표시 되살리기</button>` : ''} <span class="sum-muted">주변 건물 라벨 클릭 = 높이 고치기</span></div>`;
 }
 // ===== 🧱 파라펫·구조물 편집(지도) =====
@@ -7718,7 +7752,11 @@ function s4Build3D(force){
       const lg2 = new T.ShapeGeometry(shapeOf(b.P)); lg2.rotateX(-Math.PI / 2); const lm = new T.Mesh(lg2, new T.MeshStandardMaterial({ color: sk ? 0xcfe0bd : 0x9fb58a, roughness: 1, transparent: !sk, opacity: sk ? 1 : 0.35 })); lm.position.y = 0.04; lm.receiveShadow = true; sc.add(lm);
       const lp = []; b.P.forEach((p, i) => { const q = b.P[(i + 1) % b.P.length]; lp.push(p.x, 0.08, -p.y, q.x, 0.08, -q.y); }); const lgeo = new T.BufferGeometry(); lgeo.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); sc.add(new T.LineSegments(lgeo, new T.LineBasicMaterial({ color: 0xE8702A }))); return; }
     prism(b.P, 0, b.H, sk ? 0xf7f5ef : 0xd9d4c7, 1); b.segs.forEach(s => wall(s.A, s.B, b.H, s.h, 0x8f8a82)); b.areas.forEach(a => prism(a.P, b.H, a.h, 0xa58fb8, 1)); });
-  D.nb.forEach(n => prism(n.P, 0, n.H, n.extra ? 0x8fc3d9 : (sk ? 0xe9edf1 : 0xb9c2cc), sk ? 1 : 0.95));
+  D.nb.forEach(n => { prism(n.P, 0, n.H, n.pvOf ? 0x1b3f7a : (n.extra ? 0x8fc3d9 : (sk ? 0xe9edf1 : 0xb9c2cc)), sk ? 1 : 0.95);
+    if(n.gab){ /* 박공 지붕 면 2장 + 박공 끝 삼각형 2장 */ const g = n.gab; const v3 = (p, z) => [p.x, z, -p.y]; const P = n.P; const near = p => Math.hypot(p.x - g.A.x, p.y - g.A.y) < Math.hypot(p.x - g.B.x, p.y - g.B.y) ? g.A : g.B; const tri = []; 
+      for(let i = 0; i < 4; i++){ const p = P[i], q = P[(i + 1) % 4], ep = near(p), eq = near(q); if(ep === eq) tri.push(...v3(p, n.H), ...v3(q, n.H), ...v3(ep, g.hr)); else tri.push(...v3(p, n.H), ...v3(q, n.H), ...v3(eq, g.hr), ...v3(p, n.H), ...v3(eq, g.hr), ...v3(ep, g.hr)); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(tri, 3)); geo.computeVertexNormals(); const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x6f8fa6, roughness: 0.9, side: T.DoubleSide })); m.castShadow = true; m.receiveShadow = true; sc.add(m); } });
+  XB.list.forEach(x => { if(!x.pv || x.roof !== 'gable') return; xbGeom(x).pv.forEach(pv => { const pts = pv.P.map(q => D.XY(q)); const v = pts.map((p, i) => [p.x, pv.zs[i], -p.y]); const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]], 3)); geo.computeVertexNormals(); const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x1b3f7a, roughness: 0.4, side: T.DoubleSide })); m.castShadow = true; sc.add(m); }); });
   const pos = [], col = [], line = [], cell = []; S4.mods = []; const cellsOn = D.mods.length <= 6000; // 모듈이 아주 많으면 셀 선은 생략
   D.mods.forEach((o, k) => { if(o.P.length < 4) return; const v = o.P.slice(0, 4).map((p, i) => [p.x, o.zs[i] + 0.02, -p.y]); const at = pos.length / 3; [0, 1, 2, 0, 2, 3].forEach(i => pos.push(...v[i])); for(let i = 0; i < 6; i++) col.push(0.07, 0.16, 0.36); for(let i = 0; i < 4; i++) line.push(...v[i], ...v[(i + 1) % 4]);
     if(cellsOn){ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.004, a[2] + (b[2] - a[2]) * t]; const long01 = Math.hypot(v[1][0] - v[0][0], v[1][2] - v[0][2]) > Math.hypot(v[3][0] - v[0][0], v[3][2] - v[0][2]); const nu = long01 ? 12 : 6, nv = long01 ? 6 : 12; // 셀 격자(긴 변 12칸 × 짧은 변 6칸)
