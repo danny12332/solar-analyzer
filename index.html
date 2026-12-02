@@ -598,7 +598,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
     </span>
   </a>
   <div class="meta">
-        <button type="button" class="hdr-btn" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 발급</button> <button type="button" class="hdr-btn" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다 (열람·발급 → 부동산 → 열람·발급, 소재지에 붙여넣기)" style="margin-left:6px;">🏠 등기부등본(인터넷등기소)</button><br>
+        <button type="button" class="hdr-btn" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button> <button type="button" class="hdr-btn" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다 (열람·발급 → 부동산 → 열람·발급, 소재지에 붙여넣기)" style="margin-left:6px;">🏠 등기부등본(인터넷등기소)</button><br>
     <span class="meta-note">기준일 2026.09 · 국가 법령·고시 + 실무자료 기준<br>
     <b>이격거리: 도로 폐지 / 주거지 200m 상한 — 2026.9.18부터 시행 중</b></span>
   </div>
@@ -1121,7 +1121,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
           </div>
           <div class="pp-tool-row" data-slot="eais-ps1" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0;">
             <span style="min-width:150px;">📄 세움터 자동 발급 프로그램</span>
-            <button type="button" onclick="startEaisAutomation()" style="font-size:12.5px;font-weight:700;background:#0B5A2A;color:#fff;border-color:#0B5A2A;" title="검색한 주소의 건축물대장·배치도를 내 컴퓨터에서 자동 발급해 PDF로 저장(헤더의 📄 건축물대장 및 현황도 발급과 같음)">▶ 바로 실행</button>
+            <button type="button" onclick="startEaisAutomation()" style="font-size:12.5px;font-weight:700;background:#0B5A2A;color:#fff;border-color:#0B5A2A;" title="검색한 주소의 건축물대장·배치도를 내 컴퓨터에서 자동 발급해 PDF로 저장(헤더의 📄 건축물대장 및 현황도 자동발급과 같음)">▶ 바로 실행</button>
             <span style="font-size:11.5px;color:var(--ink-soft);" title="▶을 누르면 내 컴퓨터의 연결 프로그램이 이 서버에서 최신 eais_auto.ps1·eais_pdfview.html을 받아 실행합니다">eais_auto.ps1 — ▶ 누를 때마다 이 서버에서 최신본을 받아 실행</span>
             <button type="button" onclick="ppToolUpload('eais-ps1')" style="font-size:11px;" title="새 버전 eais_auto.ps1을 서버에 올림(양식 서버 비밀번호 필요)">⬆ 올리기</button>
             <small class="pp-tool-stat" style="color:var(--ink-soft);">확인 중…</small>
@@ -1175,7 +1175,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
       <div class="card" style="padding:12px 16px;">
         <div class="export-row" style="margin:0;">
           <button type="button" class="run" style="background:#0F2A44;color:#fff;" onclick="exportProposalPdf()" title="표지(위성사진 조감도 + 동지 음영) · 모듈 배치도 · 측면도 · 동별 집계표 · 수익성 분석을 한 PDF(A4 가로)로 — 회사 양식 PPT 대신 간단 제안서가 필요할 때">📑 간단 제안서 PDF(자동)</button>
-          <button type="button" class="run" style="background:var(--ink);color:#F6F9FC;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 발급</button>
+          <button type="button" class="run" style="background:var(--ink);color:#F6F9FC;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button>
           <button type="button" class="run" style="background:var(--surface-2);color:var(--ink);" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다">🏠 등기부등본(인터넷등기소)</button>
           <span class="hint" style="font-size:11px;">배치도·측면도·도면틀 CAD 저장은 배치도 탭 ⑥에 있습니다.</span>
         </div>
@@ -1437,7 +1437,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-02d';
+const APP_VERSION = '2026-12-02e';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -4632,7 +4632,7 @@ function ppInstallLauncher(){
 }
 function eaisInstallLauncher(){
   gsDownload(gsSetupCmd(EAIS_LAUNCH_PS1.replace('__SRV__', pptServerUrl()), 'EAIS', 'eais-run.ps1', 'grandsunbld', 'GrandSun EAIS Auto', true), 'GrandSun_EAIS_Auto_Setup.cmd');
-  eaisToast('받은 "GrandSun_EAIS_Auto_Setup.cmd"를 한 번 실행하세요(경고가 나오면 "추가 정보 → 실행"). OK가 뜨면 건축물대장 및 현황도 발급을 다시 누르세요', '#0B5A2A');
+  eaisToast('받은 "GrandSun_EAIS_Auto_Setup.cmd"를 한 번 실행하세요(경고가 나오면 "추가 정보 → 실행"). OK가 뜨면 건축물대장 및 현황도 자동발급을 다시 누르세요', '#0B5A2A');
 }
 // ▶ 바로 실행: grandsunpp://run (작업 폴더 바꾸기는 grandsunpp://pick) — 연결이 안 된 컴퓨터는 브라우저가 아무 반응이 없음
 // 그랜드썬 실행기 부르기(grandsunpp://…): 이 브라우저에서 처음인데 반응(창 blur)이 없으면 연결 파일을 자동으로 받게 함
@@ -4654,7 +4654,7 @@ function gsAddrQuery(){ // 검색한 주소(입력칸) + 확인된 지번주소 
   const addr = typed || jib; let q = '?addr=' + encodeURIComponent(addr); if(jib && jib !== addr) q += '&jibun=' + encodeURIComponent(jib); return { addr, q };
 }
 function ppRunLocal(pick){ const aq = gsAddrQuery(); gsLaunch((pick ? 'pick' : 'run') + aq.q, (t, c) => ppToolStat('pp-exe', t, c), '실행 요청을 보냈습니다 — 브라우저가 "열기"를 물으면 허용("항상 허용" 체크). 내 컴퓨터에 뜨는 창에 파워플래너 아이디·비밀번호(·채번)를 넣고 [실행]을 누르면 프로그램이 돌고, 채번을 적었으면 끝난 뒤 그 제안서 폴더의 "한전파워플래너"에 손익계산서·백데이터를 바로 저장합니다(채번을 비우면 끝날 때 저장 위치를 물음). 창이 안 보이면 작업 표시줄을 확인하세요'); }
-// 📄 건축물대장 및 현황도 발급: 내 컴퓨터의 세움터 자동 발급 프로그램을 실행(grandsunbld://). 도로명(없으면 입력 주소)과 지번을 함께 넘겨, 도로명으로 먼저 찾고 맞는 건물이 없으면 지번으로 찾게 함(2026-11-30)
+// 📄 건축물대장 및 현황도 자동발급: 내 컴퓨터의 세움터 자동 발급 프로그램을 실행(grandsunbld://). 도로명(없으면 입력 주소)과 지번을 함께 넘겨, 도로명으로 먼저 찾고 맞는 건물이 없으면 지번으로 찾게 함(2026-11-30)
 function eaisAutoRun(){
   const typed = ((document.getElementById('siteAddress') || {}).value || '').trim();
   const jib = String((typeof lastJibunAddress !== 'undefined' && lastJibunAddress) || (lastBldrgst && lastBldrgst.addr) || '').trim();
@@ -13178,7 +13178,7 @@ async function checkBuildingRegister(){
         <div style="margin:8px 0 4px;display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--sky-deep);" onclick="exportBldrgstPdfFile()" title="조회 결과를 PDF 파일로 바로 내려받습니다(A4)">📥 PDF 파일 저장</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="downloadBldrgstPdf()" title="인쇄 대화상자로 열기">🖨 인쇄</button>
-          <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--sun);color:#2A1A00;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 발급 (세움터)</button>
+          <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--sun);color:#2A1A00;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="openGov24ForBldrgst()">정부24 발급 ↗ (주소 복사됨)</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="openIrosRegistry()">🏠 등기부등본(인터넷등기소) ↗</button>
         </div>
