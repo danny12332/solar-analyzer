@@ -934,9 +934,9 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
           <div class="type-cards ground" id="typeCardsGround">
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('ground4')" title="지상(개활지) · 모듈 세로 4단 · 10° · 경계 3m · 줄 방향은 옆 선택(경계선에 맞춤/정남)">토지 노지 4단</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('ground3')" title="지상(개활지) · 모듈 세로 3단 · 10° · 경계 3m · 줄 방향은 옆 선택(경계선에 맞춤/정남)">토지 노지 3단</button>
+          <button type="button" class="preset-btn" onclick="applyLayoutPreset('groundsw')" title="토지 기본(솔라웍스 세팅): 모듈 세로 2단 × 테이블당 20장 · 경사 30° · 상하 이격 7.36m(앞단~앞단) · 좌우 0.5m · 울타리 3m · 정남 · 정렬 배치 — 아래 '토지 배치 간격'에서 값을 바꿀 수 있습니다">토지 솔라웍스형(기본)</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('groundauto')" title="띠마다 2단·3단을 섞어 가장 많이 들어가게 자동 배치(4단 이상은 쓰지 않음) · 필지 끝 3m">토지 맞춤(자동)</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('ground2')" title="지상(개활지) · 모듈 세로 2단 · 10° · 경계 3m · 줄 방향은 옆 선택(경계선에 맞춤/정남)">토지 노지 2단</button>
-          <button type="button" class="preset-btn" onclick="applyLayoutPreset('groundsw')" title="솔라웍스 기본과 같은 형태: 모듈 세로 2단 × 테이블당 14장 · 경사 30° · 테이블 사이(좌우) 0.5m · 상하 간격 = 테이블 깊이 + 동지 그림자(자동) · 울타리 3m · 정렬 배치">토지 솔라웍스형</button>
           </div>
           <div id="gspaceBox" style="display:none;width:100%;"></div>
           <label id="groundDirWrap" style="display:none;font-size:11.5px;color:#7A4E05;background:#FFF4DC;border:1px solid #F0C36D;border-radius:5px;padding:2px 6px;" title="경계선에 맞춤: 테이블 줄을 부지(그린 경계)의 변과 나란히 놓아 줄 끝이 끊기지 않고 면적을 채움(남향에서 최대 45° 틀어질 수 있음). 정남: 줄을 정동-정서로 놓음(경계가 기울어 있으면 줄 끝이 비스듬히 잘림)">줄 방향 <select id="groundDir" style="font-size:11.5px;padding:0 2px;"><option value="axis" selected>경계선에 맞춤 (기본, ±45°)</option><option value="south">정남</option></select></label><label id="groundAlignWrap" style="display:none;font-size:11.5px;color:#7A4E05;background:#FFF4DC;border:1px solid #F0C36D;border-radius:5px;padding:2px 6px;" title="정렬 배치: 같은 길이 테이블을 열·줄 격자에 반듯하게 맞춤(실제 시공 형태). 최대 채움: 줄마다 시작점·단 수를 바꿔 장수를 최대로(정렬이 흐트러짐)">배치 정렬 <select id="groundAlign" style="font-size:11.5px;padding:0 2px;"><option value="grid" selected>정렬 배치 (기본)</option><option value="free">최대 채움</option></select></label>
@@ -1449,7 +1449,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-02i';
+const APP_VERSION = '2026-12-03a';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2619,7 +2619,7 @@ async function mergeClickedParcels(){
     if(st){ st.style.color = '#b3402a'; st.textContent = '🧩 필지 합쳐 배치: 지도에서 합칠 필지를 2개 이상 클릭해 고른 뒤(주황 테두리) 다시 누르세요. (토지 배치가 2개 이상 있으면 그 배치들을 합칩니다)' + (list.length ? ` 지금 ${list.length}개 선택.` : ''); }
     return;
   }
-  const pre = (activePreset && LAYOUT_PRESETS[activePreset]) ? activePreset : 'groundauto'; /* 2026-11-30: 고른 유형 그대로(토지에 원단 등도) */
+  const pre = (activePreset && LAYOUT_PRESETS[activePreset]) ? activePreset : 'groundsw'; /* 2026-11-30: 고른 유형 그대로(토지에 원단 등도) */
   return mergeLandItems(list.map(c => ({ pnu: c.pnu, path: c.path, name: c.jibun, members: c.members })), pre, '필지 합치기');
 }
 /* 2026-11-30: 배치 유형과 상관없이(토지에 원단·인삼밭으로 배치한 경우 포함) 합칠 배치를 골라 하나의 경계로 */
@@ -2638,7 +2638,7 @@ async function mergeLayoutsPick(){
   const pick = all.filter(e => mergePickSel[e.groupId]);
   if(pick.length < 2){ if(st){ st.style.color = '#b3402a'; st.textContent = '🧩 2개 이상 골라야 합칠 수 있습니다.'; } return; }
   const first = pick.find(e => LAYOUT_PRESETS[e.preset || e.genPreset]) || {};
-  const pre = first.preset || first.genPreset || (activePreset && LAYOUT_PRESETS[activePreset] ? activePreset : 'groundauto');
+  const pre = first.preset || first.genPreset || (activePreset && LAYOUT_PRESETS[activePreset] ? activePreset : 'groundsw');
   return mergeLandItems(pick.map(ed => ({ ed, path: ed.boundary.slice(), name: ed.bldName || '', members: ed.mergedParcels })), pre, '배치 합치기');
 }
 // 지도에 있는 토지 배치 전부를 하나의 사업지로 (맞닿으면 한 경계, 떨어지면 고름)
@@ -2646,7 +2646,7 @@ function mergeLandLayoutsAll(){
   const land = layoutRegistry.filter(ed => ed.type === 'ground' && ed.boundary && ed.boundary.length >= 3);
   const st = document.getElementById('roadviewStatus');
   if(land.length < 2){ if(st){ st.style.color = '#b3402a'; st.textContent = '🧩 토지 배치가 2개 이상 있어야 합칠 수 있습니다.'; } return; }
-  const pre = (land.find(e => e.preset && LAYOUT_PRESETS[e.preset]) || {}).preset || 'groundauto';
+  const pre = (land.find(e => e.preset && LAYOUT_PRESETS[e.preset]) || {}).preset || 'groundsw';
   return mergeLandItems(land.map(ed => ({ ed, path: ed.boundary.slice(), name: ed.bldName || '', members: ed.mergedParcels })), pre, '토지 배치 합치기');
 }
 
@@ -2693,7 +2693,7 @@ async function mergeLandItems(items, preset, histLabel){
     mode = pick; if(mode === 'fill') r = rr;
   }
   histCheckpoint(histLabel || '필지 합치기'); const was = histMuted; histMuted = true;
-  const pre = preset || 'groundauto'; const made = [];
+  const pre = preset || 'groundsw'; const made = [];
   try{
     items.forEach(it => { if(it.ed){ try{ removeSolarLayout(it.ed.groupId); }catch(e){} } else { try{ removeLayoutsOnOutline(it.path); }catch(e){} } if(it.pnu && clickedParcels[it.pnu]) removeClickedParcel(it.pnu); });
     if(bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; }
@@ -3456,7 +3456,7 @@ const LAYOUT_PRESETS = {
   ground4:  { mount: 'ground',  orient: 'portrait', rows: 4, tilt: 10, setback: 3,   cols: 20, label: '토지 노지 4단' },
   groundauto: { mount: 'ground', orient: 'portrait', rows: 3, auto: true, tilt: 10, setback: 3, cols: 20, label: '토지 노지 맞춤(2단 + 남는 자리 1단)' },
   ground2:  { mount: 'ground',  orient: 'portrait', rows: 2, tilt: 10, setback: 3,   cols: 20, label: '토지 노지 2단' },
-  groundsw: { mount: 'ground',  orient: 'portrait', rows: 2, tilt: 30, setback: 3,   cols: 14, side: 0.5, grid: true, label: '토지 솔라웍스형(세로 2단×14장·30°)' },
+  groundsw: { mount: 'ground',  orient: 'portrait', rows: 2, tilt: 30, setback: 3,   cols: 20, side: 0.5, row: 7.36, dir: 'south', grid: true, label: '토지 솔라웍스형(세로 2단×20장·30°)' }, /* 2026-12-03: 사용자 솔라웍스 세팅값(2단×20·30°·상하 7.36·좌우 0.5·울타리 3·남향)을 토지 기본으로 */
   ground3:  { mount: 'ground',  orient: 'portrait', rows: 3, tilt: 10, setback: 3,   cols: 20, label: '토지 노지 3단' },
   slab:     { mount: 'slab',    orient: 'portrait',  rows: 2, tilt: 8,  setback: 0.5, aisle: 0.6, label: '평슬라브 경사거치' },
   wondan:      { mount: 'wondan', std: true, label: '원단' },
@@ -3478,29 +3478,31 @@ const LAYOUT_PRESETS = {
 };
 let activePreset = null;
 /* ===== 토지 배치 간격 직접 설정(2026-12-02, 솔라웍스처럼): 울타리 이격·좌우 이격·상하 이격(앞단~앞단)·경사 — 비우면 기본값 ===== */
-const GSPACE = { setback: null, side: null, row: null, tilt: null };
+const GSPACE = { setback: null, side: null, row: null, tilt: null, cols: null };
 function gspaceSet(k, v){
   const n = parseFloat(v); GSPACE[k] = (String(v).trim() === '' || !isFinite(n) || n < 0) ? null : Math.round(n * 100) / 100;
   const g = id => document.getElementById(id);
   if(k === 'setback') g('panelSetback').value = GSPACE.setback != null ? GSPACE.setback : ((LAYOUT_PRESETS[activePreset] || {}).setback || 3);
   if(k === 'side') g('arrSideGap').value = GSPACE.side != null ? GSPACE.side : ((LAYOUT_PRESETS[activePreset] || {}).side != null ? LAYOUT_PRESETS[activePreset].side : 0.5);
-  if(k === 'row') g('arrRowGap').value = GSPACE.row != null ? GSPACE.row : '';
+  if(k === 'row') g('arrRowGap').value = GSPACE.row != null ? GSPACE.row : ((LAYOUT_PRESETS[activePreset] || {}).row || '');
+  if(k === 'cols'){ if(GSPACE.cols != null) GSPACE.cols = Math.max(1, Math.round(GSPACE.cols)); g('arrCols').value = GSPACE.cols != null ? GSPACE.cols : ((LAYOUT_PRESETS[activePreset] || {}).cols || 20); }
   if(k === 'tilt') g('panelTilt').value = GSPACE.tilt != null ? GSPACE.tilt : ((LAYOUT_PRESETS[activePreset] || {}).tilt || 10);
   gspaceRender();
 }
-function gspaceReset(){ ['setback', 'side', 'row', 'tilt'].forEach(k => { GSPACE[k] = null; }); if(activePreset && LAYOUT_PRESETS[activePreset]) applyLayoutPreset(activePreset); gspaceRender(); }
+function gspaceReset(){ ['setback', 'side', 'row', 'tilt', 'cols'].forEach(k => { GSPACE[k] = null; }); if(activePreset && LAYOUT_PRESETS[activePreset]) applyLayoutPreset(activePreset); gspaceRender(); }
 function gspaceRender(){
   const box = document.getElementById('gspaceBox'); if(!box) return;
   const P = LAYOUT_PRESETS[activePreset] || {}; if(P.mount !== 'ground'){ box.style.display = 'none'; return; }
   box.style.display = 'block';
   const g = id => document.getElementById(id); const last = layoutRegistry.slice().reverse().find(e => e.type === 'ground' && e.pitchM);
-  const inp = (k, val, ph, step, lab, tip) => `<label title="${tip}" style="white-space:nowrap;">${lab} <input type="number" step="${step}" min="0" value="${GSPACE[k] != null ? GSPACE[k] : ''}" placeholder="${ph}" onchange="gspaceSet('${k}', this.value)" onkeydown="if(event.key==='Enter') this.blur();" style="width:56px;padding:2px 4px;${GSPACE[k] != null ? 'background:#FFF4DC;font-weight:700;' : ''}">${k === 'tilt' ? '°' : 'm'}</label>`;
+  const inp = (k, val, ph, step, lab, tip) => `<label title="${tip}" style="white-space:nowrap;">${lab} <input type="number" step="${step}" min="0" value="${GSPACE[k] != null ? GSPACE[k] : ''}" placeholder="${ph}" onchange="gspaceSet('${k}', this.value)" onkeydown="if(event.key==='Enter') this.blur();" style="width:56px;padding:2px 4px;${GSPACE[k] != null ? 'background:#FFF4DC;font-weight:700;' : ''}">${k === 'tilt' ? '°' : k === 'cols' ? '장' : 'm'}</label>`;
   box.innerHTML = `<div style="border:1px solid #CFE0C3;background:#F4FAF0;border-radius:8px;padding:6px 8px;font-size:11.5px;line-height:1.9;margin:4px 0;">
     <b>토지 배치 간격</b> <span class="sum-muted">비우면 기본값 · 넣은 값은 노란색 · 입력 후 ③ 배치 생성(또는 다시 배치)</span><br>
     ${inp('setback', '', '기본 ' + (P.setback != null ? P.setback : 3), 0.5, '울타리 이격', '필지(울타리) 경계에서 모듈까지 거리. 기본 3m')}
     ${inp('side', '', '기본 ' + (P.side != null ? P.side : 0.5), 0.1, '좌우 이격', '옆 테이블과의 간격')}
-    ${inp('row', '', last ? '자동 ' + last.pitchM.toFixed(2) : '자동', 0.1, '상하 이격(앞단~앞단)', '테이블 앞단에서 다음 줄 테이블 앞단까지(솔라웍스 상하 이격거리와 같은 뜻). 비우면 테이블 깊이 + 동지 남중 그림자 길이로 자동')}
+    ${inp('row', '', P.row ? '기본 ' + P.row : (last ? '자동 ' + last.pitchM.toFixed(2) : '자동'), 0.1, '상하 이격(앞단~앞단)', '테이블 앞단에서 다음 줄 테이블 앞단까지(솔라웍스 상하 이격거리와 같은 뜻). 0을 넣으면 테이블 깊이 + 동지 남중 그림자 길이로 자동 계산')}
     ${inp('tilt', '', '기본 ' + (P.tilt || 10), 1, '경사', '모듈 설치 각도')}
+    ${inp('cols', '', '기본 ' + (P.cols || 20), 1, '테이블당', '테이블 하나에 좌우로 놓는 모듈 수')}
     <button type="button" onclick="gspaceReset()" style="font-size:11px;padding:1px 7px;">↺ 기본값</button>${GSPACE.setback != null && GSPACE.setback < 3 ? ' <span style="color:#b3402a;">⚠ 울타리 이격이 기준 3m보다 작습니다</span>' : ''}
     ${last ? `<br><span class="sum-muted">최근 배치: 상하 앞단~앞단 ${last.pitchM.toFixed(2)}m (빈 간격 ${last.rowGapM.toFixed(2)}m) · 좌우 ${last.sideGapM}m · 울타리 ${last.setbackM}m</span>` : ''}</div>`;
 }
@@ -3526,7 +3528,9 @@ function applyLayoutPreset(key){
   if(g('panelSetback')) g('panelSetback').value = (P.mount === 'ground' && GSPACE.setback != null) ? GSPACE.setback : P.setback;
   if(P.mount === 'ground'){ g('arrRows').value = String(P.rows); if(P.cols) g('arrCols').value = P.cols; groundAutoRows = !!P.auto;
     if(g('arrSideGap')) g('arrSideGap').value = GSPACE.side != null ? GSPACE.side : (P.side != null ? P.side : 0.5);
-    if(g('arrRowGap')) g('arrRowGap').value = GSPACE.row != null ? GSPACE.row : '';
+    if(g('arrRowGap')) g('arrRowGap').value = GSPACE.row != null ? GSPACE.row : (P.row || '');
+    if(GSPACE.cols != null) g('arrCols').value = GSPACE.cols;
+    if(P.dir && g('groundDir')) g('groundDir').value = P.dir;
     if(GSPACE.tilt != null && g('panelTilt')) g('panelTilt').value = GSPACE.tilt;
     if(P.grid && g('groundAlign')) g('groundAlign').value = 'grid'; }
   else { g('roofBlockRows').value = String(P.rows); if(P.aisle != null) g('roofAisle').value = P.aisle; if(P.ridgeGap != null) g('roofRidgeGap').value = P.ridgeGap; if(g('slabCols')) g('slabCols').value = ''; }
@@ -7888,7 +7892,7 @@ function layCardTilt(gid, delta){
 }
 function layCardTiltTo(gid, deg){ const ed = layoutByGroup(gid); if(!ed) return; const to = Math.round(parseFloat(deg)); if(!(to >= 0 && to <= 40)) { scheduleLayoutCards(); return; } const from = typeof ed.tilt === 'number' ? ed.tilt : 10; if(to !== from) layCardTilt(gid, to - from); }
 // 카드의 유형 선택 목록: 현재 유형이 선택된 상태로
-const LAY_CARD_TYPES = ['maxfill', 'wondan2', 'wondan3', 'wondan4', 'wondan5', 'wondan32', 'wondan43', 'wondan42', 'wondan54', 'wondan_barn', 'insam', 'insamflat1', 'insamflat2', 'zero', 'slab', 'parking', 'groundauto', 'ground2', 'ground3', 'ground4'];
+const LAY_CARD_TYPES = ['maxfill', 'wondan2', 'wondan3', 'wondan4', 'wondan5', 'wondan32', 'wondan43', 'wondan42', 'wondan54', 'wondan_barn', 'insam', 'insamflat1', 'insamflat2', 'zero', 'slab', 'parking', 'groundsw', 'groundauto', 'ground2', 'ground3', 'ground4'];
 function layCardTypeOptions(ed){
   const cur = ed ? (ed.preset && LAYOUT_PRESETS[ed.preset] ? ed.preset : '') : '';
   return `<option value="">${ed ? '🔁 유형 바꿔 다시 배치…' : '유형 선택…'}</option>` + LAY_CARD_TYPES.filter(k => LAYOUT_PRESETS[k]).map(k => `<option value="${k}"${k === cur ? ' disabled' : ''}>${LAYOUT_PRESETS[k].label}${k === cur ? ' (현재)' : ''}</option>`).join('');
@@ -8091,7 +8095,7 @@ function mergeAdjacentLandLayouts(){
       if(!r || r.pieces > 1 || r.path.length < 3) return;
       const names = []; g.forEach(e => (e.mergedParcels && e.mergedParcels.length ? e.mergedParcels : [e.bldName]).forEach(n => { if(n && !names.includes(n)) names.push(n); }));
       const before = g.reduce((a, e) => a + e.modules.filter(m => !m.removed).length, 0);
-      const pre = (g.find(e => e.preset && LAYOUT_PRESETS[e.preset]) || {}).preset || 'groundauto';
+      const pre = (g.find(e => e.preset && LAYOUT_PRESETS[e.preset]) || {}).preset || 'groundsw';
       g.forEach(e => { try{ removeSolarLayout(e.groupId); }catch(x){} });
       lastAreaPolygonPath = r.path.slice(); currentBoundaryOfficial = false; boundaryNameRef = { path: r.path.slice(), name: names[0] || '' };
       if(bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; }
@@ -11965,7 +11969,7 @@ function autoLayoutAfterSearchInner(){
         if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `⚡ 건물 ${parcelBuildings.length - tiny}동 자동 선택 → 최대 배치: ${done.join(' · ')}${tiny ? ` (30㎡ 미만 도형 ${tiny}개 제외)` : ''}. 한 지붕인데 여러 동으로 나뉘었으면 ① "🔗 건물 합치기". 유형은 동별 카드에서 바꾸고, 경계는 "⇲ 줄이기"로 맞추세요.`; }
       } else {
         lastAreaPolygonPath = lastParcelPath.slice(); currentBoundaryName = jibunShortOf(lastJibunAddress || '') || '토지';
-        applyLayoutPreset('groundauto'); forceGroundOnce = true;
+        applyLayoutPreset('groundsw'); forceGroundOnce = true;
         try{ onGenerateLayoutClick(); } finally { forceGroundOnce = false; }
         const ed = layoutRegistry[layoutRegistry.length - 1];
         if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `⚡ 건물 없는 토지 → 토지 노지 맞춤(2단 + 남는 자리 1단) · 필지 끝 3m 이격 자동 배치${ed ? ' ' + ed.modules.filter(m => !m.removed).length.toLocaleString('ko-KR') + '장' : ''}. 유형은 동별 카드에서 바꿀 수 있습니다.`; }
@@ -12168,7 +12172,7 @@ function computeReco(kind, path, name, inSearched){
   const ori = roofOrientation(path);
   const roofTxt = reg ? String(reg.roofCdNm || '') : '';
   let rec, why;
-  if(kind === 'land'){ rec = 'groundauto'; why = '토지(건물 도형 없음) → 토지 노지 맞춤: 2~5단 기준을 모두 계산해 많이 들어가는 단수, 남는 깊이에는 낮은 단 띠 · 필지 끝 3m 이격'; }
+  if(kind === 'land'){ rec = 'groundsw'; why = '토지(건물 도형 없음) → 토지 솔라웍스형(기본): 세로 2단×20장 · 경사 30° · 상하 7.36m · 좌우 0.5m · 울타리 3m · 정남 — ② 토지 배치 간격에서 값 변경'; }
   else if(/콘크리트|슬래브|슬라브/.test(roofTxt)){ rec = 'slab'; why = `건축물대장 지붕 "${roofTxt}" → 평지붕(슬라브)일 가능성 — 평슬라브 경사거치 (위성사진으로 지붕 모양 확인)`; }
   else {
     const ruleKey = ((document.getElementById(ori.ns ? 'maxNS' : 'maxEW') || {}).value) || (ori.ns ? 'wondan3' : 'insamflat2');
@@ -12189,7 +12193,7 @@ async function showLayoutReco(kind){
   if(kind === 'building' && inSearched){ try{ await ensureBldrgstForSide(null); }catch(e){} }
   if(!recoState || recoState.path !== path) return; // 그 사이 다른 곳 선택
   const { area, reg, ori, rec, why } = computeReco(kind, path, name, inSearched);
-  const alts = kind === 'land' ? ['groundauto', 'ground2', 'ground3', 'ground4'] : ['wondan2', 'wondan3', 'wondan4', 'wondan5', 'insamflat1', 'insamflat2', 'insam', 'zero', 'slab', 'parking'];
+  const alts = kind === 'land' ? ['groundsw', 'groundauto', 'ground2', 'ground3', 'ground4'] : ['wondan2', 'wondan3', 'wondan4', 'wondan5', 'insamflat1', 'insamflat2', 'insam', 'zero', 'slab', 'parking'];
   const chip = k => `<button type="button" class="preset-btn${k === rec ? ' on' : ''}" style="padding:2px 7px;font-size:11px;" onclick="recoApply('${k}')">${LAYOUT_PRESETS[k].label}</button>`;
   const fmt = v => Math.round(v).toLocaleString('ko-KR');
   const info = [
