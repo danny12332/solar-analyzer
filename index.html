@@ -686,24 +686,35 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
           <p id="multiStatus" class="hint" style="margin-top:8px;min-height:18px;"></p>
         </div>
         <div data-cs="profit">
-          <p class="hint" style="margin:10px 0 6px;">사업지 종류를 고르고 <b>kW 또는 모듈 수량</b>을 넣으면 공사비·투자비·수익이 바로 계산됩니다. 토지 임야는 대체산림자원조성비·산지복구비를 넣어 계산합니다.</p>
+          <p class="hint" style="margin:10px 0 6px;">사업지 종류와 사업 형태를 고르고 <b>kW 또는 모듈 수량</b>을 넣으면 설치비용·투자비·수익·원금 회수기간이 바로 계산됩니다. 토지 임야는 대체산림자원조성비·산지복구비를, 건물지원사업은 보조금을 뺀 실제 투자비로 계산합니다.</p>
           <div id="fzSiteBtns" class="fz-seg"><button type="button" data-s="land" onclick="feasSetSite('land')">토지</button><button type="button" data-s="building" onclick="feasSetSite('building')">건물</button><button type="button" data-s="parking" onclick="feasSetSite('parking')">주차장</button></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;"><button type="button" onclick="feasFromParcel()" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;font-size:12px;">📍 지금 검색한 필지 값 넣기</button><span id="fzSrc" class="sum-muted" style="font-size:11.5px;"></span></div>
           <div class="fz-grid">
+            <label class="fz-wide">사업 형태<select id="fzBiz" onchange="feasBizChange()"><option value="rps" selected>발전사업 (RPS 장기계약 판매)</option><option value="self">자가소비 (전기요금 절감)</option><option value="support">건물지원사업 자가소비 (보조금 차감)</option></select></label>
             <label>용량(kW)<input id="fzKw" type="number" min="0" step="0.01" placeholder="kW" oninput="feasLastEdit='kw';document.getElementById('fzCount').value='';feasRender()"></label>
             <label>모듈 수량(장)<input id="fzCount" type="number" min="0" step="1" placeholder="모듈 장수" oninput="feasLastEdit='count';document.getElementById('fzKw').value='';feasRender()"></label>
             <label class="fz-wide">모듈<select id="fzModule" onchange="feasRender()"></select></label>
-            <label><span id="fzAreaLbl">토지 면적(㎡) → 300평/100kW</span><input id="fzArea" type="number" min="0" step="1" oninput="feasRender()"></label>
-            <label>&nbsp;<button type="button" onclick="feasAreaToKw()" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:12px;">면적으로 용량 계산</button></label>
+            <label id="fzAreaWrap"><span id="fzAreaLbl">토지 면적(㎡) → 300평/100kW</span><input id="fzArea" type="number" min="0" step="1" oninput="feasRender()"></label>
+            <label id="fzAreaBtnWrap">&nbsp;<button type="button" onclick="feasAreaToKw()" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;font-size:12px;">면적으로 용량 계산</button></label>
             <label>시공 방식<select id="fzMethod" onchange="feasRender()"></select></label>
             <label>공사비 기준<select id="fzBasis" onchange="feasRender()"><option value="deposit" selected>입금가 기준</option><option value="customer">견적서 고객가 기준</option></select></label>
             <label>발전시간(h/일)<input id="fzHours" type="number" min="2" max="5" step="0.1" value="3.6" oninput="feasRender()"></label>
-            <label>판매 단가(원/kWh)<input id="fzPrice" type="number" min="0" step="0.001" oninput="feasRender()"></label>
-            <label>한전 연계<select id="fzGrid" onchange="feasRender()"><option value="120000">저압 공중(12만/kW)</option><option value="140000">저압 지중(14만/kW)</option><option value="24000">고압 공중(2.4만/kW)</option><option value="50000">고압 지중(5만/kW)</option></select></label>
+            <label id="fzPriceWrap">판매 단가(원/kWh)<input id="fzPrice" type="number" min="0" step="0.001" oninput="feasRender()"></label>
+            <label id="fzSelfEnergyWrap" style="display:none;">전력량요금(원/kWh)<input id="fzSelfEnergy" type="number" min="0" step="0.1" value="142.3" oninput="feasRender()" title="절감 단가 = 기후환경요금 9.0 + 전력량요금 + 연료비조정요금 5"></label>
+            <label>한전 연계<select id="fzGrid" onchange="feasRender()"><option value="120000">저압 공중(12만/kW)</option><option value="140000">저압 지중(14만/kW)</option><option value="24000">고압 공중(2.4만/kW)</option><option value="50000">고압 지중(5만/kW)</option><option value="0">없음(0원)</option></select></label>
             <label>분석 기간<select id="fzYears" onchange="feasRender()"><option value="20" selected>20년</option><option value="25">25년</option><option value="30">30년</option></select></label>
+            <label id="fzSelfGridWrap" class="fz-wide" style="display:none;">자가소비 계통연계 방식 <span class="sum-muted" style="font-weight:400;">(보호차단기·전기실 개조 금액)</span><select id="fzSelfGrid" onchange="feasRender()"></select></label>
+          </div>
+          <div id="fzSupportBox" class="fz-box" style="display:none;">
+            <b style="font-size:12.5px;">건물지원사업 보조금 (투자비에서 차감)</b>
+            <div class="fz-grid">
+              <label>200kW 이하 단가(원/kW)<input id="fzSubLow" type="number" min="0" step="1000" value="525000" oninput="feasRender()"></label>
+              <label>200kW 초과 단가(원/kW)<input id="fzSubHigh" type="number" min="0" step="1000" value="414000" oninput="feasRender()"></label>
+            </div>
+            <p class="hint" style="margin:4px 0 0;">보조금 = 설치용량 × 구간 단가(전체 용량에 한 단가 적용). 한국에너지공단 신재생에너지센터 건물지원사업 안내 표(태양광 고정식, VAT 제외, 2026-12-04 확인): RE100기업·산단기업·공장 200kW 이하 525천원/kW · 200kW 초과~1,000kW 이하 414천원/kW, 일반 200kW 이하 525천원/kW(표에 '저탄소 모듈' 표기), 축사 및 축산시설 571천원/kW. 선정 용량·단가는 공고·공단 확인이 필요합니다.</p>
           </div>
           <div id="fzLandBox" class="fz-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><b style="font-size:12.5px;">토지 비용</b><button type="button" onclick="feasFromParcel()" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:12px;">📍 지금 검색한 필지 값 넣기</button></div>
-            <div id="fzSrc" class="sum-muted" style="font-size:11.5px;min-height:14px;"></div>
+            <b style="font-size:12.5px;">토지 비용</b>
             <div class="fz-grid">
               <label>지목<select id="fzCat" onchange="feasCatChange()"><option value="forest" selected>임야</option><option value="farm">농지(전·답·과수원)</option><option value="other">그 외(전용부담금 없음)</option></select></label>
               <label>개별공시지가(원/㎡)<input id="fzLandPrice" type="number" min="0" step="1" oninput="feasRender()"></label>
@@ -722,7 +733,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
             <label style="font-size:12.5px;display:block;margin-top:4px;"><input type="checkbox" id="fzCivil" checked onchange="feasRender()"> 토목공사비 포함 <span class="sum-muted">(부지 조건 탭의 토목 단가)</span></label>
           </div>
           <div id="feasOut" style="margin-top:8px;"></div>
-          <p class="hint" style="margin:6px 0 0;">여기 설정(모듈·공사비 기준·발전시간·한전 연계·기간·복구비 처리·토목 포함)은 여러 필지 리포트의 '임야·확인 필요 필지 사업성'과 핵심 요약의 '사업성(임야)' 줄에도 같이 쓰입니다.</p>
+          <p class="hint" style="margin:6px 0 0;">여기 설정(모듈·공사비 기준·발전시간·한전 연계·기간·자가소비 요금·보조금 단가·복구비 처리·토목 포함)은 핵심 요약의 '설치비용'·'수익성' 줄과 여러 필지 리포트의 '임야·확인 필요 필지 사업성'에도 같이 쓰입니다. 사업 형태는 핵심 요약 줄에서 필지마다 따로 고르고(기본 발전사업), 여러 필지 사업성 표는 발전사업 기준입니다. 건물지원사업 보조금은 건물·주차장에만 적용합니다.</p>
         </div>
         <div data-cs="links">
         <div id="contactPanel"></div>
@@ -1491,7 +1502,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-04c';
+const APP_VERSION = '2026-12-04d';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -6454,12 +6465,17 @@ function computeProfit(Q){
 }
 // ===== 💰 수익성 분석 (컨설팅 '수익성' 탭 · 여러 필지 리포트 · 핵심 요약 공용, 2026-12-04) =====
 // 공사비 = computeQuote(2026-09-28 견적서 엑셀 식)를 kW·모듈에 맞춰 그대로 호출. 기본은 '입금가' 기준(입금가 구간표 + 모듈 단가 보정 + 내부 추가금액), 선택 시 견적서 고객가.
-// 토지: 임야 = 대체산림자원조성비 + 산지복구비(예치 방식 선택), 농지 = 농지보전부담금, 토목공사비(부지 조건의 토목 단가). 수익 = PROFIT(제안서 수익성과 같은 단가·효율·보험·안전관리비).
+// 사업 형태: 발전사업(PROFIT 장기계약 단가·효율·보험·안전관리비 = 제안서 발전사업 표) / 자가소비(제안서 자가소비 식: 단가 = 기후환경 9.0 + 전력량요금 + 연료비조정 5, 매년 같은 절감액) / 건물지원사업 자가소비(보조금 = kW × 단가를 투자비에서 뺌)
+// 토지: 임야 = 대체산림자원조성비 + 산지복구비(예치 방식 선택), 농지 = 농지보전부담금, 토목공사비(부지 조건의 토목 단가).
 const FEAS_SITE = {
   land: { label: '토지', biz: '토지 발전사업', methods: ['스파이럴', '그라우팅'] },
   building: { label: '건물', biz: '건물 발전사업', methods: ['경사지붕', '평슬라브', '볼트프리캡', '경사인삼밭플랫', '지붕보강_샌드위치판넬', '지붕보강_칼라강판', '지붕보강_제로솔루션'] },
   parking: { label: '주차장', biz: '건물 발전사업', methods: ['주차장'] },
 };
+const FEAS_BIZ = { rps: '발전사업(RPS 장기계약)', self: '자가소비', support: '건물지원사업 자가소비' };
+// 건물지원사업 보조금 단가(원/kW, VAT 제외) — 사용자 지정(2026-12-04): 200kW 이하 525,000 · 200kW 초과 414,000.
+// 한국에너지공단 신재생에너지센터 건물지원사업 안내 표(태양광 고정식, 2026-12-04 확인)의 RE100기업·산단기업·공장 단가(200kW 이하 525 / 200kW 초과~1,000kW 이하 414천원/kW)와 같음. 경계는 그 표대로 '이하/초과'.
+const FEAS_SUPPORT = { limitKw: 200, low: 525000, high: 414000, maxKw: 1000 };
 const FEAS_RESTORE = { cash_return: '현금 예치 · 분석 기간 끝에 반환', cash_lost: '현금 예치 · 반환 없음(복구 공사에 사용)', bond: '보증서 예치 · 연 보증료' };
 const FEAS_SLOPE = { 10: '10° 미만', 20: '10~20°', 30: '20~30°', 99: '30° 이상' };
 const FEAS_FOREST = { jun: '준보전산지', bo: '보전산지', restrict: '산지전용·일시사용제한지역' };
@@ -6486,17 +6502,19 @@ function feasFarmFee(area, farmZone, landPrice){
 }
 function feasIrr(cf){
   const npv = r => cf.reduce((a, v, t) => a + v / Math.pow(1 + r, t), 0);
-  let lo = -0.99, hi = 1.0; if(!(npv(lo) > 0 && npv(hi) < 0)) return null;
+  let lo = -0.99, hi = 10; if(!(npv(lo) > 0 && npv(hi) < 0)) return null;
   for(let i = 0; i < 200; i++){ const m = (lo + hi) / 2; if(npv(m) > 0) lo = m; else hi = m; }
   return (lo + hi) / 2;
 }
-/* F: { site, kW, count, modKey, method, basis('deposit'|'customer'), hours, price, gridRate, years,
+/* F: { site, kW, count, modKey, method, basis('deposit'|'customer'), biz('rps'|'self'|'support'), hours, price, selfEnergy, selfGrid, subLow, subHigh, gridRate, years,
         land: { cat('forest'|'farm'|'other'), area, landPrice, forestType, slope, unitOv, ratePct, restoreMode, bondY, farmZone, civil(bool) } } */
 function feasCompute(F){
-  const S = FEAS_SITE[F.site] || FEAS_SITE.land; const mod = QUOTE.modules[F.modKey] || QUOTE.modules.h1;
+  const site = FEAS_SITE[F.site] ? F.site : 'land'; const S = FEAS_SITE[site]; const mod = QUOTE.modules[F.modKey] || QUOTE.modules.h1;
   const count = F.count > 0 ? Math.round(F.count) : (F.kW > 0 ? Math.round(F.kW * 1000 / mod.wp) : 0);
   const kW = count * mod.wp / 1000; const method = S.methods.includes(F.method) ? F.method : S.methods[0];
-  const q = { count, autoCount: count, mod, kW, biz: S.biz, priceSet: '기본', method, warranty: 10, selfGrid: '단순병렬 MCCB', roofArea: 0, railN: 0, ladder: 0, skylight: 0,
+  let biz = FEAS_BIZ[F.biz] ? F.biz : 'rps'; if(biz === 'support' && site === 'land') biz = 'self'; /* 건물지원사업 보조금은 건물·주차장만 — 토지는 자가소비로 계산 */
+  const isSelf = biz !== 'rps'; const selfGrid = QUOTE.selfGrid[F.selfGrid] ? F.selfGrid : '단순병렬 MCCB';
+  const q = { count, autoCount: count, mod, kW, biz: isSelf ? '자가소비' : S.biz, priceSet: biz === 'support' ? '건물지원사업' : '기본', method, warranty: 10, selfGrid, roofArea: 0, railN: 0, ladder: 0, skylight: 0,
     fence: NaN, etc: 0, permit: 1000000, rsd: false, remote: false, kpx: false, kpxAmt: 4000000, discount: 0, client: '', clientTel: '', caseNo: '', staff: '', email: '',
     hours: F.hours, contract: 'long', recW: PROFIT.recWeight, price: NaN, gridRate: F.gridRate, insurance: NaN, safety: NaN, selfEnergy: 142.3, incRps: true, incSelf: false };
   const Q = kW > 0 ? computeQuote(q) : null;
@@ -6504,44 +6522,60 @@ function feasCompute(F){
   const methodAdd = Q && (method === '스파이럴' || method === '그라우팅') ? kW * (QUOTE.methodExtra[method] || 0) : 0;
   const deposit = Q ? Q.internal + methodAdd : 0, customer = Q ? Q.customer : 0;
   const epc = F.basis === 'customer' ? customer : deposit;
+  // 입금가 '추가' 금액에 들어간 것(설명용)
+  const addParts = [];
+  if(Q){ const fenceAmt = kW < 60 ? 500000 : (kW < 230 ? 1000000 : 0); if(fenceAmt) addParts.push('휀스 ' + wonFmt(fenceAmt));
+    if(method === '주차장') addParts.push('주차장 구조물 ' + wonFmt(kW * bandOver(QUOTE.parking, kW)[1]));
+    if(isSelf){ const sg = QUOTE.selfGrid[selfGrid]; addParts.push(`자가소비 계통연계(${selfGrid}) ` + wonFmt(sg[1] + sg[3])); }
+    if(biz === 'support') addParts.push('건물지원사업 사후관리 ' + wonFmt(1500000));
+    if(methodAdd) addParts.push(`${method} ` + wonFmt(methodAdd)); }
+  // 건물지원사업 보조금(전체 용량 × 구간 단가)
+  const subLow = isFinite(F.subLow) && F.subLow >= 0 ? F.subLow : FEAS_SUPPORT.low, subHigh = isFinite(F.subHigh) && F.subHigh >= 0 ? F.subHigh : FEAS_SUPPORT.high;
+  const subRate = biz === 'support' ? (kW <= FEAS_SUPPORT.limitKw ? subLow : subHigh) : 0; const subsidy = kW * subRate;
+  // 수익 단가
   const longPrice = PROFIT.smp + (PROFIT.rec[mod.grade] || 0) * PROFIT.recWeight;
   const price = F.price > 0 ? F.price : longPrice;
-  const insurance = kW > 0 ? bandUpTo(PROFIT.egi, kW)[1] : 0, safetyY = kW > 0 ? bandUpTo(PROFIT.safetyMonthly, kW)[1] * 12 : 0;
+  const selfEnergy = F.selfEnergy > 0 ? F.selfEnergy : 142.3; const selfUnit = PROFIT.selfClimate + selfEnergy + PROFIT.selfFuel;
+  const insurance = kW > 0 && !isSelf ? bandUpTo(PROFIT.egi, kW)[1] : 0, safetyY = kW > 0 && !isSelf ? bandUpTo(PROFIT.safetyMonthly, kW)[1] * 12 : 0;
   const gridFee = kW * F.gridRate;
-  const L = F.site === 'land' ? (F.land || {}) : null; const area = L ? (L.area || 0) : 0;
+  const L = site === 'land' ? (F.land || {}) : null; const area = L ? (L.area || 0) : 0;
   const forest = L && L.cat === 'forest' && area > 0 ? feasForestFee(area, L.forestType, L.landPrice, L.slope, L.unitOv, L.ratePct) : null;
   const farm = L && L.cat === 'farm' && area > 0 ? feasFarmFee(area, L.farmZone, L.landPrice) : null;
   const civil = L && L.civil && area > 0 ? feasCivil(area) : null;
   const restoreMode = forest ? (L.restoreMode || 'cash_return') : null;
   const restoreCash = forest && restoreMode !== 'bond' ? forest.restore : 0;
   const bondY = forest && restoreMode === 'bond' ? (L.bondY || 0) : 0;
+  const kwTxt = kW.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
   const lines = [
-    { k: F.basis === 'customer' ? '태양광 공사비 (견적서 고객가)' : '태양광 공사비 (입금가 기준)', v: epc, note: Q ? (F.basis === 'customer' ? `견적서 식 · ${wonFmt(customer / kW)}원/kW` : `입금가 ${Q.depositMan.toFixed(1)}만원/kW × ${kW.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}kW + 추가 ${wonFmt(Q.internalAdd + methodAdd)}원${methodAdd ? ` (${method} ${wonFmt(QUOTE.methodExtra[method])}원/kW 포함)` : ''}`) : '' },
-    { k: '한전 연계비 (vat 별도)', v: gridFee, note: `${wonFmt(F.gridRate)}원/kW` },
+    { k: F.basis === 'customer' ? '태양광 공사비 (견적서 고객가)' : '태양광 공사비 (입금가 기준)', v: epc, note: Q ? (F.basis === 'customer' ? `견적서 식 · ${wonFmt(customer / kW)}원/kW` : `입금가 ${Q.depositMan.toFixed(1)}만원/kW × ${kwTxt}kW + 추가 ${wonFmt(Q.internalAdd + methodAdd)}원${addParts.length ? ' (' + addParts.join(' · ') + ')' : ''}`) : '' },
   ];
+  if(biz === 'support') lines.push({ k: '건물지원사업 보조금 (차감)', v: -subsidy, note: `${kwTxt}kW × ${wonFmt(subRate)}원/kW (${kW <= FEAS_SUPPORT.limitKw ? '200kW 이하' : '200kW 초과'} 단가 · VAT 제외)` });
+  lines.push({ k: '한전 연계비 (vat 별도)', v: gridFee, note: `${wonFmt(F.gridRate)}원/kW` });
   if(forest){
     lines.push({ k: '대체산림자원조성비', v: forest.sub, note: `${area.toLocaleString('ko-KR')}㎡ × ${wonFmt(forest.per)}원 (${FEAS_FOREST[L.forestType] || '준보전산지'} 기준금액 ${wonFmt(forest.unit)}원 + 공시지가 ${wonFmt(L.landPrice || 0)}원 × ${(forest.rate * 100).toLocaleString('ko-KR', { maximumFractionDigits: 3 })}% = ${wonFmt(forest.pc)}원, 상한 기준금액)` });
     lines.push({ k: '산지복구비 예치금', v: restoreCash, note: `${area.toLocaleString('ko-KR')}㎡ ÷ 10,000 × ${wonFmt(forest.restoreUnit)}원 (경사 ${FEAS_SLOPE[L.slope] || L.slope}) = ${wonFmt(forest.restore)}원 · ${FEAS_RESTORE[restoreMode]}${restoreMode === 'bond' ? ` ${wonFmt(bondY)}원/년(직접 입력)` : ''}` });
   }
   if(farm) lines.push({ k: '농지보전부담금', v: farm.fee, note: `${area.toLocaleString('ko-KR')}㎡ × ${wonFmt(farm.per)}원 (공시지가 × ${farm.rate * 100}%, ㎡당 상한 50,000원)` });
   if(civil) lines.push({ k: '토목공사비 (부지 조건 단가)', v: civil.total, note: `${area.toLocaleString('ko-KR')}㎡ × ${wonFmt(civil.per)}원 + 고정 ${wonFmt(civil.fixed)}원(옹벽·진입로·설계·측량·인허가 대행)` });
-  const invest = lines.reduce((a, l) => a + l.v, 0);
+  const invest = lines.reduce((a, l) => a + l.v, 0); const gross = invest + subsidy;
   const years = F.years || 20; const rows = []; const cf = [-invest]; let cum = -invest, payback = null;
   for(let y = 1; y <= years; y++){
-    const eff = PROFIT.effYear1 - PROFIT.effDrop * (y - 1); const rev = kW * F.hours * 365 * eff * price;
-    const cost = (insurance + safetyY) * Math.pow(PROFIT.costInflation, y - 1) + bondY;
+    // 발전사업: 효율 99% −0.4%p/년, 비용(보험+안전관리) 매년 2%↑ / 자가소비: 제안서 자가소비 식 그대로(매년 같은 절감액, 운영비 없음)
+    const eff = isSelf ? 1 : PROFIT.effYear1 - PROFIT.effDrop * (y - 1); const rev = kW * F.hours * 365 * eff * (isSelf ? selfUnit : price);
+    const cost = (isSelf ? 0 : (insurance + safetyY) * Math.pow(PROFIT.costInflation, y - 1)) + bondY;
     const back = y === years && restoreMode === 'cash_return' ? restoreCash : 0;
     const net = rev - cost + back; const prev = cum; cum += net; cf.push(net);
     if(payback === null && cum >= 0) payback = (y - 1) + (net > 0 ? (-prev) / net : 0);
     rows.push({ y, eff, rev, cost, back, net, cum });
   }
   const irr = invest > 0 ? feasIrr(cf) : null;
-  return { F, S, mod, count, kW, method, Q, deposit, customer, epc, methodAdd, price, longPrice, insurance, safetyY, gridFee, forest, farm, civil, restoreMode, restoreCash, bondY, lines, invest, years, rows, cum, payback, irr,
+  return { F, S, site, mod, count, kW, method, biz, isSelf, selfGrid, selfEnergy, selfUnit, Q, deposit, customer, epc, methodAdd, addParts, subRate, subsidy, gross, price, longPrice, insurance, safetyY, gridFee, forest, farm, civil, restoreMode, restoreCash, bondY, lines, invest, years, rows, cum, payback, irr,
     rev1: rows.length ? rows[0].rev : 0, net1: rows.length ? rows[0].net : 0 };
 }
 // 수익성 탭의 공통 설정(여러 필지·핵심 요약도 같은 설정 사용)
 function feasSettings(){
-  return { modKey: feasVal('fzModule', 'h1'), basis: feasVal('fzBasis', 'deposit'), hours: feasNum('fzHours', 3.6), price: feasNum('fzPrice', NaN), gridRate: feasNum('fzGrid', 120000),
+  return { modKey: feasVal('fzModule', 'h1'), basis: feasVal('fzBasis', 'deposit'), biz: feasVal('fzBiz', 'rps'), hours: feasNum('fzHours', 3.6), price: feasNum('fzPrice', NaN), selfEnergy: feasNum('fzSelfEnergy', 142.3), selfGrid: feasVal('fzSelfGrid', '단순병렬 MCCB'),
+    subLow: feasNum('fzSubLow', FEAS_SUPPORT.low), subHigh: feasNum('fzSubHigh', FEAS_SUPPORT.high), gridRate: feasNum('fzGrid', 120000),
     years: feasNum('fzYears', 20), unitOv: feasNum('fzUnit', NaN), ratePct: feasNum('fzRate', 0.1), restoreMode: feasVal('fzRestore', 'cash_return'), bondY: feasNum('fzBond', 0), civil: !!(document.getElementById('fzCivil') || { checked: true }).checked };
 }
 function feasForestTypeFromUses(uses){ /* 토지이용계획 이름에서 산지 구분: 준보전산지 → jun, (준 아닌) 보전산지 → bo, 산지전용·일시사용제한지역 → restrict */
@@ -6551,14 +6585,18 @@ function feasForestTypeFromUses(uses){ /* 토지이용계획 이름에서 산지
   if(names.some(n => /보전산지/.test(n) && !/준보전산지/.test(n))) return { type: 'bo', known: true };
   return { type: 'jun', known: false };
 }
-// 토지 한 필지 → 수익성(면적 300평/100kW로 용량)
-function feasForParcel(o){
-  const s = feasSettings(); const kW = densityTargetKw(o.area, false);
-  return feasCompute({ site: 'land', kW, modKey: s.modKey, method: '스파이럴', basis: s.basis, hours: s.hours, price: s.price, gridRate: s.gridRate, years: s.years,
+// 사업지 하나 → 수익성. o: { site, kW(없으면 면적으로: 토지 300평/100kW · 건물 200평/100kW), biz(없으면 탭 설정), method, cat, area, landPrice, forestType, slope, farmZone }
+function feasForSite(o){
+  const s = feasSettings(); const site = FEAS_SITE[o.site] ? o.site : 'land';
+  const kW = o.kW > 0 ? o.kW : (site === 'parking' ? 0 : densityTargetKw(o.area || 0, site === 'building'));
+  return feasCompute({ site, kW, modKey: s.modKey, method: o.method, basis: s.basis, biz: o.biz || s.biz, hours: s.hours, price: s.price, selfEnergy: s.selfEnergy, selfGrid: s.selfGrid, subLow: s.subLow, subHigh: s.subHigh, gridRate: s.gridRate, years: s.years,
     land: { cat: o.cat, area: o.area, landPrice: o.landPrice, forestType: o.forestType || 'jun', slope: o.slope || '10', unitOv: s.unitOv, ratePct: s.ratePct, restoreMode: s.restoreMode, bondY: s.bondY, farmZone: o.farmZone || 'out', civil: s.civil } });
 }
+function feasForParcel(o){ return feasForSite(Object.assign({ biz: 'rps' }, o, { site: 'land', method: '스파이럴' })); } /* 토지 필지(여러 필지 표): 따로 주지 않으면 발전사업 */
 const feasPb = R => R.payback === null ? `${R.years}년 내 회수 안 됨` : R.payback.toFixed(1) + '년';
 const feasIrrTxt = R => R.irr === null ? '-' : (R.irr * 100).toFixed(1) + '%';
+const feasRevLbl = isSelf => isSelf ? '연 절감액' : '1년차 매출';
+const feasUnitTxt = R => R.isSelf ? `절감 단가 ${R.selfUnit.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}원/kWh(기후환경요금 ${PROFIT.selfClimate.toFixed(1)} + 전력량요금 ${R.selfEnergy} + 연료비조정요금 ${PROFIT.selfFuel})` : `판매 단가 ${R.price.toFixed(3)}원/kWh`;
 
 // ---- 수익성 탭 화면 ----
 let feasSiteCur = 'land', feasLastEdit = 'kw';
@@ -6566,34 +6604,50 @@ function feasSetSite(t){
   feasSiteCur = FEAS_SITE[t] ? t : 'land';
   document.querySelectorAll('#fzSiteBtns button').forEach(b => b.classList.toggle('on', b.dataset.s === feasSiteCur));
   const m = document.getElementById('fzMethod'); if(m){ const cur = m.value; m.innerHTML = FEAS_SITE[feasSiteCur].methods.map(x => `<option>${x}</option>`).join(''); if(FEAS_SITE[feasSiteCur].methods.includes(cur)) m.value = cur; }
-  const lb = document.getElementById('fzLandBox'); if(lb) lb.style.display = feasSiteCur === 'land' ? '' : 'none';
-  const al = document.getElementById('fzAreaLbl'); if(al) al.textContent = feasSiteCur === 'building' ? '지붕 면적(㎡) → 200평/100kW' : feasSiteCur === 'land' ? '토지 면적(㎡) → 300평/100kW' : '면적(㎡)';
+  const show = (id, on) => { const el = document.getElementById(id); if(el) el.style.display = on ? '' : 'none'; };
+  show('fzLandBox', feasSiteCur === 'land'); show('fzAreaWrap', feasSiteCur !== 'parking'); show('fzAreaBtnWrap', feasSiteCur !== 'parking');
+  const al = document.getElementById('fzAreaLbl'); if(al) al.textContent = feasSiteCur === 'building' ? '지붕 면적(㎡) → 200평/100kW' : '토지 면적(㎡) → 300평/100kW';
+  const bz = document.getElementById('fzBiz'); if(bz){ const o = bz.querySelector('option[value="support"]'); if(o) o.disabled = feasSiteCur === 'land'; if(feasSiteCur === 'land' && bz.value === 'support') bz.value = 'self'; }
+  feasBizChange();
+}
+function feasBizChange(){
+  const b = feasVal('fzBiz', 'rps'); const show = (id, on) => { const el = document.getElementById(id); if(el) el.style.display = on ? '' : 'none'; };
+  show('fzPriceWrap', b === 'rps'); show('fzSelfEnergyWrap', b !== 'rps'); show('fzSelfGridWrap', b !== 'rps'); show('fzSupportBox', b === 'support');
   feasRender();
 }
 function feasCatChange(){ const c = feasVal('fzCat', 'forest'); const f = document.getElementById('fzForestBox'), a = document.getElementById('fzFarmBox'); if(f) f.style.display = c === 'forest' ? '' : 'none'; if(a) a.style.display = c === 'farm' ? '' : 'none'; feasRender(); }
 function feasRestoreChange(){ const b = document.getElementById('fzBondWrap'); if(b) b.style.display = feasVal('fzRestore', 'cash_return') === 'bond' ? '' : 'none'; feasRender(); }
 function feasAreaToKw(){
+  if(feasSiteCur === 'parking'){ alert('주차장은 면적으로 용량을 추정하는 기준이 없습니다. kW 또는 모듈 수량을 넣어 주세요.'); return; }
   const a = feasNum('fzArea', 0); if(!(a > 0)){ alert('면적(㎡)을 넣어 주세요.'); return; }
-  const kw = densityTargetKw(a, feasSiteCur === 'building'); const el = document.getElementById('fzKw'); if(el){ el.value = Math.round(kw * 100) / 100; feasLastEdit = 'kw'; }
+  const kw = densityTargetKw(a, feasSiteCur === 'building'); const el = document.getElementById('fzKw'); if(el){ el.value = Math.round(kw * 100) / 100; feasLastEdit = 'kw'; const c = document.getElementById('fzCount'); if(c) c.value = ''; }
   feasRender();
 }
-// 지금 검색한 필지(부지 조건 입력칸)의 값을 가져옴
+// 지금 검색한 필지(부지 조건 입력칸)의 값을 가져옴. 핵심 요약의 '설치비용' 줄에서 바꾼 사업지·사업 형태·설치용량이 있으면 그 값으로
 function feasFromParcel(){
   const g = id => document.getElementById(id); const cat = (g('landCategory') || {}).value || '';
   const area = parseFloat((g('area') || {}).value) || 0, price = parseFloat((g('price') || {}).value) || 0;
   if(!(area > 0)){ alert('먼저 주소를 검색하거나 부지 조건(면적)을 입력해 주세요.'); return; }
-  feasSetSite('land');
+  const E = feasSum.p && feasSum.key === feasSumKey() ? feasSumEval() : null;
+  const site = E ? E.site : (cat === 'misc' ? 'building' : 'land');
   const set = (id, v) => { const el = g(id); if(el && v !== undefined && v !== null) el.value = v; };
+  if(E){ const bz = g('fzBiz'); if(bz){ const o = bz.querySelector('option[value="support"]'); if(o) o.disabled = false; bz.value = E.biz; } }
   set('fzCat', cat === 'forest' ? 'forest' : cat === 'farm' ? 'farm' : 'other'); set('fzArea', area); set('fzLandPrice', price);
   set('fzForestType', (g('forestType') || {}).value || 'jun'); set('fzSlope', (g('slope') || {}).value || '10'); set('fzFarmZone', (g('farmZone') || {}).value || 'out');
-  set('fzKw', Math.round(densityTargetKw(area, false) * 100) / 100); set('fzCount', ''); feasLastEdit = 'kw';
-  const src = document.getElementById('fzSrc'); if(src) src.textContent = `가져온 필지: ${(typeof lastJibunAddress !== 'undefined' && lastJibunAddress) || (g('siteAddress') || {}).value || '부지 조건 입력값'} · ${area.toLocaleString('ko-KR')}㎡`;
-  feasCatChange();
+  const kw = E && E.kW > 0 ? E.kW : (site === 'parking' ? 0 : densityTargetKw(area, site === 'building'));
+  set('fzKw', kw > 0 ? Math.round(kw * 100) / 100 : ''); set('fzCount', ''); feasLastEdit = 'kw';
+  const src = document.getElementById('fzSrc'); if(src) src.textContent = `가져온 필지: ${(typeof lastJibunAddress !== 'undefined' && lastJibunAddress) || (g('siteAddress') || {}).value || '부지 조건 입력값'} · ${area.toLocaleString('ko-KR')}㎡${site === 'building' ? ' (면적 칸 = 필지 면적)' : ''}`;
+  feasSetSite(site); feasCatChange();
 }
 function feasInputs(){
   const s = feasSettings();
-  return { site: feasSiteCur, kW: feasLastEdit === 'kw' ? feasNum('fzKw', 0) : 0, count: feasLastEdit === 'count' ? feasNum('fzCount', 0) : 0, modKey: s.modKey, method: feasVal('fzMethod', ''), basis: s.basis, hours: s.hours, price: s.price, gridRate: s.gridRate, years: s.years,
+  return { site: feasSiteCur, kW: feasLastEdit === 'kw' ? feasNum('fzKw', 0) : 0, count: feasLastEdit === 'count' ? feasNum('fzCount', 0) : 0, modKey: s.modKey, method: feasVal('fzMethod', ''), basis: s.basis, biz: s.biz, hours: s.hours, price: s.price, selfEnergy: s.selfEnergy, selfGrid: s.selfGrid, subLow: s.subLow, subHigh: s.subHigh, gridRate: s.gridRate, years: s.years,
     land: { cat: feasVal('fzCat', 'forest'), area: feasNum('fzArea', 0), landPrice: feasNum('fzLandPrice', 0), forestType: feasVal('fzForestType', 'jun'), slope: feasVal('fzSlope', '10'), unitOv: s.unitOv, ratePct: s.ratePct, restoreMode: s.restoreMode, bondY: s.bondY, farmZone: feasVal('fzFarmZone', 'out'), civil: s.civil } };
+}
+// 계산 기준 안내문(탭 결과·핵심 요약 공용)
+function feasBasisNote(R){
+  return R.isSelf ? `자가소비: 제안서 자가소비 식 — 발전량 전량 자가소비, 매년 같은 절감액(효율 저하·운영비·전기요금 변동 미반영)`
+    : `연 비용: 보험 ${wonFmt(R.insurance)}원 + 전기안전관리 ${wonFmt(R.safetyY)}원 (매년 2% 상승) · 효율 1년차 99%, 매년 0.4%p 감소`;
 }
 let feasLast = null;
 function feasRender(){
@@ -6606,35 +6660,42 @@ function feasRender(){
   const cnt = I.count > 0 ? Math.round(I.count) : (I.kW > 0 ? Math.round(I.kW * 1000 / mod.wp) : 0);
   if(feasLastEdit === 'kw' && cEl && document.activeElement !== cEl) cEl.placeholder = cnt ? `${cnt.toLocaleString('ko-KR')}장` : '모듈 장수';
   if(feasLastEdit === 'count' && kwEl && document.activeElement !== kwEl) kwEl.placeholder = cnt ? `${(cnt * mod.wp / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}kW` : 'kW';
-  if(!cnt){ out.innerHTML = '<p class="hint" style="margin:8px 0;">kW 또는 모듈 수량을 넣으면 바로 계산됩니다.</p>'; feasLast = null; return; }
+  if(!cnt){ out.innerHTML = '<p class="hint" style="margin:8px 0;">kW 또는 모듈 수량을 넣으면 바로 계산됩니다.</p>'; feasLast = null; feasSumRefresh(); return; }
   const R = feasCompute(I); feasLast = R;
   const kw = R.kW.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
   const td = 'padding:5px 7px;border:1px solid var(--line);vertical-align:top;';
   const big = (k, v, sub, col) => `<div style="flex:1 1 140px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;"><div style="font-size:11.5px;color:var(--ink-soft);">${k}</div><div style="font-size:17px;font-weight:800;${col ? 'color:' + col + ';' : ''}">${v}</div>${sub ? `<div class="sum-muted" style="font-size:11px;">${sub}</div>` : ''}</div>`;
-  const yr = R.rows.map(r => `<tr><td style="${td}">${r.y}</td><td style="${td}text-align:right;">${(r.eff * 100).toFixed(1)}%</td><td style="${td}text-align:right;">${wonFmt(r.rev)}</td><td style="${td}text-align:right;">${wonFmt(r.cost)}</td><td style="${td}text-align:right;">${r.back ? wonFmt(r.back) : ''}</td><td style="${td}text-align:right;">${wonFmt(r.net)}</td><td style="${td}text-align:right;${r.cum < 0 ? 'color:var(--coral);' : ''}">${wonFmt(r.cum)}</td></tr>`).join('');
+  const yr = R.rows.map(r => `<tr><td style="${td}">${r.y}</td><td style="${td}text-align:right;">${R.isSelf ? '-' : (r.eff * 100).toFixed(1) + '%'}</td><td style="${td}text-align:right;">${wonFmt(r.rev)}</td><td style="${td}text-align:right;">${wonFmt(r.cost)}</td><td style="${td}text-align:right;">${r.back ? wonFmt(r.back) : ''}</td><td style="${td}text-align:right;">${wonFmt(r.net)}</td><td style="${td}text-align:right;${r.cum < 0 ? 'color:var(--coral);' : ''}">${wonFmt(r.cum)}</td></tr>`).join('');
+  const invLbl = R.subsidy > 0 ? '실제 투자비 (보조금 차감 후)' : '총 투자비';
   out.innerHTML = `
-    <div style="font-size:12.5px;margin:6px 0;"><b>${R.S.label}</b> · ${kw}kW (${R.mod.grade} ${R.mod.maker} ${R.mod.wp}W × ${R.count.toLocaleString('ko-KR')}장) · 시공 ${escLand(R.method)}${R.Q ? ` · 인버터 ${R.Q.invs.map(o => `${o.size}kW×${o.n}`).join(' + ')}` : ''}</div>
+    <div style="font-size:12.5px;margin:6px 0;"><b>${R.S.label} · ${FEAS_BIZ[R.biz]}</b> · 시공 ${escLand(R.method)}${R.Q ? ` · 인버터 ${R.Q.invs.map(o => `${o.size}kW×${o.n}`).join(' + ')}` : ''}</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;">
-      ${big('총 투자비', wonFmt(R.invest) + '원', `kW당 ${wonFmt(R.invest / R.kW)}원`)}
-      ${big('1년차 매출', wonFmt(R.rev1) + '원', `${R.price.toFixed(3)}원/kWh × ${R.F.hours}h`)}
-      ${big('회수 기간', feasPb(R), '', R.payback === null ? 'var(--coral)' : '')}
+      ${big('설치용량', kw + 'kW', `${R.mod.grade} ${R.mod.maker} ${R.mod.wp}W × ${R.count.toLocaleString('ko-KR')}장`)}
+      ${big('설치비용 (태양광 공사비)', wonFmt(R.epc) + '원', `kW당 ${wonFmt(R.epc / R.kW)}원 · ${R.F.basis === 'customer' ? '견적서 고객가' : '입금가'} 기준`)}
+      ${R.subsidy > 0 ? big('건물지원사업 보조금', '−' + wonFmt(R.subsidy) + '원', `kW당 ${wonFmt(R.subRate)}원 (${R.kW <= FEAS_SUPPORT.limitKw ? '200kW 이하' : '200kW 초과'})`, 'var(--leaf)') : ''}
+      ${big(invLbl, wonFmt(R.invest) + '원', `kW당 ${wonFmt(R.invest / R.kW)}원${R.subsidy > 0 ? ` · 차감 전 ${wonFmt(R.gross)}원` : ''}`)}
+      ${big(feasRevLbl(R.isSelf), wonFmt(R.rev1) + '원', R.isSelf ? `${R.selfUnit.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}원/kWh × ${R.F.hours}h` : `${R.price.toFixed(3)}원/kWh × ${R.F.hours}h`)}
+      ${big('원금 회수기간', feasPb(R), '', R.payback === null ? 'var(--coral)' : '')}
       ${big(`${R.years}년 누적 순수익`, wonFmt(R.cum) + '원', '투자비 차감 후', R.cum < 0 ? 'var(--coral)' : 'var(--leaf)')}
       ${big('내부수익률(IRR)', feasIrrTxt(R), '세전·대출 없음')}
     </div>
+    ${R.biz === 'support' && R.kW > FEAS_SUPPORT.maxKw ? `<div style="margin-top:6px;font-size:12px;color:var(--coral);">⚠ 한국에너지공단 건물지원사업 안내 표의 지원 범위(단위 사업당 1,000kW 이하)를 넘는 용량입니다. 보조금은 입력 단가 × 전체 용량으로 계산했습니다 — 공고 확인 필요.</div>` : ''}
     <div style="margin-top:8px;font-size:12.5px;line-height:1.45;border-top:1px solid var(--line);">
-      ${R.lines.map(l => `<div style="border-bottom:1px dashed var(--line);padding:4px 0;"><div style="display:flex;justify-content:space-between;gap:8px;"><b>${escLand(l.k)}</b><b style="white-space:nowrap;">${wonFmt(l.v)}원</b></div><div class="sum-muted" style="font-size:11px;">${escLand(l.note)}</div></div>`).join('')}
-      <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-weight:800;border-bottom:1px solid var(--line);"><span>총 투자비</span><span>${wonFmt(R.invest)}원</span></div>
+      ${R.lines.map(l => `<div style="border-bottom:1px dashed var(--line);padding:4px 0;"><div style="display:flex;justify-content:space-between;gap:8px;"><b>${escLand(l.k)}</b><b style="white-space:nowrap;">${l.v < 0 ? '−' : ''}${wonFmt(Math.abs(l.v))}원</b></div><div class="sum-muted" style="font-size:11px;">${escLand(l.note)}</div></div>`).join('')}
+      <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-weight:800;border-bottom:1px solid var(--line);"><span>${invLbl}</span><span>${wonFmt(R.invest)}원</span></div>
     </div>
     <div style="font-size:12px;margin-top:6px;line-height:1.6;">
       참고: 견적서 고객가 ${wonFmt(R.customer)}원 · 입금가 기준 ${wonFmt(R.deposit)}원${R.Q ? ` (네고 여유 ${wonFmt(R.customer - R.deposit)}원)` : ''}<br>
-      연 비용: 보험 ${wonFmt(R.insurance)}원 + 전기안전관리 ${wonFmt(R.safetyY)}원 (매년 2% 상승)${R.bondY ? ` + 복구비 보증료 ${wonFmt(R.bondY)}원` : ''} · 효율 1년차 99%, 매년 0.4%p 감소
+      ${R.isSelf ? `${feasUnitTxt(R)}<br>` : ''}${feasBasisNote(R)}${R.bondY ? ` · 복구비 보증료 ${wonFmt(R.bondY)}원/년` : ''}
     </div>
     <details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">연도별 표 (${R.years}년)</summary>
-      <div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;font-size:11.5px;margin-top:4px;"><tr style="background:var(--surface-2);font-weight:700;"><td style="${td}">년</td><td style="${td}">효율</td><td style="${td}">매출</td><td style="${td}">비용</td><td style="${td}">복구비 반환</td><td style="${td}">순수익</td><td style="${td}">누적</td></tr>${yr}</table></div></details>
-    <p class="hint" style="margin:6px 0 0;">공사비는 분석기 견적 계산(2026-09-28 견적서 엑셀 식, VAT 별도)입니다. 판매 단가 기본값은 제안서 수익성과 같은 장기계약 단가(SMP 86.350 + REC × 1.5)입니다.${R.forest ? ' 대체산림자원조성비 기준금액·공시지가 반영 비율과 산지복구비 단가는 분석기에 들어 있는 값이며, 산림청 고시(2026년도 부과기준 제2026-16호, 2026년 복구비 산정기준)로 다시 확인하세요. 산지복구비는 허가 기간이 1년 이상이면 매년 다시 산정해 추가 예치하는데, 이 추가분은 계산에 넣지 않았습니다.' : ''} 세금·금융비용·토지 임대료는 포함하지 않았습니다.</p>`;
+      <div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;font-size:11.5px;margin-top:4px;"><tr style="background:var(--surface-2);font-weight:700;"><td style="${td}">년</td><td style="${td}">효율</td><td style="${td}">${R.isSelf ? '절감액' : '매출'}</td><td style="${td}">비용</td><td style="${td}">복구비 반환</td><td style="${td}">순수익</td><td style="${td}">누적</td></tr>${yr}</table></div></details>
+    <p class="hint" style="margin:6px 0 0;">공사비는 분석기 견적 계산(2026-09-28 견적서 엑셀 식, VAT 별도)입니다. ${R.isSelf ? '자가소비 절감 단가는 제안서 자가소비 식(기후환경요금 9.0 + 전력량요금 + 연료비조정요금 5)입니다.' : '판매 단가 기본값은 제안서 수익성과 같은 장기계약 단가(SMP 86.350 + REC × 1.5)입니다.'}${R.forest ? ' 대체산림자원조성비 기준금액·공시지가 반영 비율과 산지복구비 단가는 분석기에 들어 있는 값이며, 산림청 고시(2026년도 부과기준 제2026-16호, 2026년 복구비 산정기준)로 다시 확인하세요. 산지복구비는 허가 기간이 1년 이상이면 매년 다시 산정해 추가 예치하는데, 이 추가분은 계산에 넣지 않았습니다.' : ''} 세금·금융비용·토지 임대료는 포함하지 않았습니다.</p>`;
+  feasSumRefresh();
 }
 function feasInit(){
   const m = document.getElementById('fzModule'); if(m && !m.options.length) m.innerHTML = Object.entries(QUOTE.modules).map(([k, v]) => `<option value="${k}">${v.grade} ${v.maker} ${v.wp}W (${v.price}원/Wp)</option>`).join('');
+  const sg = document.getElementById('fzSelfGrid'); if(sg && !sg.options.length){ sg.innerHTML = Object.keys(QUOTE.selfGrid).map(k => `<option>${k}</option>`).join(''); sg.value = '단순병렬 MCCB'; }
   feasSetSite(feasSiteCur); feasCatChange(); feasRestoreChange();
 }
 document.addEventListener('DOMContentLoaded', () => { try{ feasInit(); }catch(e){ console.error(e); } });
@@ -6650,6 +6711,11 @@ function multiFeasRows(R){
     return { r, F, notes };
   });
 }
+// 여러 필지 사업성 표의 설정 한 줄(화면·PDF 공용). 이 표는 발전사업 기준(수익성 탭의 사업 형태와 무관)
+function multiFeasSettingsText(s){
+  const md = QUOTE.modules[s.modKey] || QUOTE.modules.h1;
+  return `${FEAS_BIZ.rps} · ${md.grade} ${md.maker} 모듈 · 공사비 ${s.basis === 'customer' ? '견적서 고객가' : '입금가'} 기준 · 토지 스파이럴 · 발전 ${s.hours}h · 한전연계 ${wonFmt(s.gridRate)}원/kW · ${s.years}년 · 복구비 ${FEAS_RESTORE[s.restoreMode]} · 토목비 ${s.civil ? '포함' : '제외'} · 용량 300평/100kW`;
+}
 function multiFeasHtml(R){
   const list = multiFeasRows(R); if(!list.length) return '';
   const td = 'padding:5px 7px;border:1px solid var(--line);vertical-align:top;'; const n0 = v => wonFmt(v);
@@ -6657,21 +6723,66 @@ function multiFeasHtml(R){
   const body = list.map(x => { const F = x.F, f = F.forest;
     return `<tr><td style="${td}"><b>${escLand(x.r.addr)}</b>${x.notes.length ? `<br><span class="sum-muted" style="font-size:11px;">${x.notes.map(escLand).join(' · ')}</span>` : ''}</td><td style="${td}">${escLand(x.r.jimok)}</td><td style="${td}text-align:right;">${n0(x.r.area)}㎡</td><td style="${td}text-align:right;">약 ${Math.round(F.kW).toLocaleString('ko-KR')}kW</td><td style="${td}text-align:right;">${n0(F.epc)}</td><td style="${td}text-align:right;">${f ? n0(f.sub) : '-'}</td><td style="${td}text-align:right;">${f ? n0(f.restore) : '-'}</td><td style="${td}text-align:right;">${F.civil ? n0(F.civil.total) : '-'}</td><td style="${td}text-align:right;font-weight:700;">${n0(F.invest)}</td><td style="${td}text-align:right;">${n0(F.rev1)}</td><td style="${td}text-align:right;${F.payback === null ? 'color:var(--coral);' : ''}">${feasPb(F)}</td><td style="${td}text-align:right;${F.cum < 0 ? 'color:var(--coral);' : ''}">${n0(F.cum)}</td></tr>`; }).join('');
   return `<div style="margin-top:14px;"><h3 style="margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">🌲 임야·확인 필요 필지 사업성 <span class="sum-muted" style="font-weight:400;font-size:12px;">(대체산림자원조성비·산지복구비 포함 · ${list.length}필지)</span><button type="button" onclick="multiRender()" style="font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-weight:400;">리포트 다시 그리기</button></h3>
-    <div class="sum-muted" style="font-size:11.5px;margin-bottom:4px;">설정(컨설팅 '수익성' 탭): ${(QUOTE.modules[s.modKey] || QUOTE.modules.h1).grade} ${(QUOTE.modules[s.modKey] || QUOTE.modules.h1).maker} 모듈 · 공사비 ${s.basis === 'customer' ? '견적서 고객가' : '입금가'} 기준 · 토지 스파이럴 · 발전 ${s.hours}h · 한전연계 ${wonFmt(s.gridRate)}원/kW · ${s.years}년 · 복구비 ${FEAS_RESTORE[s.restoreMode]} · 토목비 ${s.civil ? '포함' : '제외'} · 용량 300평/100kW</div>
+    <div class="sum-muted" style="font-size:11.5px;margin-bottom:4px;">설정(컨설팅 '수익성' 탭): ${escLand(multiFeasSettingsText(s))}</div>
     <div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;font-size:12px;line-height:1.45;">
       <tr style="background:var(--surface-2);font-weight:700;"><td style="${td}">지번</td><td style="${td}">지목</td><td style="${td}">면적</td><td style="${td}">용량</td><td style="${td}">태양광 공사비</td><td style="${td}">대체산림자원조성비</td><td style="${td}">산지복구비</td><td style="${td}">토목공사비</td><td style="${td}">총 투자비</td><td style="${td}">1년차 매출</td><td style="${td}">회수</td><td style="${td}">${s.years}년 누적 순수익</td></tr>${body}
       <tr style="background:var(--surface-2);font-weight:700;"><td style="${td}" colspan="2">합계 ${list.length}필지</td><td style="${td}text-align:right;">${n0(sum(x => x.r.area))}㎡</td><td style="${td}text-align:right;">약 ${Math.round(sum(x => x.F.kW)).toLocaleString('ko-KR')}kW</td><td style="${td}text-align:right;">${n0(sum(x => x.F.epc))}</td><td style="${td}text-align:right;">${n0(sum(x => x.F.forest && x.F.forest.sub))}</td><td style="${td}text-align:right;">${n0(sum(x => x.F.forest && x.F.forest.restore))}</td><td style="${td}text-align:right;">${n0(sum(x => x.F.civil && x.F.civil.total))}</td><td style="${td}text-align:right;">${n0(sum(x => x.F.invest))}</td><td style="${td}text-align:right;">${n0(sum(x => x.F.rev1))}</td><td style="${td}"></td><td style="${td}text-align:right;">${n0(sum(x => x.F.cum))}</td></tr>
     </table></div>
     <p class="hint" style="margin:4px 0 0;">금액 단위 원(VAT 별도). 필지마다 따로 계산한 값의 합계입니다(필지마다 토목 고정비·한전연계비가 따로 들어감). 진입로·경사·이격거리는 조사하지 않았습니다. 설정을 바꾸려면 '수익성' 탭에서 고친 뒤 [리포트 다시 그리기]를 누르세요.</p></div>`;
 }
-// 한 필지 핵심 요약: 임야일 때 사업성 줄
-function feasSummaryRowHtml(r){
-  if(!r || r.cat !== 'forest' || !(r.area > 0)) return '';
-  const g = id => document.getElementById(id);
-  const F = feasForParcel({ cat: 'forest', area: r.area, landPrice: parseFloat((g('price') || {}).value) || 0, forestType: (g('forestType') || {}).value || 'jun', slope: (g('slope') || {}).value || '10' });
-  const s = feasSettings();
-  return `<div class="sum-row${F.payback === null ? ' warn' : ''}"><span class="sum-k">사업성(임야)</span><span class="sum-v">총 투자비 <b>${wonFmt(F.invest)}원</b> <span class="sum-muted">(공사비 ${s.basis === 'customer' ? '견적서' : '입금가'} ${wonFmt(F.epc)} + 한전연계 ${wonFmt(F.gridFee)} + 대체산림 ${wonFmt(F.forest.sub)} + 복구비 ${wonFmt(F.restoreCash)}${F.civil ? ' + 토목 ' + wonFmt(F.civil.total) : ''})</span><br>약 ${Math.round(F.kW).toLocaleString('ko-KR')}kW · 1년차 매출 ${wonFmt(F.rev1)}원 · 회수 <b>${feasPb(F)}</b> · ${F.years}년 누적 순수익 <b style="color:${F.cum < 0 ? 'var(--coral)' : 'var(--leaf)'};">${wonFmt(F.cum)}원</b> · IRR ${feasIrrTxt(F)} <button type="button" onclick="csTab('profit');feasFromParcel();" style="font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;">수익성 탭에서 자세히</button><br><span class="sum-muted" style="font-size:11px;">복구비 ${FEAS_RESTORE[F.restoreMode]} · 설정은 '수익성' 탭 기준</span></span></div>`;
+
+// ---- 핵심 요약: '설치비용'·'수익성' 줄 (PDF에도 그대로 나감) ----
+// 사업지(토지/건물/주차장)·사업 형태(기본 발전사업)·설치용량은 줄 안에서 바꿀 수 있고, 필지가 바뀌면 처음 값으로 돌아감. 나머지 설정(모듈·공사비 기준·발전시간·한전 연계·기간·자가소비 요금·보조금 단가 등)은 '수익성' 탭 값.
+let feasSum = { key: '', site: '', biz: '', kW: 0, p: null };
+function feasSumKey(){ return (typeof lastParcelPnu !== 'undefined' && lastParcelPnu) || (typeof lastJibunAddress !== 'undefined' && lastJibunAddress) || 'manual'; }
+function feasSumEval(){
+  const p = feasSum.p; if(!p) return null; const s = feasSettings();
+  // 사업지 기본: 핵심 요약 '예상 용량'과 같은 기준(잡종지·대지·공장용지 등 = 건물 지붕 200평/100kW, 농지·임야 = 토지 300평/100kW)
+  const site = FEAS_SITE[feasSum.site] ? feasSum.site : (p.cat === 'misc' ? 'building' : 'land');
+  let biz = FEAS_BIZ[feasSum.biz] ? feasSum.biz : 'rps'; if(site === 'land' && biz === 'support') biz = 'self'; /* 사업 형태는 필지마다 이 줄에서 고름(기본 발전사업) — 수익성 탭의 사업 형태를 따라가지 않음 */
+  const est = site === 'parking' ? 0 : densityTargetKw(p.area, site === 'building');
+  const kW = feasSum.kW > 0 ? feasSum.kW : est;
+  const F = kW > 0 ? feasForSite({ site, kW, biz, cat: p.cat === 'forest' ? 'forest' : p.cat === 'farm' ? 'farm' : 'other', area: p.area, landPrice: p.landPrice, forestType: p.forestType, slope: p.slope, farmZone: p.farmZone }) : null;
+  return { p, s, site, biz, est, kW, F, typed: feasSum.kW > 0 };
 }
+function feasSumRowsBuild(){
+  const E = feasSumEval(); if(!E) return ''; const { s, site, biz, F } = E; const n0 = v => wonFmt(v);
+  const cs = 'padding:1px 3px;font-size:11.5px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);font-family:inherit;';
+  const shown = F ? (E.typed ? E.kW : Math.round(F.kW * 100) / 100) : '';
+  const ctl = `<select id="sumFzSite" aria-label="사업지 종류" title="사업지 종류" onchange="feasSumSet('site',this.value)" style="${cs}">${Object.keys(FEAS_SITE).map(k => `<option value="${k}"${k === site ? ' selected' : ''}>${FEAS_SITE[k].label}</option>`).join('')}</select> · <select id="sumFzBiz" aria-label="사업 형태" title="사업 형태" onchange="feasSumSet('biz',this.value)" style="${cs}">${Object.keys(FEAS_BIZ).map(k => `<option value="${k}"${k === biz ? ' selected' : ''}${k === 'support' && site === 'land' ? ' disabled' : ''}>${FEAS_BIZ[k]}</option>`).join('')}</select> · <label style="white-space:nowrap;">설치용량 <input id="sumFzKw" type="number" min="0" step="0.01" value="${shown}" title="숫자를 바꾸면 다시 계산합니다. 비우면 면적 추정값으로 돌아갑니다." onchange="feasSumSet('kW',this.value)" style="width:72px;${cs}"> kW</label>`;
+  const basisTxt = E.typed ? '직접 입력' : site === 'building' ? '건물 지붕 기준 200평/100kW 추정' : site === 'land' ? '토지 기준 300평/100kW 추정' : '';
+  if(!F) return `<div class="sum-row check" id="sumFeasCost"><span class="sum-k">설치비용</span><span class="sum-v">${ctl}<br><span class="sum-muted">주차장은 면적으로 용량을 추정하는 기준이 없습니다 — 설치용량(kW)을 넣으면 계산됩니다.</span></span></div><div class="sum-row" id="sumFeasProfit" style="display:none;"><span class="sum-k">수익성</span><span class="sum-v"></span></div>`;
+  const kwTxt = F.kW.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  const rest = F.lines.slice(1).map(l => `${l.v < 0 ? ' − ' : ' + '}${escLand(l.k.replace(/ \((차감|vat 별도|부지 조건 단가)\)$/, ''))} ${n0(Math.abs(l.v))}원${l.v < 0 ? ` <span class="sum-muted">(kW당 ${n0(F.subRate)}원 · ${F.kW <= FEAS_SUPPORT.limitKw ? '200kW 이하' : '200kW 초과'} 단가)</span>` : ''}`).join('');
+  const invLbl = F.subsidy > 0 ? '실제 투자비(보조금 차감 후)' : '총 투자비';
+  const cost = `<div class="sum-row" id="sumFeasCost"><span class="sum-k">설치비용</span><span class="sum-v">${ctl} <span class="sum-muted">(${basisTxt ? basisTxt + ' · ' : ''}모듈 ${F.count.toLocaleString('ko-KR')}장 = ${kwTxt}kW)</span>${E.p.block ? `<br><span style="color:var(--coral);">⛔ 인허가 '원칙적 불허' 판정과 별개로 계산한 금액입니다.</span>` : ''}<br>태양광 공사비 <b>${n0(F.epc)}원</b> <span class="sum-muted">(kW당 ${n0(F.epc / F.kW)}원 · ${s.basis === 'customer' ? '견적서 고객가' : '입금가'} 기준 · 시공 ${escLand(F.method)})</span>${rest}<br>= ${invLbl} <b>${n0(F.invest)}원</b> <span class="sum-muted">(kW당 ${n0(F.invest / F.kW)}원${F.subsidy > 0 ? ` · 보조금 차감 전 ${n0(F.gross)}원` : ''})</span>${F.biz === 'support' && F.kW > FEAS_SUPPORT.maxKw ? `<br><span style="color:var(--coral);">⚠ 건물지원사업 안내 표의 지원 범위(1,000kW 이하)를 넘는 용량 — 공고 확인 필요</span>` : ''}</span></div>`;
+  const profit = `<div class="sum-row${F.payback === null ? ' warn' : ''}" id="sumFeasProfit"><span class="sum-k">수익성</span><span class="sum-v">${FEAS_BIZ[F.biz]} · ${feasUnitTxt(F)} · 일 ${F.F.hours}h → ${feasRevLbl(F.isSelf)} <b>${n0(F.rev1)}원</b> · 원금 회수기간 <b>${feasPb(F)}</b> · ${F.years}년 누적 순수익 <b style="color:${F.cum < 0 ? 'var(--coral)' : 'var(--leaf)'};">${n0(F.cum)}원</b> · IRR ${feasIrrTxt(F)} <button type="button" onclick="feasOpenFromSummary()" style="font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;">수익성 탭에서 자세히</button><br><span class="sum-muted" style="font-size:11px;">${feasBasisNote(F)}${F.forest ? ' · 복구비 ' + FEAS_RESTORE[F.restoreMode] : ''} · 세금·금융비용·임대료 제외</span></span></div>`;
+  return cost + profit;
+}
+function feasSummaryRowsHtml(r){
+  if(!r || !(r.area > 0)) return '';
+  const g = id => document.getElementById(id); const key = feasSumKey();
+  if(feasSum.key !== key) feasSum = { key, site: '', biz: '', kW: 0, p: null };
+  feasSum.p = { block: !!r.absoluteBlock, cat: r.cat, area: r.area, landPrice: parseFloat((g('price') || {}).value) || 0, forestType: (g('forestType') || {}).value || 'jun', slope: (g('slope') || {}).value || '10', farmZone: (g('farmZone') || {}).value || 'out' };
+  try{ return feasSumRowsBuild(); }catch(e){ console.warn('feas summary', e); return ''; }
+}
+let feasSumBusy = false, feasSumTimer = 0;
+function feasSumRefresh(){
+  if(feasSumBusy) return; const a = document.getElementById('sumFeasCost'); if(!a || !feasSum.p) return;
+  feasSumBusy = true;
+  try{ const html = feasSumRowsBuild(); if(html){ const tmp = document.createElement('div'); tmp.innerHTML = html; const b = document.getElementById('sumFeasProfit'); const par = a.parentNode;
+      const frag = document.createDocumentFragment(); while(tmp.firstChild) frag.appendChild(tmp.firstChild); par.insertBefore(frag, a); if(a.parentNode) a.parentNode.removeChild(a); if(b && b.parentNode) b.parentNode.removeChild(b); } }
+  catch(e){ console.warn('feas summary', e); }
+  feasSumBusy = false;
+}
+function feasSumSet(k, v){
+  if(k === 'kW'){ const n = parseFloat(v); feasSum.kW = n > 0 ? n : 0; }
+  else if(k === 'site') feasSum.site = FEAS_SITE[v] ? v : '';
+  else if(k === 'biz') feasSum.biz = FEAS_BIZ[v] ? v : '';
+  clearTimeout(feasSumTimer); feasSumTimer = setTimeout(() => { feasSumTimer = 0; feasSumRefresh(); }, 0); /* change 이벤트가 끝난 뒤에 줄을 바꿈 */
+}
+function feasSumFlush(){ if(feasSumTimer){ clearTimeout(feasSumTimer); feasSumTimer = 0; feasSumRefresh(); } } /* PDF 저장 직전: 아직 안 바뀐 줄이 있으면 먼저 바꿈 */
+function feasOpenFromSummary(){ csTab('profit'); feasFromParcel(); }
 
 function renderQuotePanel(){
   window.__pptD = null;
@@ -13542,7 +13653,7 @@ function multiExportPdf(){
   /* 임야·확인 필요 필지 사업성(2026-12-04) */
   { const fl = multiFeasRows(R); if(fl.length){ const s = feasSettings(); const md = QUOTE.modules[s.modKey] || QUOTE.modules.h1;
     y += 30; if(y > BOT - 300) newPage(); g.fillStyle = '#1E2F6B'; g.font = F(28, 'bold'); g.fillText('임야·확인 필요 필지 사업성 (대체산림자원조성비·산지복구비 포함)', M, y + 28); y += 44;
-    wrap(`설정: ${md.grade} ${md.maker} 모듈 · 공사비 ${s.basis === 'customer' ? '견적서 고객가' : '입금가'} 기준 · 토지 스파이럴 · 발전 ${s.hours}h · 한전연계 ${wonFmt(s.gridRate)}원/kW · ${s.years}년 · 복구비 ${FEAS_RESTORE[s.restoreMode]} · 토목비 ${s.civil ? '포함' : '제외'} · 용량 300평/100kW · 금액 단위 원(VAT 별도)`, tw, F(19)).forEach(t => { g.fillStyle = '#555'; g.font = F(19); g.fillText(t, M, y + 20); y += 28; }); y += 8;
+    wrap(`설정: ${multiFeasSettingsText(s)} · 금액 단위 원(VAT 별도)`, tw, F(19)).forEach(t => { g.fillStyle = '#555'; g.font = F(19); g.fillText(t, M, y + 20); y += 28; }); y += 8;
     const fw = [520, 90, 150, 140, 230, 230, 200, 200, 240, 210, 160, 250]; const fsc = tw / fw.reduce((a, b) => a + b, 0); const fws = fw.map(v => Math.floor(v * fsc));
     const fhead = () => tableRow(['지번', '지목', '면적', '용량', '태양광 공사비', '대체산림자원조성비', '산지복구비', '토목공사비', '총 투자비', '1년차 매출', '회수', `${s.years}년 누적 순수익`], fws, { fill: '#EEF2F6', bold: true });
     fhead(); const sm = k => fl.reduce((a, x) => a + (k(x) || 0), 0);
@@ -13562,6 +13673,7 @@ function multiExportPdf(){
 }
 // 핵심 요약 리포트 PDF: 화면에 보이는 핵심 요약 카드의 줄을 그대로 A4 세로로 옮겨 그림(값을 새로 계산하지 않음) (2026-12-02)
 function exportSummaryPdf(){
+  try{ feasSumFlush(); }catch(e){}
   const card = document.querySelector('#resultsWrap .sum-card');
   if(!card){ alert('먼저 주소를 검색해 분석 결과(핵심 요약)를 만들어 주세요.'); return; }
   const textOf = el => {
@@ -15234,7 +15346,7 @@ function buildSummaryHtml(r){
           return `${regionName} · ` + parts.join(' · ') + (d['확인일'] ? ` <span class="sum-muted">(${escLand(d['확인일'])} 확인)</span>` : '');
         })()}</span></div>
         <div class="sum-row"><span class="sum-k">초기 비용</span><span class="sum-v">${costText}</span></div>
-        ${feasSummaryRowHtml(r)}
+        ${feasSummaryRowsHtml(r)}
         <div class="sum-row"><span class="sum-k">수익 참고</span><span class="sum-v">${revenueText} <label class="sum-muted" style="white-space:nowrap;">일 발전시간 <input id="genHours" type="number" step="0.1" min="1" max="6" value="${(g('genHours') && g('genHours').value) || 3.6}" style="width:44px;padding:1px 3px;font-size:11px;" onchange="runAnalysis()">h</label></span></div>
       </div>
       ${flags ? `<ul class="sum-flags">${flags}</ul>` : '<p class="hint" style="margin:10px 0 0;">체크리스트에 불허·확인필요 항목이 없습니다.</p>'}
