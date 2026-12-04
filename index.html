@@ -1491,7 +1491,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-04b';
+const APP_VERSION = '2026-12-04c';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -4612,9 +4612,10 @@ async function pptServerPull(force){
   if(!meta || !meta.ok){ pptSrvStat('서버에 올린 양식이 아직 없음 — 양식을 연 뒤 "⬆ 서버에 올리기"'); return; }
   const when = meta.uploaded ? new Date(meta.uploaded) : null; const whenTxt = when ? `${when.getFullYear()}.${when.getMonth() + 1}.${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}` : '';
   const local = await pptDbGet('template');
-  if(!force && local && local.etag === meta.etag){ pptSrvStat(`서버 양식과 같음 — ${meta.name} (${(meta.size / 1048576).toFixed(1)}MB, ${whenTxt} 올림)`, '#0B5A2A'); return; }
-  if(!force && local && !local.etag && pptInfo){ // 이 컴퓨터에서 직접 연 양식이 있으면 묻고 받음
-    if(!confirm(`서버에 올린 양식(${meta.name}, ${whenTxt})이 있습니다. 지금 열어 둔 양식 대신 서버 양식을 받아서 열까요?\n(편집 내용은 양식·장수별로 따로 저장되므로 같은 양식이면 그대로 유지됩니다)`)){ pptSrvStat(`서버 양식 ${meta.name} (${whenTxt}) 있음 — 받으려면 "⬇ 서버에서 받기"`); return; } }
+  if(!force && local && local.etag === meta.etag){ try{ localStorage.setItem('pptSrvSeenEtag', meta.etag || ''); }catch(e){} pptSrvStat(`서버 양식과 같음 — ${meta.name} (${(meta.size / 1048576).toFixed(1)}MB, ${whenTxt} 올림)`, '#0B5A2A'); return; }
+  /* 2026-12-04: 묻는 창 없앰 — 서버 양식이 새로 올라왔으면(이 브라우저가 아직 안 받은 etag) 묻지 않고 바로 받아 엶. 이 컴퓨터에서 직접 연 양식(etag 없음)은 서버가 그대로면 건드리지 않음 */
+  let seen = ''; try{ seen = localStorage.getItem('pptSrvSeenEtag') || ''; }catch(e){}
+  if(!force && local && !local.etag && pptInfo && seen === meta.etag){ pptSrvStat(`직접 연 양식 사용 중 — 서버 양식 ${meta.name} (${whenTxt})을 쓰려면 "⬇ 서버에서 받기"`); return; }
   pptSrvStat(`서버에서 받는 중… 0% (${(meta.size / 1048576).toFixed(1)}MB)`);
   try{
     const r = await fetch(base + '/template', { cache: 'no-store' }); if(!r.ok) throw new Error('HTTP ' + r.status);
@@ -4623,6 +4624,7 @@ async function pptServerPull(force){
     const buf = new Uint8Array(got); let off = 0; for(const c of chunks){ buf.set(c, off); off += c.length; }
     await loadJSZip(); await pptOpenBuffer(meta.name || 'template.pptx', buf.buffer, null, false);
     await pptDbPut('template', { name: meta.name || 'template.pptx', buf: buf.buffer, etag: meta.etag, t: Date.now() });
+    try{ localStorage.setItem('pptSrvSeenEtag', meta.etag || ''); }catch(e){}
     pptSrvStat(`서버 양식을 받아 열었음 — ${meta.name} (${whenTxt} 올림)`, '#0B5A2A');
   }catch(e){ console.warn('ppt pull', e); pptSrvStat('받기 실패: ' + (e && e.message ? e.message : e), '#b3402a'); }
 }
