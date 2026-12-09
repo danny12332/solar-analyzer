@@ -1514,7 +1514,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-09e';
+const APP_VERSION = '2026-12-09f';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -12846,13 +12846,21 @@ function showKakaoMap(address){
     return;
   }
   const map = ensureKakaoMap();
+  /* 2026-12-09: 위치 확인을 누르면 어떤 조회·도구 뒤에라도 지도를 처음 상태로 — 화면 확대(휠 추가 확대) 풀기, 재기·그리기 도구 끄기, 지도 크기 다시 맞추기 */
+  try{ if(mapZoomK !== 1) setMapZoom(1); }catch(e){}
+  try{ if(mapMode !== 'normal' && !bldEdit && !shrinkEdit) setMode('normal'); }catch(e){}
+  try{ const el = document.getElementById('kakaoMap'); if(el && !bldEdit && !shrinkEdit){ el.style.zoom = ''; } map.relayout(); }catch(e){}
+  const searchSeq = (window.__addrSearchSeq = (window.__addrSearchSeq || 0) + 1);
   const geocoder = new kakao.maps.services.Geocoder();
   const statusEl = document.getElementById('roadviewStatus');
-  const finish = () => setTimeout(() => { map.relayout(); if(kakaoMarker){ map.setCenter(kakaoMarker.getPosition()); } }, 50);
+  const finish = () => { setTimeout(() => { map.relayout(); if(kakaoMarker){ map.setCenter(kakaoMarker.getPosition()); } }, 50);
+    /* 패널 내용이 바뀌어 지도 칸 크기가 늦게 정해지는 경우를 위해 한 번 더(같은 검색일 때만) */
+    setTimeout(() => { if(window.__addrSearchSeq !== searchSeq) return; try{ map.relayout(); if(kakaoMarker) map.setCenter(kakaoMarker.getPosition()); }catch(e){} }, 600); };
   // 필지 단위 위치(지번·건물)를 찾은 경우: 마커 + 필지 경계 + 자동 분석
   const goParcel = (lat, lng, jibun, road, note) => {
     const pos = new kakao.maps.LatLng(lat, lng);
-    map.setCenter(pos); map.setLevel(3);
+    try{ map.relayout(); }catch(e){}
+    map.setLevel(3); map.setCenter(pos);
     setMarkerPosition(pos, { jibun, road });
     showParcelBoundary();
     if(roadviewOn){ showRoadviewStage(); }
