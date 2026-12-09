@@ -1064,6 +1064,18 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
           <label title="측면도에 그릴 건물 처마(지붕 바닥) 높이 — 건축물대장·현장 확인값을 넣으세요(가정값)">처마 높이(m) <input id="sideEaveH" type="number" value="6" step="0.5" min="0" style="width:60px;"></label>
           <label title="측면도 지붕 경사각(경사지붕). 평슬라브·토지는 0">지붕 경사(°) <input id="sideRoofDeg" type="number" value="10" step="1" min="0" max="45" style="width:60px;"></label>
           <label title="지붕 형태. 박공 = 가운데 용마루 1개. 연속 박공(M자) = 용마루 N개, 각 스팬이 골에서 올라가 용마루에서 다시 내려옴(11-0311 도면 형태). 톱날 = 각 스팬이 남→북으로 올라가 용마루에서 수직으로 떨어짐">지붕 형태 <select id="sideRoofForm" style="font-size:11.5px;"><option value="gable:1">박공(용마루 1)</option><option value="mgable:2">연속 박공 2</option><option value="mgable:3">연속 박공 3</option><option value="mgable:4">연속 박공 4</option><option value="mgable:5">연속 박공 5</option><option value="mgable:6">연속 박공 6</option><option value="saw:2">톱날 2</option><option value="saw:3">톱날 3</option><option value="saw:4">톱날 4</option><option value="saw:5">톱날 5</option><option value="saw:6">톱날 6</option></select></label>
+          <span style="flex-basis:100%;height:0;"></span>
+          <label title="박공(용마루 1) 지붕의 측면도를 아래 입력값대로 그립니다(12-0307 도면 형태): 전방(남쪽) 면은 처마 위 하단 높이에서 전방 경사로, 후방 면은 후방 경사로 따로 세움. 끄면 예전 방식(지붕면과 나란히)" style="font-weight:700;"><input id="sideSecOn" type="checkbox" style="vertical-align:middle;" onchange="document.getElementById('sideSecBox').style.display = this.checked ? 'contents' : 'none'"> 단면 직접 설정(박공)</label>
+          <span id="sideSecBox" style="display:none;">
+          <label title="용마루(지붕 꼭대기) 높이. 비우면 처마 높이 + 전방 지붕 길이 × 지붕 경사">용마루 높이(m) <input id="sideRidgeH" type="number" step="0.1" min="0" placeholder="자동" style="width:60px;"></label>
+          <label title="전방(남쪽) 처마에서 용마루까지 수평 길이. 비우면 건물 폭의 절반. 후방 지붕 길이 = 건물 폭 − 이 값">전방 지붕 길이(m) <input id="sideFrontLen" type="number" step="0.1" min="0" placeholder="폭의 1/2" style="width:66px;"></label>
+          <label title="전방 모듈 맨 앞(낮은 쪽) 아래 끝의 높이 — 처마(지붕 바닥) 기준. 12-0307 도면 1,000">전방 하단(m) <input id="sideFrontBase" type="number" step="0.1" min="0" value="1" style="width:54px;"></label>
+          <label title="전방 모듈 경사(수평 기준). 비우면 지붕 경사와 같게">전방 경사(°) <input id="sideFrontDeg" type="number" step="0.5" min="0" max="45" placeholder="지붕" style="width:54px;"></label>
+          <label title="후방 모듈 경사(수평 기준, 뒤쪽이 높음). 비우면 5°">후방 경사(°) <input id="sideRearDeg" type="number" step="0.5" min="0" max="45" placeholder="5" style="width:54px;"></label>
+          <label title="후방 모듈 맨 앞 아래 끝의 높이 — 처마 기준. 비우면 자동: 지붕면 +0.3m, 용마루·벤츄레이터 위, 전방 모듈 상단에서 내려오는 음영선(☀ 음영 고도각) 위 중 가장 높은 값">후방 하단(m) <input id="sideRearBase" type="number" step="0.1" min="0" placeholder="자동" style="width:54px;"></label>
+          <label title="용마루 위 벤츄레이터 높이(0 = 없음). 측면도에 그리고, 후방 하단 자동 계산 때 그 위로 올림">벤츄레이터(m) <input id="sideVentH" type="number" step="0.1" min="0" value="0" style="width:54px;"></label>
+          </span>
+          <span style="flex-basis:100%;height:0;"></span>
           <label title="음영 검토 기준 태양 고도각. 앞 줄(남쪽) 모듈 상단에서 이 각도로 내려오는 선 아래에 들어가는 뒷 줄 모듈을 제외합니다. 0 = 음영 검토 안 함. (11-0311 도면 기준 22°)">☀ 음영 고도각(°) <input id="shadeDeg" type="number" value="22" step="1" min="0" max="60" style="width:56px;"></label>
           <label title="배치 생성 때 음영에 걸리는 모듈을 자동으로 제외"><input id="shadeAuto" type="checkbox" style="vertical-align:middle;"> 배치 생성 때 음영 제외</label>
           <label title="지붕 바닥(처마)에서 모듈 상단까지 허용 높이. 연속 박공에서는 뒷 스팬의 앞쪽을 음영선 위로 올리되 이 높이를 넘지 않게 앞 줄을 뺍니다">최대 높이(m) <input id="shadeMaxH" type="number" value="4" step="0.1" min="1" style="width:52px;"></label>
@@ -1502,7 +1514,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-08b';
+const APP_VERSION = '2026-12-09a';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2659,6 +2671,7 @@ async function toggleClickedParcel(latlng){
 function removeClickedParcel(pnu){
   const c = clickedParcels[pnu]; if(!c) return;
   removeMeasureGroup(c.groupId); delete clickedParcels[pnu];
+  try{ if(lastAreaPolygonPath && c.path && lastAreaPolygonPath.length === c.path.length && lastAreaPolygonPath[0].getLat() === c.path[0].getLat() && lastAreaPolygonPath[0].getLng() === c.path[0].getLng()){ lastAreaPolygonPath = null; refreshAlignEdgeOptions(); } }catch(e){}
   const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `필지 ${c.jibun || ''} 선택 해제. ` + clickedParcelsSummary(); }
 }
 // 클릭해 둔 필지들의 합산: "선택 필지 N개 합계 ㎡(평) — 지번(평) + …"
@@ -2889,6 +2902,7 @@ function ensureKakaoMap(){
     else if(mapMode === 'annot'){ annotPlace(mouseEvent.latLng); }
     else {
       if(Date.now() - (window.__shapeClickAt || 0) < 400) return; // 건물(동) 도형을 클릭한 경우
+      if(bldEdit || shrinkEdit) return; /* 2026-12-09: 조정·자르기·줄이기 중에는 다른 필지를 눌러도 경계가 바뀌지 않게(완료/취소 뒤에 선택) */
 
       setMarkerPosition(mouseEvent.latLng);
       // 로드뷰가 열려있는 상태라면 새로 클릭한 지점으로 바로 갱신
@@ -4156,7 +4170,7 @@ function roofProfile(kind, D, eaveH, roofDeg, spans, form){
   const half = sw / 2; // 박공(N=1) 또는 연속 박공(M자): 스팬마다 가운데 용마루. 연속 박공은 스팬마다 용마루를 넘는 한 평면(지붕 경사 + 모듈 경사)에 모듈을 얹음(11-0311 도면)
   return { spanStart: y => { let k = Math.floor(y / sw); if(k >= N) k = N - 1; if(k < 0) k = 0; return k * sw; }, z: y => { let k = Math.floor(y / sw); if(k >= N) k = N - 1; if(k < 0) k = 0; const u = Math.min(sw, Math.max(0, y - k * sw)); return eaveH + (half - Math.abs(u - half)) * t; }, ridgeH: eaveH + half * t, spans: N, spanW: sw, ridges: Array.from({ length: N }, (_, k) => k * sw + half), valleys: Array.from({ length: N - 1 }, (_, k) => (k + 1) * sw), form: N > 1 ? 'mgable' : 'gable', southOf: y => { let k = Math.floor(y / sw); if(k >= N) k = N - 1; if(k < 0) k = 0; return (y - k * sw) < half; } };
 }
-function sideViewOpts(){ const g0 = id => ((document.getElementById(id) || {}).value || '').trim(); const eaveH = parseFloat(g0('sideEaveH')), roofDeg = parseFloat(g0('sideRoofDeg')), rf = (g0('sideRoofForm') || 'gable:1').split(':'), form = rf[0], spans = parseInt(rf[1]) || 1, shadeDeg = parseFloat(g0('shadeDeg')), maxH = parseFloat(g0('shadeMaxH')), ridgeGap = parseFloat(g0('shadeRidgeGap')); return { eaveH: isFinite(eaveH) ? eaveH : 6, roofDeg: isFinite(roofDeg) ? roofDeg : 10, spans, form, shadeDeg: isFinite(shadeDeg) ? shadeDeg : 0, maxH: isFinite(maxH) ? maxH : 4, ridgeGap: isFinite(ridgeGap) ? ridgeGap : 0 }; }
+function sideViewOpts(){ const g0 = id => ((document.getElementById(id) || {}).value || '').trim(); const eaveH = parseFloat(g0('sideEaveH')), roofDeg = parseFloat(g0('sideRoofDeg')), rf = (g0('sideRoofForm') || 'gable:1').split(':'), form = rf[0], spans = parseInt(rf[1]) || 1, shadeDeg = parseFloat(g0('shadeDeg')), maxH = parseFloat(g0('shadeMaxH')), ridgeGap = parseFloat(g0('shadeRidgeGap')); const nf = id => { const v = parseFloat(g0(id)); return isFinite(v) ? v : null; }; const sec = (document.getElementById('sideSecOn') || {}).checked ? { ridgeH: nf('sideRidgeH'), frontLen: nf('sideFrontLen'), frontBase: nf('sideFrontBase'), frontDeg: nf('sideFrontDeg'), rearDeg: nf('sideRearDeg'), rearBase: nf('sideRearBase'), ventH: nf('sideVentH') } : null; return { eaveH: isFinite(eaveH) ? eaveH : 6, roofDeg: isFinite(roofDeg) ? roofDeg : 10, spans, form, shadeDeg: isFinite(shadeDeg) ? shadeDeg : 0, maxH: isFinite(maxH) ? maxH : 4, ridgeGap: isFinite(ridgeGap) ? ridgeGap : 0, sec }; }
 // 음영 제외: 앞(남쪽) 묶음의 뒤쪽 상단에서 태양고도 θ로 내려오는 선 아래에 앞 모서리가 들어가는 뒷 모듈을 제외. 반환: 제외 장수
 function applyShadeExclusion(ed, thetaDeg, o){
   if(!ed || !ed.modules || !(thetaDeg > 0)) return 0;
@@ -4250,10 +4264,17 @@ function drawSideView(g, box, ed, opts){
   let heightSrc = kind === 'ground' ? '' : '입력값';
   const reg = kind === 'ground' ? null : bldHeightFor(ed);
   if(reg){ const spans0 = Math.max(1, parseInt(opts.spans) || 1); const rise = (kind === 'gable' || kind === 'flat') ? ((opts.form === 'saw' && spans0 > 1) ? D / spans0 : D / spans0 / 2) * Math.tan(roofDeg * Math.PI / 180) : 0; eaveH = Math.max(0.5, reg.height - rise); heightSrc = `건축물대장 높이 ${reg.height}m`; }
-  if(opts.onHeight) opts.onHeight({ eaveH, heightSrc, reg });
   const spans = Math.max(1, parseInt(opts.spans) || 1);
-  const prof = roofProfile(kind, D, eaveH, roofDeg, spans, opts.form);
-  const roofZ = y => prof.z(y); // y: 0..D (왼쪽 처마=0). 스팬 1 = 가운데 용마루, N≥2 = 톱날지붕
+  /* 단면 직접 설정(2026-12-09, 12-0307 도면 형태): 박공 1스팬에서 처마·용마루 높이, 전방/후방 지붕 길이, 전방·후방 모듈 경사, 벤츄레이터를 입력값으로 그림 */
+  const sec = (opts.sec === undefined ? sideViewOpts().sec : opts.sec); const useSec = !!sec && kind === 'gable' && spans === 1 && opts.form !== 'saw' && opts.form !== 'mgable';
+  if(useSec){ eaveH = Math.max(0, opts.eaveH || 0); heightSrc = '단면 직접 설정(입력값)'; }
+  if(opts.onHeight) opts.onHeight({ eaveH, heightSrc, reg: useSec ? null : reg });
+  let prof = roofProfile(kind, D, eaveH, roofDeg, spans, opts.form);
+  let secInfo = null;
+  if(useSec){ const yr = (sec.frontLen > 0.5 && sec.frontLen < D - 0.5) ? sec.frontLen : half; const rH = (sec.ridgeH != null && sec.ridgeH > eaveH) ? sec.ridgeH : eaveH + yr * Math.tan(roofDeg * Math.PI / 180);
+    prof = { z: y => (y <= yr ? eaveH + (rH - eaveH) * Math.max(0, y) / yr : eaveH + (rH - eaveH) * Math.max(0, D - y) / (D - yr)), ridgeH: rH, spans: 1, spanW: D, ridges: [yr], valleys: [], form: 'gable', southOf: y => y < yr };
+    secInfo = { yr, rH, fRoof: Math.atan2(rH - eaveH, yr) * 180 / Math.PI, rRoof: Math.atan2(rH - eaveH, D - yr) * 180 / Math.PI, ventH: Math.max(0, sec.ventH || 0) }; }
+  const roofZ0 = y => prof.z(y); const roofZ = y => prof.z(y); // y: 0..D (왼쪽 처마=0). 스팬 1 = 가운데 용마루, N≥2 = 톱날지붕
   const ridgeH = prof.ridgeH;
   // 모듈 선분(단면): 각 묶음마다 [ (y,z) 시작, (y,z) 끝 ]
   const offN = (ed.kind === 'wondan' || ed.kind === 'wondan_barn') ? { s: 1.0, n: 0.5 } : { s: 0.5, n: 0.5 }; // 남(앞) / 북(뒤) 지붕면 위 높이
@@ -4264,6 +4285,23 @@ function drawSideView(g, box, ed, opts){
     const a = sv.blocks[0][0] - sv.y0, b = sv.blocks[sv.blocks.length - 1][1] - sv.y0;
     segs.push([[a, z], [b, z]]); modTop = z;
     sv.blocks.forEach(bl => { [bl[0] - sv.y0, bl[1] - sv.y0].forEach(y => posts.push([[y, roofZ(y)], [y, z]])); });
+  } else if(kind === 'gable' && useSec){
+    const T = d => Math.tan(d * Math.PI / 180); const I = secInfo;
+    const fd = sec.frontDeg != null ? sec.frontDeg : I.fRoof, rd = sec.rearDeg != null ? sec.rearDeg : 5; I.fd = fd; I.rd = rd;
+    const fb = sec.frontBase != null ? sec.frontBase : 1.0; const shT = parseFloat(opts.shadeDeg) > 0 ? T(parseFloat(opts.shadeDeg)) : 0;
+    let f0 = null, r0 = null, fTop = null;
+    sv.blocks.forEach(bl => {
+      const a = bl[0] - sv.y0, b = bl[1] - sv.y0; let za, zb;
+      if(prof.southOf((a + b) / 2)){ if(!f0) f0 = { y: a, z: eaveH + fb }; za = f0.z + (a - f0.y) * T(fd); zb = f0.z + (b - f0.y) * T(fd); if(!fTop || zb > fTop.z) fTop = { y: b, z: zb }; }
+      else { if(!r0){ let z0;
+          if(sec.rearBase != null) z0 = eaveH + sec.rearBase;
+          else { z0 = roofZ0(a) + 0.3; if(a < I.yr + 0.3) z0 = Math.max(z0, I.rH + I.ventH + 0.1 - Math.max(0, I.yr - a) * T(rd)); else if(I.ventH > 0 && a < I.yr + 0.6) z0 = Math.max(z0, I.rH + I.ventH + 0.1);
+            if(fTop && shT) z0 = Math.max(z0, fTop.z - (a - fTop.y) * shT + 0.05); I.rearAuto = true; }
+          r0 = { y: a, z: z0 }; I.rearBase = z0 - eaveH; }
+        za = r0.z + (a - r0.y) * T(rd); zb = r0.z + (b - r0.y) * T(rd); }
+      segs.push([[a, za], [b, zb]]); modTop = Math.max(modTop, za, zb);
+      posts.push([[a, prof.z(a)], [a, za]], [[b, prof.z(b)], [b, zb]]);
+    });
   } else if(kind === 'gable'){
     sv.blocks.forEach(bl => {
       const a = bl[0] - sv.y0, b = bl[1] - sv.y0;
@@ -4295,11 +4333,12 @@ function drawSideView(g, box, ed, opts){
     g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(eaveH));
     if((kind === 'gable' || kind === 'flat') && prof.form === 'saw'){ for(let k = 0; k < prof.spans; k++){ const yr = (k + 1) * prof.spanW; g.lineTo(X(yr), Y(ridgeH)); if(k < prof.spans - 1) g.lineTo(X(yr + Math.min(0.6, prof.spanW * 0.08)), Y(eaveH)); } g.lineTo(X(D), Y(eaveH)); }
     else if((kind === 'gable' || kind === 'flat') && prof.form === 'mgable'){ for(let k = 0; k < prof.spans; k++){ g.lineTo(X(prof.ridges[k]), Y(ridgeH)); g.lineTo(X((k + 1) * prof.spanW), Y(eaveH)); } }
-    else if(kind === 'gable' || kind === 'flat'){ g.lineTo(X(half), Y(ridgeH)); g.lineTo(X(D), Y(eaveH)); }
+    else if(kind === 'gable' || kind === 'flat'){ g.lineTo(X(secInfo ? secInfo.yr : half), Y(ridgeH)); g.lineTo(X(D), Y(eaveH)); }
     else g.lineTo(X(D), Y(eaveH));
     g.lineTo(X(D), Y(0)); g.stroke();
     g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(D), Y(0)); g.stroke();
   } else { g.beginPath(); g.moveTo(X(-0.5), Y(0)); g.lineTo(X(D + 0.5), Y(0)); g.stroke(); }
+  if(secInfo && secInfo.ventH > 0){ g.lineWidth = 1.8; g.strokeStyle = '#000'; g.strokeRect(X(secInfo.yr - 0.3), Y(ridgeH + secInfo.ventH), 0.6 * sc, secInfo.ventH * sc + (ridgeH - prof.z(secInfo.yr - 0.3)) * sc); }
   // 지주(파랑) · 모듈(자홍)
   g.lineWidth = 2; g.strokeStyle = '#1C4FD8';
   posts.forEach(([a, b]) => { g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.stroke(); });
@@ -4330,11 +4369,13 @@ function drawSideView(g, box, ed, opts){
   const topPx = Y(modTop) - 40;
   // 건물 폭(단면 방향)
   hdim(0, D, Y(0) + 46, mm(D));
+  if(secInfo){ hdim(0, secInfo.yr, Y(0) + 86, '전방 지붕 ' + mm(secInfo.yr)); hdim(secInfo.yr, D, Y(0) + 86, '후방 지붕 ' + mm(D - secInfo.yr)); }
   // 양 끝 모듈 상단의 처마 기준 높이(양식: 1481 / 3469 등)
   const zEndA = segs[0][0][1], zEndB = segs[segs.length - 1][1][1];
   if(kind !== 'ground'){ if(kind !== 'flat') vdim(X(fa) - 26, eaveH, zEndA, mm(zEndA - eaveH), -1); vdim(X(fb) + 26, eaveH, zEndB, mm(zEndB - eaveH), 1); }
   // 모듈 경사각 표기
-  { const sgm = segs[Math.floor(segs.length / 2)]; const mx = X((sgm[0][0] + sgm[1][0]) / 2), my = Y((sgm[0][1] + sgm[1][1]) / 2); g.fillStyle = '#E00000'; g.font = 'bold 20px "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; const angTxt = (kind === 'gable' && prof.form === 'mgable') ? `모듈 ${tiltDeg}° (수평 기준) · 지붕 ${roofDeg}°` : (kind === 'gable') ? `${roofDeg}°(지붕)+모듈 ${tiltDeg}°` : (kind === 'flat' ? `모듈 ${tiltDeg}°` : `${tiltDeg}°`); g.fillText(angTxt, mx, my - 14); }
+  { const sgm = segs[Math.floor(segs.length / 2)]; const mx = X((sgm[0][0] + sgm[1][0]) / 2), my = Y((sgm[0][1] + sgm[1][1]) / 2); g.fillStyle = '#E00000'; g.font = 'bold 20px "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; const angTxt = (kind === 'gable' && prof.form === 'mgable') ? `모듈 ${tiltDeg}° (수평 기준) · 지붕 ${roofDeg}°` : (kind === 'gable') ? `${roofDeg}°(지붕)+모듈 ${tiltDeg}°` : (kind === 'flat' ? `모듈 ${tiltDeg}°` : `${tiltDeg}°`); if(!secInfo) g.fillText(angTxt, mx, my - 14); }
+  if(secInfo){ const r1 = v => (Math.round(v * 10) / 10); g.fillStyle = '#E00000'; g.font = 'bold 20px "Noto Sans KR", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(`전방 모듈 ${r1(secInfo.fd)}° · 후방 모듈 ${r1(secInfo.rd)}° (수평 기준) · 지붕 전방 ${r1(secInfo.fRoof)}° / 후방 ${r1(secInfo.rRoof)}°${secInfo.ventH > 0 ? ' · 벤츄레이터 ' + Math.round(secInfo.ventH * 1000) + 'mm' : ''}${secInfo.rearAuto ? ' · 후방 하단 자동(음영선·용마루 위)' : ''}`, box.x + 10, box.y + 30); }
   if(fa > 0.02) hdim(0, fa, topPx, mm(fa));
   if(D - fb > 0.02) hdim(fb, D, topPx, mm(D - fb));
   // 보조선(이격 치수까지)
@@ -4344,7 +4385,7 @@ function drawSideView(g, box, ed, opts){
   if(eaveH > 0) vdim(lx, 0, eaveH, mm(eaveH), -1);
   vdim(lx - 50, 0, modTop, mm(modTop), -1);
   if((kind === 'gable' || kind === 'flat') && roofDeg > 0) vdim(rx, 0, ridgeH, mm(ridgeH), 1);
-  vdim(rx + 50, eaveH, modTop, `지붕바닥↑${mm(modTop - eaveH)}`, 1);
+  if(!secInfo) vdim(rx + 50, eaveH, modTop, `지붕바닥↑${mm(modTop - eaveH)}`, 1);
   // 모듈 높이(지붕면 위)
   if(kind === 'flat') vdim(X(fa) - 30, roofZ(fa), modTop, mm(modTop - roofZ(fa)), -1);
   // 최대 4m 기준(지붕 바닥 기준) 초과 표시
@@ -11250,7 +11291,7 @@ function addAreaPoint(latlng){
 
 // ===== 🏢 건물 선택: 지도에서 건물을 클릭하면 도로명주소 건물 자료(LT_C_SPBD)의 외곽선을 그대로 지붕 경계로 사용 =====
 // 면적재기로 꼭짓점을 일일이 찍지 않아도 되고, 경계가 공식 건물 외곽선이라 치수가 정확함. 변마다 길이(m)를 표시함.
-let bldPickGroupId = null;
+let bldPickGroupId = null; let bldPickIdx = -1; /* 지금 잡힌 건물 번호(같은 건물을 다시 누르면 해제) */
 
 // ===== ✏ 테두리 조정: 건물 외곽선의 꼭짓점을 끌어서 위성사진의 건물 모양에 맞춤 (전체 이동 손잡이 포함) =====
 let bldEdit = null; // { poly, path:[LatLng], handles:[Marker], moveHandle, edgeLabels:[], label, groupShapes }
@@ -11554,7 +11595,7 @@ function finishBuildingEdit(){
   }
 }
 // 확정 테두리 + 변 길이 + 라벨(조정 버튼 포함) 그리기 — 건물 선택과 조정 완료에서 공통 사용
-function drawConfirmedOutline(path, name, extra){
+function drawConfirmedOutline(path, name, extra){ bldPickIdx = -1;
   const map = ensureKakaoMap();
   currentBoundaryName = name && name !== '따라 그린 건물' ? name : '';
   currentBoundaryOfficial = false;
@@ -12172,7 +12213,7 @@ function makeParcelBldPoly(entry){
       if(ll && mapMode === 'delrow'){ window.__shapeClickAt = Date.now(); delRowClick(ll); return; }
       if(ll && mapMode === 'splitzone'){ splitClick(ll); return; }
       if(ll && mapMode === 'annot'){ annotPlace(ll); return; }
-      window.__shapeClickAt = Date.now(); if(mapMode === 'normal' || mapMode === 'building'){ selectParcelBuilding(idx); if(mapMode === 'normal' && document.querySelector('#railPaneLayout.active')) showLayoutReco('building'); }
+      window.__shapeClickAt = Date.now(); if(bldEdit || shrinkEdit) return; /* 편집 중에는 다른 건물로 넘어가지 않음 */ if(mapMode === 'normal' && bldPickIdx === idx && bldPickGroupId){ deselectParcelBuilding(); return; } if(mapMode === 'normal' || mapMode === 'building'){ selectParcelBuilding(idx); if(mapMode === 'normal' && document.querySelector('#railPaneLayout.active')) showLayoutReco('building'); }
     }); }catch(e){}
   return poly;
 }
@@ -12494,11 +12535,20 @@ function selectParcelBuilding(i){
   stopBuildingEdit();
   if(bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; }
   drawConfirmedOutline(b.path.slice(), b.name, b.floors ? ' · 지상 ' + b.floors + '층' : '');
+  bldPickIdx = i;
   currentBoundaryOfficial = true;
   try{ addOutlineEdgeLabels(b.path); refreshAlignEdgeOptions(); updateBoundaryInfo(); }catch(e){}
   setMode('normal');
   const st = document.getElementById('roadviewStatus'); st.style.color = 'var(--ink-soft)';
   st.textContent = `✅ ${b.name || '건물'} 외곽선을 경계로 잡았습니다 — ${Math.round(b.area).toLocaleString('ko-KR')}㎡. 어긋나면 라벨의 "↔ 조정", 맞으면 ② 배치 유형을 고르고 "③ 배치 생성".`;
+}
+// 잡힌 건물을 다시 누르면 선택 해제(경계 비움). 이미 만든 배치는 그대로
+function deselectParcelBuilding(){
+  histCheckpoint('건물 선택 해제');
+  if(bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; }
+  bldPickIdx = -1; lastAreaPolygonPath = null; currentBoundaryOfficial = false;
+  try{ refreshAlignEdgeOptions(); updateBoundaryInfo(); }catch(e){}
+  const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '건물 선택을 해제했습니다. 다시 누르면 선택됩니다.'; }
 }
 // 필지 안 모든 동에 현재 선택한 배치 유형으로 한 번에 배치
 function generateAllDongs(){
