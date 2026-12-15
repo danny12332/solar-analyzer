@@ -600,7 +600,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
     </span>
   </a>
   <div class="meta">
-        <button type="button" class="hdr-btn" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button> <button type="button" class="hdr-btn" onclick="irosAutoRun()" title="내 컴퓨터의 자동 프로그램으로 이 지번의 토지·건물 등기부등본(열람·현재유효사항·요약)을 PDF로 받습니다. 로그인 그림 숫자와 결제는 직접 합니다" style="margin-left:6px;">🏠 등기부등본 자동열람</button> <button type="button" class="hdr-btn" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다 (열람·발급 → 부동산 → 열람·발급, 소재지에 붙여넣기)" style="margin-left:6px;">🏠 등기부등본(인터넷등기소)</button><br>
+        <button type="button" class="hdr-btn" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button> <button type="button" class="hdr-btn" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다 (열람·발급 → 부동산 → 열람·발급, 소재지에 붙여넣기)" style="margin-left:6px;">🏠 등기부등본(인터넷등기소)</button><br>
     <span class="meta-note">기준일 2026.09 · 국가 법령·고시 + 실무자료 기준<br>
     <b>이격거리: 도로 폐지 / 주거지 200m 상한 — 2026.9.18부터 시행 중</b></span>
   </div>
@@ -1253,7 +1253,6 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
         <div class="export-row" style="margin:0;">
           <button type="button" class="run" style="background:#0F2A44;color:#fff;" onclick="exportProposalPdf()" title="표지(위성사진 조감도 + 동지 음영) · 모듈 배치도 · 측면도 · 동별 집계표 · 수익성 분석을 한 PDF(A4 가로)로 — 회사 양식 PPT 대신 간단 제안서가 필요할 때">📑 간단 제안서 PDF(자동)</button>
           <button type="button" class="run" style="background:var(--ink);color:#F6F9FC;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button>
-          <button type="button" class="run" style="background:var(--ink);color:#F6F9FC;" onclick="irosAutoRun()" title="내 컴퓨터의 자동 프로그램으로 이 지번의 토지·건물 등기부등본(열람·현재유효사항·요약)을 PDF로 받습니다. 로그인 그림 숫자와 결제는 직접 합니다">🏠 등기부등본 자동열람</button>
           <button type="button" class="run" style="background:var(--surface-2);color:var(--ink);" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다">🏠 등기부등본(인터넷등기소)</button>
           <span class="hint" style="font-size:11px;">배치도·측면도·도면틀 CAD 저장은 배치도 탭 ⑥에 있습니다.</span>
         </div>
@@ -4798,13 +4797,6 @@ function eaisAutoRun(){
   let q = 'run?addr=' + encodeURIComponent(addr);
   if(jib && jib !== addr) q += '&jibun=' + encodeURIComponent(jib);
   gsLaunch(q, (t, c) => eaisToast(t, c), '실행 요청을 보냈습니다 — 브라우저가 "열기"를 물으면 허용("항상 허용" 체크). 내 컴퓨터에 검은 창과 세움터 전용 창이 뜨고 자동으로 진행됩니다(채번을 묻는 창: 채번을 넣으면 그 현장 폴더에, 비워 두면 바탕 화면에 주소 이름의 폴더를 만들어 저장)', { scheme: 'grandsunbld', key: 'eaisAutoOk1', install: eaisInstallLauncher, file: 'GrandSun_EAIS_Auto_Setup.cmd' });
-}
-// 🏠 등기부등본 자동열람(2026-12-15): 같은 연결 프로그램(grandsunbld://)으로 PC의 자동 프로그램을 "등기 모드"로 실행 — 주소 앞에 "[등기] "를 붙여 넘기고, 토지 등기는 지번으로만 찾을 수 있어 확인된 지번 주소를 넘김
-function irosAutoRun(){
-  const jib = String((typeof lastJibunAddress !== 'undefined' && lastJibunAddress) || (lastBldrgst && lastBldrgst.addr) || '').trim();
-  if(!jib){ eaisToast('먼저 주소를 검색해 지번 주소가 확인되면 다시 눌러 주세요. (등기는 지번 주소로 찾습니다)', '#8a5a00'); return; }
-  const q = 'run?addr=' + encodeURIComponent('[등기] ' + jib) + '&jibun=' + encodeURIComponent(jib);
-  gsLaunch(q, (t, c) => eaisToast(t, c), '실행 요청을 보냈습니다 — 내 컴퓨터에 검은 창과 전용 브라우저 창이 뜹니다. 채번 창(비우면 바탕 화면 주소 폴더) → 인터넷등기소 아이디·비밀번호 자동 입력 → 그림 숫자(자동입력 방지 문자)는 직접 넣기 → 이 지번(' + jib + ')의 토지·건물 등기만 담아 금액 확인 → 결제(계좌이체)는 직접 → 요약 체크해 PDF 저장', { scheme: 'grandsunbld', key: 'eaisAutoOk1', install: eaisInstallLauncher, file: 'GrandSun_EAIS_Auto_Setup.cmd' });
 }
 // 화면 아래 알림(세움터 자동 발급 상태). 아래에 연결 파일 다시 받기 · 세움터 직접 열기 링크
 function eaisToast(text, color){
@@ -9563,6 +9555,52 @@ function recomputeTableOutline(ed, t){
   const tiers = new Set(t.mods.map(m => m.tier)); t.tiers = tiers.size || t.tiers;
   t.width = xmax - xmin; t.depth = ymax - ymin;
 }
+// 2026-12-15: ➕ 모듈 추가용 — 클릭한 자리의 '줄'(같은 테이블·같은 단, 없으면 같은 높이)을 찾고 그 줄의 실제 열 간격·모듈 크기로 칸을 정함
+//   반환 { ok, x, y, w, h, pitch, ref, tier, newRow, rowPitch } (회전 좌표). 근처에 줄이 없으면 ok:false(예전 방식으로)
+function addModRowSnap(ed, P, gap){
+  const info = ed.modules.map(m => { const c = modCornersRot(ed, m); const xs = c.map(q => q.x), ys = c.map(q => q.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    return { m, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }; });
+  if(!info.length) return { ok: false };
+  // 줄 묶기: 테이블·단이 있으면 그대로, 없으면 같은 높이(15cm 이내)
+  const rows = []; const byKey = {};
+  info.slice().sort((a, b) => a.y - b.y).forEach(it => {
+    const m = it.m; let key;
+    if(m.table != null && m.tier != null) key = 't' + m.table + '|' + m.tier;
+    else { const r0 = rows.find(r => r.free && Math.abs(r.y - it.y) < 0.15); if(r0){ r0.items.push(it); return; } key = 'y' + rows.length; }
+    if(!byKey[key]){ byKey[key] = { key, free: !(m.table != null && m.tier != null), table: m.table, tier: m.tier, items: [], y: it.y }; rows.push(byKey[key]); }
+    byKey[key].items.push(it);
+  });
+  rows.forEach(r => { r.items.sort((a, b) => a.x - b.x); r.y = r.items.reduce((s, it) => s + it.y, 0) / r.items.length;
+    r.w = r.items[0].w; r.h = r.items[0].h; r.x0 = r.items[0].x; r.x1 = r.items[r.items.length - 1].x;
+    const d = []; for(let i = 1; i < r.items.length; i++){ const dd = r.items[i].x - r.items[i - 1].x; if(dd > r.w * 0.5) d.push(dd); }
+    r.minD = d.length ? Math.min(...d) : null; });
+  // 열 간격: 줄 안에서 가장 작은 모듈 간 거리(블록 사이 통로 제외). 한 장뿐인 줄은 같은 배치의 다른 줄 값 → 없으면 모듈 폭 + 모듈간격
+  const allD = rows.map(r => r.minD).filter(v => v != null).sort((a, b) => a - b);
+  const pitchOf = r => r.minD != null ? r.minD : (allD.length ? allD[Math.floor(allD.length / 2)] : r.w + gap);
+  // 클릭이 줄 띠 안(높이 ±모듈 반 + 5cm)이고 줄 끝에서 1.5칸 안이면 그 줄
+  let best = null;
+  rows.forEach(r => { const pz = pitchOf(r); const dy = Math.abs(P.y - r.y); if(dy > r.h / 2 + 0.05) return;
+    const dx = P.x < r.x0 ? r.x0 - P.x : (P.x > r.x1 ? P.x - r.x1 : 0); if(dx > pz * 1.5 + r.w / 2) return;
+    const sc = dx + dy * 0.5; if(!best || sc < best.sc) best = { r, sc }; });
+  const snapX = (r, px) => { const pz = pitchOf(r); let a = r.items[0]; r.items.forEach(it => { if(Math.abs(it.x - px) < Math.abs(a.x - px)) a = it; });
+    return { x: a.x + Math.round((px - a.x) / pz) * pz, pitch: pz, ref: a.m }; };
+  if(best){ const r = best.r, sx = snapX(r, P.x);
+    return { ok: true, x: sx.x, y: r.y, w: r.w, h: r.h, pitch: sx.pitch, ref: sx.ref, tier: r.tier != null ? r.tier : 0, newRow: false }; }
+  // 줄 띠 밖: 바로 옆(위·아래) 새 줄 — 가장 가까운 줄 기준, 같은 테이블 이웃 줄과의 간격(없으면 모듈 깊이 + 모듈간격)
+  let near = null;
+  rows.forEach(r => { const dx = P.x < r.x0 - r.w ? r.x0 - r.w - P.x : (P.x > r.x1 + r.w ? P.x - r.x1 - r.w : 0); const dy = Math.abs(P.y - r.y);
+    if(dx > 0.5 || dy > r.h * 1.7 + 0.3) return; const sc = dy + dx; if(!near || sc < near.sc) near = { r, sc }; });
+  if(!near) return { ok: false };
+  const r = near.r, side = P.y > r.y ? 1 : -1;
+  const sib = rows.filter(o => o !== r && !r.free && !o.free && o.table === r.table).sort((a, b) => Math.abs(a.y - r.y) - Math.abs(b.y - r.y))[0];
+  const rowPitch = sib ? Math.abs(sib.y - r.y) : r.h + gap;
+  const ny = r.y + side * rowPitch;
+  if(rows.some(o => Math.abs(o.y - ny) < r.h / 2 && P.x >= o.x0 - o.w && P.x <= o.x1 + o.w)) return { ok: false }; // 이미 그 높이에 다른 줄
+  const sx = snapX(r, P.x);
+  const tierStep = sib && sib.tier != null && r.tier != null ? Math.sign((sib.tier - r.tier) * (sib.y - r.y)) || 1 : 1;
+  return { ok: true, x: sx.x, y: ny, w: r.w, h: r.h, pitch: sx.pitch, ref: sx.ref, tier: (r.tier || 0) + side * tierStep, newRow: true, rowPitch };
+}
 function addModuleAt(latlng, forceEd, quiet){
   if(!layoutRegistry.length) return false;
   histCheckpoint('모듈 추가');
@@ -9576,9 +9614,37 @@ function addModuleAt(latlng, forceEd, quiet){
   const ed = forceEd || best;
   const map = ensureKakaoMap();
   const gap = Math.max(parseFloat((document.getElementById('panelGap') || {}).value) || 0.02, 0);
-  const stepX = ed.modW + gap, stepY = ed.modD + gap;
+  let stepX = ed.modW + gap, stepY = ed.modD + gap;
   const click = solarToXY(latlng, ed.lat0Rad);
   const clickRot = rotateXY(click.x, click.y, -ed.azRad);
+  /* 2026-12-15: 사용자가 직접 누를 때(quiet 아님)는 '같은 줄'의 실제 모듈 간격·크기로 끼움 — 줄(같은 테이블·같은 단)을 찾아 그 줄의 열 간격으로만 옮김.
+     예전 방식(근처 모듈마다 '모듈 크기+간격' 격자를 만들어 가장 가까운 칸)은 틀 사이 간격이 다른 이웃 테이블 격자에 붙어 줄에서 어긋나는 일이 있었음. 영역 채우기(quiet)는 예전 방식 그대로 */
+  const snapRow = quiet ? null : addModRowSnap(ed, clickRot, gap);
+  if(snapRow && snapRow.ok){
+    const cx = snapRow.x, cy = snapRow.y, st0 = document.getElementById('roadviewStatus');
+    const dup0 = ed.modules.find(m => { const c = modCenterRot(ed, m); return Math.abs(c.x - cx) < 0.05 && Math.abs(c.y - cy) < 0.05; });
+    if(dup0){
+      if(dup0.removed && !dup0.vent){ setModuleRemoved(dup0, false); refreshLayoutLabel(ed); if(st0) st0.textContent = '➕ 그 자리에 제외돼 있던 모듈을 복원했습니다.'; return 'restored'; }
+      if(st0) st0.textContent = '그 자리에는 이미 모듈이 있습니다. 줄 끝 바깥(빈 칸)을 클릭하세요.';
+      return false;
+    }
+    const hw0 = snapRow.w / 2, hd0 = snapRow.h / 2;
+    const cr0 = [{x: cx - hw0, y: cy - hd0}, {x: cx + hw0, y: cy - hd0}, {x: cx + hw0, y: cy + hd0}, {x: cx - hw0, y: cy + hd0}];
+    const path0 = cr0.map(c => rotateXY(c.x, c.y, ed.azRad)).map(pt => solarToLatLng(pt.x, pt.y, ed.lat0Rad));
+    const poly0 = new kakao.maps.Polygon({ map, path: path0, strokeWeight: 1, strokeColor: '#5A0A40', strokeOpacity: 0.8, fillColor: ed.fill, fillOpacity: 0.55 });
+    measureShapes.push(poly0);
+    if(measureGroups[ed.groupId]) measureGroups[ed.groupId].shapes.push(poly0);
+    const ref0 = snapRow.ref, table0 = (ref0 && ref0.table != null) ? ref0.table : null;
+    const m0 = { poly: poly0, removed: false, face: (ref0 && ref0.face) || 'a', added: true, line: table0 != null ? 'g-' + table0 : 'added', table: table0, tier: snapRow.tier, cornersRot: cr0, color: ed.fill };
+    ed.modules.push(m0); if(ed.mods && ed.mods !== ed.modules) ed.mods.push(m0);
+    try{ kakao.maps.event.addListener(poly0, 'click', () => moduleClicked(m0)); }catch(e){}
+    if(table0 != null && Array.isArray(ed.tables)){ const t = ed.tables.find(x => x.id === table0); if(t){ t.mods.push(m0); recomputeTableOutline(ed, t); } }
+    refreshLayoutLabel(ed); raiseModules(ed);
+    if(st0){ st0.style.color = 'var(--ink-soft)'; st0.textContent = snapRow.newRow
+      ? `➕ 옆 줄과 같은 열 위치·같은 줄 간격(${snapRow.rowPitch.toFixed(2)}m)으로 새 줄에 한 장을 놓았습니다.`
+      : `➕ 같은 줄에 그 줄의 모듈 간격(${snapRow.pitch.toFixed(3)}m)·크기 그대로 한 장을 이어 붙였습니다. 계속 클릭하거나 버튼을 눌러 끝내세요.`; }
+    return 'added';
+  }
   // 근처 기존 모듈(제외된 모듈 포함)들을 기준점으로 삼아 "모듈 크기 + 모듈간격" 격자 위의 자리 후보를 만들고,
   // 클릭 지점에 가장 가까운 후보를 고름 (테이블 사이 간격이 격자 배수가 아니어도 클릭한 쪽 테이블의 격자에 맞게 끼워짐)
   const reach = Math.max(stepX, stepY) * 4;
@@ -9819,6 +9885,7 @@ function generateStdLayout(kind){
       shadeNote = ` · 평지붕: 틀 사이 ${frameGap.toFixed(2)}m(뒤쪽 높이 ${hBack.toFixed(2)}m × ${k})`;
     }
     const frameSummary = [];
+    const xsByFace = {}; let xsFirst = null; // 2026-12-15: 면마다 시작 위치가 달라 남·북 면 열이 어긋나 보이던 것 — 장수가 줄지 않으면 첫 면과 같은 시작 위치 사용
     let blk = 0;
     // 남쪽 면: 회전 좌표의 아래쪽(y' 작은 쪽, a면)을 실제로 돌렸을 때 남쪽(−y)을 보면 a, 아니면 b
     const southFace = rotateXY(0, -1, axis).y < 0 ? 'a' : 'b';
@@ -9886,9 +9953,12 @@ function generateStdLayout(kind){
           if(c > best.c){ best = { c, ys, xs }; }
         }
       }
+      if(xsFirst !== null && Math.abs(best.xs - xsFirst) > 1e-9){ const cS = placeFace(best.ys, xsFirst, false); if(cS >= best.c) best = { c: cS, ys: best.ys, xs: xsFirst }; }
+      if(xsFirst === null) xsFirst = best.xs;
+      xsByFace[face] = best.xs;
       placeFace(best.ys, best.xs, true);
     });
-    return { frameSummary, frameGap };
+    return { frameSummary, frameGap, xsByFace };
     }; // runWondan
     let res, altNote = '';
     if(flat){ res = runWondan(true, tilt); }
@@ -9911,7 +9981,29 @@ function generateStdLayout(kind){
     }
     const frameSummary = res.frameSummary, frameGap = res.frameGap;
     const frameN2 = Math.round(num('stdFrameRowsN', 0));
-    summary = `원단 ${frameN}단${frameN2 > 0 && !flat ? `(북쪽 면 ${frameN2}단)` : ''}${shadeNote} — ${autoFlat ? `(용마루 넘어 한 면, 모듈 ${tiltUsed}°) ` : ''}${flat ? '' : '용마루 기준 남북 면별 '}틀 구성 ${frameSummary.join(' / ') || '-'}단(틀 사이 ${frameGap}m), 모듈 경사 ${tiltUsed}°(투영 ${Math.round(L * Math.cos(tiltUsed * Math.PI / 180) * 1000)}mm), 건물 끝 ${setback}m부터 배치, 통풍로 3단 이상 틀에서 모듈 20장마다 1개${blockGap > 0 ? ` + ${blockGap}m 이격` : ', 블록 사이 빈 공간 없음'}, 지붕 끝 ${setback}m·용마루 한쪽 ${ridgeHalf}m 이격${altNote}`;
+    /* 2026-12-15: 같은 틀(테이블) 안 단(줄)마다 길이를 맞춤 — 모듈을 한 장씩 경계·이격 검사하므로 외곽선이 완전한 직사각형이 아니면
+       같은 틀인데 어떤 줄만 끝 한 장이 빠졌음. 같은 틀의 다른 줄에 있는 열 자리 중 이 줄에 빠진 칸을, 건물 외곽선 안이고 이격 부족이 ROW_TOL 이하이면 채움 */
+    { const ROW_TOL = Math.max(num('stdRowTol', 0.15), 0);
+      const fitsLoose = cr => cr.every(c => { const r = real(c.x, c.y); return pointInPolygonXY(r, polyXY) && (setback <= 0 || distToPolygonBoundary(r, polyXY) >= setback - ROW_TOL) && insideRidge(c); });
+      // 열 자리(x)를 같이 쓰는 묶음: 면마다(같은 면의 틀은 같은 열 위치). 면들의 시작 위치가 같으면 배치 전체를 한 묶음으로
+      const xsF = res.xsByFace || {}; const xsVals = Object.values(xsF); const oneLattice = xsVals.length > 0 && xsVals.every(v => Math.abs(v - xsVals[0]) < 1e-9);
+      const grpOf = c => oneLattice ? 'all' : String(c.table).split('-')[0];
+      const byG = {}; cands.forEach(c => (byG[grpOf(c)] = byG[grpOf(c)] || []).push(c));
+      let nFill = 0, nShort = 0;
+      Object.keys(byG).forEach(gk => { const list = byG[gk]; const cols = new Map(), rowsT = new Map();
+        // 줄 = 같은 높이(y)의 모든 모듈(N장마다 나뉜 블록·틀이 달라도 같은 줄). 새 칸은 가장 가까운 기존 모듈의 틀·단으로
+        list.forEach(c => { const kx = Math.round(c.cr[0].x * 100); cols.set(kx, c.cr[0].x); const rk = Math.round(c.cr[0].y * 100);
+          if(!rowsT.has(rk)) rowsT.set(rk, { y: c.cr[0].y, w: c.cr[1].x - c.cr[0].x, h: c.cr[2].y - c.cr[1].y, set: new Set(), mem: [] }); const t = rowsT.get(rk); t.set.add(kx); t.mem.push(c); });
+        if(rowsT.size < 2) return;
+        rowsT.forEach(t => { if(ROW_TOL > 0) cols.forEach((x, kx) => { if(t.set.has(kx)) return;
+            // 줄 가운데 빈 칸(통풍로 등)은 건드리지 않고, 이 줄 양 끝 바깥 칸만
+            const mine = [...t.set]; if(kx > Math.min(...mine) && kx < Math.max(...mine)) return;
+            const cr = rect(x, t.y, t.w, t.h);
+            if(fitsLoose(cr)){ const nb = t.mem.reduce((a, c) => Math.abs(c.cr[0].x - x) < Math.abs(a.cr[0].x - x) ? c : a, t.mem[0]);
+              cands.push({ cr, table: nb.table, tier: nb.tier, vent: false, rowFill: true }); t.set.add(kx); nFill++; } });
+          if(t.set.size < cols.size) nShort++; }); });
+      window.__rowAlignNote = (nFill ? ` · 같은 틀 줄 길이 맞춤: 빠졌던 줄 끝 칸 ${nFill}장 채움(건물 외곽선 안, 이격 부족 ${Math.round(ROW_TOL * 100)}cm 이하)` : '') + (nShort ? ` · 다른 줄보다 짧은 줄 ${nShort}개 남음(그 줄 자리에서 외곽선이 더 좁거나 이격 부족이 ${Math.round(ROW_TOL * 100)}cm 넘음)` : ''); }
+    summary = `원단 ${frameN}단${frameN2 > 0 && !flat ? `(북쪽 면 ${frameN2}단)` : ''}${shadeNote} — ${autoFlat ? `(용마루 넘어 한 면, 모듈 ${tiltUsed}°) ` : ''}${flat ? '' : '용마루 기준 남북 면별 '}틀 구성 ${frameSummary.join(' / ') || '-'}단(틀 사이 ${frameGap}m), 모듈 경사 ${tiltUsed}°(투영 ${Math.round(L * Math.cos(tiltUsed * Math.PI / 180) * 1000)}mm), 건물 끝 ${setback}m부터 배치, 통풍로 3단 이상 틀에서 모듈 20장마다 1개${blockGap > 0 ? ` + ${blockGap}m 이격` : ', 블록 사이 빈 공간 없음'}, 지붕 끝 ${setback}m·용마루 한쪽 ${ridgeHalf}m 이격${altNote}${window.__rowAlignNote || ''}`;
   } else if(kind === 'insam' || kind === 'insam_flat' || kind === 'zero'){
     // 남북 축에 가까운 축을 열 피치(기울임) 방향으로: axis 방향 벡터 (cos,sin) 의 남북 성분 |sin| 이 크면 x'가 남북
     const xIsNS = Math.abs(Math.sin(axis)) >= Math.abs(Math.cos(axis));
@@ -14124,7 +14216,6 @@ async function checkBuildingRegister(){
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="downloadBldrgstPdf()" title="인쇄 대화상자로 열기">🖨 인쇄</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--sun);color:#2A1A00;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="openGov24ForBldrgst()">정부24 발급 ↗ (주소 복사됨)</button>
-          <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--sun);color:#2A1A00;" onclick="irosAutoRun()" title="이 지번의 토지·건물 등기부등본을 자동 프로그램으로 받습니다(그림 숫자·결제는 직접)">🏠 등기부등본 자동열람</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="openIrosRegistry()">🏠 등기부등본(인터넷등기소) ↗</button>
         </div>
         <div style="margin-top:8px;">${blocks}</div>
