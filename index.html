@@ -600,7 +600,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
     </span>
   </a>
   <div class="meta">
-        <button type="button" class="hdr-btn" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button> <button type="button" class="hdr-btn" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다 (열람·발급 → 부동산 → 열람·발급, 소재지에 붙여넣기)" style="margin-left:6px;">🏠 등기부등본(인터넷등기소)</button><br>
+        <button type="button" class="hdr-btn" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button> <button type="button" class="hdr-btn" onclick="irosAutoRun()" title="내 컴퓨터의 자동 프로그램으로 이 지번의 토지·건물 등기부등본(열람·현재유효사항·요약)을 PDF로 받습니다. 로그인 그림 숫자와 결제는 직접 합니다" style="margin-left:6px;">🏠 등기부등본 자동열람</button><br>
     <span class="meta-note">기준일 2026.09 · 국가 법령·고시 + 실무자료 기준<br>
     <b>이격거리: 도로 폐지 / 주거지 200m 상한 — 2026.9.18부터 시행 중</b></span>
   </div>
@@ -1253,7 +1253,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
         <div class="export-row" style="margin:0;">
           <button type="button" class="run" style="background:#0F2A44;color:#fff;" onclick="exportProposalPdf()" title="표지(위성사진 조감도 + 동지 음영) · 모듈 배치도 · 측면도 · 동별 집계표 · 수익성 분석을 한 PDF(A4 가로)로 — 회사 양식 PPT 대신 간단 제안서가 필요할 때">📑 간단 제안서 PDF(자동)</button>
           <button type="button" class="run" style="background:var(--ink);color:#F6F9FC;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button>
-          <button type="button" class="run" style="background:var(--surface-2);color:var(--ink);" onclick="openIrosRegistry()" title="지번 주소를 복사하고 인터넷등기소를 엽니다">🏠 등기부등본(인터넷등기소)</button>
+          <button type="button" class="run" style="background:var(--ink);color:#F6F9FC;" onclick="irosAutoRun()" title="내 컴퓨터의 자동 프로그램으로 이 지번의 토지·건물 등기부등본(열람·현재유효사항·요약)을 PDF로 받습니다. 로그인 그림 숫자와 결제는 직접 합니다">🏠 등기부등본 자동열람</button>
           <span class="hint" style="font-size:11px;">배치도·측면도·도면틀 CAD 저장은 배치도 탭 ⑥에 있습니다.</span>
         </div>
       </div>
@@ -1514,7 +1514,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-15a';
+const APP_VERSION = '2026-12-15b';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -4797,6 +4797,13 @@ function eaisAutoRun(){
   let q = 'run?addr=' + encodeURIComponent(addr);
   if(jib && jib !== addr) q += '&jibun=' + encodeURIComponent(jib);
   gsLaunch(q, (t, c) => eaisToast(t, c), '실행 요청을 보냈습니다 — 브라우저가 "열기"를 물으면 허용("항상 허용" 체크). 내 컴퓨터에 검은 창과 세움터 전용 창이 뜨고 자동으로 진행됩니다(채번을 묻는 창: 채번을 넣으면 그 현장 폴더에, 비워 두면 바탕 화면에 주소 이름의 폴더를 만들어 저장)', { scheme: 'grandsunbld', key: 'eaisAutoOk1', install: eaisInstallLauncher, file: 'GrandSun_EAIS_Auto_Setup.cmd' });
+}
+// 🏠 등기부등본 자동열람(2026-12-15): 같은 연결 프로그램(grandsunbld://)으로 PC의 자동 프로그램을 "등기 모드"로 실행 — 주소 앞에 "[등기] "를 붙여 넘기고, 토지 등기는 지번으로만 찾을 수 있어 확인된 지번 주소를 넘김
+function irosAutoRun(){
+  const jib = String((typeof lastJibunAddress !== 'undefined' && lastJibunAddress) || (lastBldrgst && lastBldrgst.addr) || '').trim();
+  if(!jib){ eaisToast('먼저 주소를 검색해 지번 주소가 확인되면 다시 눌러 주세요. (등기는 지번 주소로 찾습니다)', '#8a5a00'); return; }
+  const q = 'run?addr=' + encodeURIComponent('[등기] ' + jib) + '&jibun=' + encodeURIComponent(jib);
+  gsLaunch(q, (t, c) => eaisToast(t, c), '실행 요청을 보냈습니다 — 내 컴퓨터에 검은 창과 전용 브라우저 창이 뜹니다. 채번 창(비우면 바탕 화면 주소 폴더) → 인터넷등기소 아이디·비밀번호 자동 입력 → 그림 숫자(자동입력 방지 문자)는 직접 넣기 → 이 지번(' + jib + ')의 토지·건물 등기만 담아 금액 확인 → 결제(계좌이체)는 직접 → 요약 체크해 PDF 저장', { scheme: 'grandsunbld', key: 'eaisAutoOk1', install: eaisInstallLauncher, file: 'GrandSun_EAIS_Auto_Setup.cmd' });
 }
 // 화면 아래 알림(세움터 자동 발급 상태). 아래에 연결 파일 다시 받기 · 세움터 직접 열기 링크
 function eaisToast(text, color){
@@ -14216,7 +14223,7 @@ async function checkBuildingRegister(){
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="downloadBldrgstPdf()" title="인쇄 대화상자로 열기">🖨 인쇄</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--sun);color:#2A1A00;" onclick="startEaisAutomation()" title="내 컴퓨터의 세움터 자동 발급 프로그램을 실행해 이 주소의 건축물대장·배치도를 PDF로 받습니다 (처음 한 번 연결 파일 실행 필요)">📄 건축물대장 및 현황도 자동발급</button>
           <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="openGov24ForBldrgst()">정부24 발급 ↗ (주소 복사됨)</button>
-          <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--surface-2);color:var(--ink);" onclick="openIrosRegistry()">🏠 등기부등본(인터넷등기소) ↗</button>
+          <button type="button" class="run" style="width:auto;margin:0;padding:6px 12px;font-size:12px;background:var(--sun);color:#2A1A00;" onclick="irosAutoRun()" title="이 지번의 토지·건물 등기부등본을 자동 프로그램으로 받습니다(그림 숫자·결제는 직접)">🏠 등기부등본 자동열람</button>
         </div>
         <div style="margin-top:8px;">${blocks}</div>
         <p class="footnote" style="margin-top:8px;">국토교통부 건축HUB(건축물대장정보 서비스) 실시간 조회 결과이며, 법적 효력이 있는 서류가 아닙니다. 정식 열람·발급은 <a href="https://cloud.eais.go.kr" target="_blank">세움터</a> 또는 <a href="https://www.gov.kr" target="_blank">정부24</a>에서 하세요.</p>
