@@ -605,15 +605,25 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
     body[data-rail="railPaneConsult"] header.top .hdr-market .hm-sub{display:none;}
     body[data-rail="railPaneConsult"] header.top .meta{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;}
     body[data-rail="railPaneConsult"] header.top .hdr-btn{margin:0 !important;white-space:nowrap;}
-    body[data-rail="railPaneConsult"] .shell{padding:12px 14px 40px;}
+    body[data-rail="railPaneConsult"] .shell{padding:12px 14px 12px;}
     body[data-rail="railPaneConsult"] .app-grid{grid-template-columns:minmax(320px,360px) minmax(0,1fr) minmax(340px,400px);column-gap:14px;row-gap:0;}
-    body[data-rail="railPaneConsult"] .rail{grid-column:1;grid-row:1 / span 40;top:calc(var(--header-h) + 12px);max-height:calc(100vh - var(--header-h) - 24px);gap:12px;}
-    body[data-rail="railPaneConsult"] .main-col, body[data-rail="railPaneConsult"] #resultsWrap{display:contents;}
-    body[data-rail="railPaneConsult"] .main-col > *, body[data-rail="railPaneConsult"] #resultsWrap > *{grid-column:2;min-width:0;margin:0 0 14px;}
-    body[data-rail="railPaneConsult"] #resultsWrap > .sum-card{grid-column:3;grid-row:1 / span 40;align-self:start;position:sticky;top:calc(var(--header-h) + 12px);max-height:calc(100vh - var(--header-h) - 24px);overflow-y:auto;margin:0;}
-    body[data-rail="railPaneConsult"] #resultsWrap > .card:first-child:not(.sum-card){grid-column:3;grid-row:1 / span 40;align-self:start;margin:0;}
+    body[data-rail="railPaneConsult"] .rail{grid-column:1;top:calc(var(--header-h) + 12px);max-height:calc(100vh - var(--header-h) - 24px);gap:12px;}
+    body[data-rail="railPaneConsult"] .main-col{grid-column:2;min-width:0;gap:12px;}
     body[data-rail="railPaneConsult"] #mapEmbedWrap{border-radius:18px;}
     body[data-rail="railPaneConsult"] #kakaoMap{height:max(420px, calc(100vh - var(--header-h) - 262px));border-radius:14px;}
+    /* 12-16e: 스크롤 없이 한 화면 — 격자 높이를 화면에 맞추고 세 칸이 각자 안에서만 스크롤. 지도는 남는 높이를 채움. 핵심 요약·상세 결과·참고자료는 오른쪽 칸(#csRight) */
+    body.cs1[data-rail="railPaneConsult"] .app-grid{height:calc(100vh - var(--header-h) - 34px);grid-template-rows:minmax(0,1fr);}
+    body.cs1[data-rail="railPaneConsult"] .rail{position:static;max-height:100%;}
+    body.cs1[data-rail="railPaneConsult"] .main-col{height:100%;overflow-y:auto;overscroll-behavior:contain;}
+    body.cs1[data-rail="railPaneConsult"] #mapEmbedWrap{flex:1 1 0;min-height:340px;display:flex !important;flex-direction:column;margin:0;}
+    body.cs1[data-rail="railPaneConsult"] #mapEmbedWrap[style*="display: none"], body.cs1[data-rail="railPaneConsult"] #mapEmbedWrap[style*="display:none"]{display:none !important;}
+    body.cs1[data-rail="railPaneConsult"] #mapEmbedWrap .map-stage:not(.rv-split){flex:1 1 0;min-height:0;}
+    body.cs1[data-rail="railPaneConsult"] #mapEmbedWrap .map-stage:not(.rv-split) #kakaoMap{position:absolute;inset:0;height:auto;width:auto;}
+    body.cs1[data-rail="railPaneConsult"] #csQuick{flex:none;}
+    body.cs1[data-rail="railPaneConsult"] #csRight{grid-column:3;min-width:0;height:100%;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding-right:2px;}
+    body.cs1[data-rail="railPaneConsult"] #csRight #resultsWrap{display:flex;flex-direction:column;gap:12px;}
+    body.cs1[data-rail="railPaneConsult"] #csRight .card{margin:0 !important;}
+    body.cs1[data-rail="railPaneConsult"] #csRight .ref-pane{overflow-x:auto;}
     body[data-rail="railPaneConsult"] .map-head h2{display:none;}
     body[data-rail="railPaneConsult"] .map-head{justify-content:flex-start;}
   }
@@ -753,6 +763,17 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
   body.gs-apple #ppToolBar{background:#DCEBFB !important;border:0 !important;border-radius:14px !important;}
   body.gs-apple .ppt-edit-bar{background:#FDF1C4;}
   body.gs-apple .ppt-s.cur{border-color:#0071E3;}
+  /* 12-16f: 핵심 요약 간략히 */
+  .sum-mode-btn{font-family:inherit;font-size:12.5px;font-weight:600;padding:5px 12px;border:0;border-radius:999px;background:#E8E8ED;color:#1D1D1F;cursor:pointer;white-space:nowrap;}
+  .sum-mode-btn:hover{background:#DDDDE3;}
+  body.gs-apple .sum-head .sum-mode-btn{order:2;margin-left:auto;}
+  body.gs-apple .sum-head .sum-pdf-btn{margin-left:6px;}
+  .sum-card.compact .sum-row[data-k="측량비용"], .sum-card.compact .sum-row[data-k="지자체 연락처"], .sum-card.compact .sum-row[data-k="초기 비용"], .sum-card.compact .sum-row[data-k="설치비용"], .sum-card.compact .sum-row[data-k="수익 참고"], .sum-card.compact .sum-row.only-muted{display:none;}
+  .sum-card.compact .sum-row:not(.open) .sum-muted, .sum-card.compact .sum-row:not(.open) .sum-v svg, .sum-card.compact .sum-row:not(.open) .sum-v small{display:none;}
+  .sum-card.compact .sum-row:not(.open) .sum-v{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;}
+  .sum-card.compact .sum-row{cursor:pointer;padding-top:8px;padding-bottom:8px;}
+  .sum-card.compact .sum-row.open{box-shadow:inset 3px 0 0 #0071E3;}
+  .sum-card.compact > p.hint, .sum-card.compact > p.footnote, .sum-card.compact > .sum-note{display:none;}
 </style>
   <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=de36da69d21e4e4b2fa5a454db03c557&libraries=services"></script>
 </head>
@@ -1704,7 +1725,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-16d';
+const APP_VERSION = '2026-12-16f';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2536,6 +2557,10 @@ function lay3Sync(){
       gsGroupMove('pptLeft', card, [document.getElementById('pptSetup'), ex, document.getElementById('pptStatus')], wide, '양식 파일 · 저장'); } }catch(e){}
   try{ const drop = document.getElementById('ppDrop'); if(drop){ const home = drop.parentNode; const bar = [...home.children].find(c => c.classList && c.classList.contains('panel-bar'));
       gsGroupMove('ppRight', home, [drop, document.getElementById('ppStatus'), bar, document.getElementById('ppResult')], wide, '자료 넣기 · 조건 · 결과'); } }catch(e){}
+  /* 2026-12-16e: 컨설팅 탭(넓은 화면)은 스크롤 없이 한 화면 — 결과(#resultsWrap)와 화면 아래 참고자료 카드를 오른쪽 칸(#csRight)으로. 다른 탭·좁은 화면에서는 원래 자리 */
+  try{ const grid = document.querySelector('.app-grid'), rs = document.getElementById('resultsWrap'); if(grid && rs){ const ref = document.getElementById('tab-checkpoints'); const refCard = ref ? ref.closest('.card') : null;
+      const on = wide && document.body.getAttribute('data-rail') === 'railPaneConsult';
+      gsGroupMove('csRight', grid, [rs, refCard], on, '핵심 요약 · 상세 결과 · 참고자료'); document.body.classList.toggle('cs1', on); } }catch(e){}
   try{ ui2Relayout(); }catch(e){}
 }
 // 요소 묶음을 상자(id)로 옮기거나(넓은 화면) 원래 자리로 되돌림(좁은 화면). 같은 요소를 옮기기만 함
@@ -2602,12 +2627,26 @@ function csQuickUpdate(){
       set('csqTel', tels[0], `${before ? before + ' · ' : ''}번호 ${new Set(tels).size}개 — 누르면 전체 보기`); }
   }catch(e){}
 }
-function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
+// 2026-12-16f: 핵심 요약 '간략히'(기본) / '전체 보기' — 간략히는 꼭 볼 줄만, 값은 3줄까지(줄을 누르면 그 줄만 펼침). 내용은 지우지 않고 가리기만 함(PDF는 항상 전체)
+function sumCompactOn(){ try{ return localStorage.getItem('sumCompact') !== '0'; }catch(e){ return true; } }
+function sumModeToggle(){ try{ localStorage.setItem('sumCompact', sumCompactOn() ? '0' : '1'); }catch(e){} sumModeApply(); }
+function sumModeApply(){
+  const on = sumCompactOn();
+  document.querySelectorAll('#resultsWrap .sum-card').forEach(card => {
+    card.classList.toggle('compact', on);
+    const b = card.querySelector('.sum-mode-btn'); if(b){ const t = on ? '전체 보기' : '간략히'; if(b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', on ? 'false' : 'true'); }
+    card.querySelectorAll('.sum-grid > .sum-row:not([data-k])').forEach(r => { const k = r.querySelector('.sum-k'), v = r.querySelector('.sum-v'); r.setAttribute('data-k', k ? k.textContent.trim() : '');
+      if(v){ const c = v.cloneNode(true); c.querySelectorAll('.sum-muted').forEach(x => x.remove()); r.classList.toggle('only-muted', !c.textContent.trim() && !c.querySelector('input,select')); } });
+    if(!card.__sumClick){ card.__sumClick = true; card.addEventListener('click', e => { if(!card.classList.contains('compact')) return; if(e.target.closest('a,button,input,select,label,textarea')) return; const r = e.target.closest('.sum-row'); if(r) r.classList.toggle('open'); }); }
+  });
+}
+function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} try{ sumModeApply(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
 window.addEventListener('DOMContentLoaded', () => { try{ document.body.classList.add('gs-apple'); }catch(e){} let t = 'land'; try{ const v = localStorage.getItem('solarCsTab'); if(['land', 'kepco', 'bld', 'site', 'links'].includes(v)) t = v; }catch(e){} csTab(t); setInterval(csTabMarks, 700); });
 function switchRailTab(paneId){
   document.querySelectorAll('#railTabs .rail-tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-pane') === paneId));
   document.querySelectorAll('.rail > .rail-pane').forEach(p => p.classList.toggle('active', p.id === paneId));
   document.body.setAttribute('data-rail', paneId);
+  try{ lay3Sync(); }catch(e){} /* 탭마다 3단 묶음 자리 맞춤 */
   if(typeof mapZoomK !== 'undefined' && mapZoomK > 1){ try{ setMapZoom(1); mapZoomNote(); }catch(e){} } // 탭마다 지도 높이가 달라 탭을 옮기면 추가 확대를 풀어 줌
   if(document.body.classList.contains('ui2')) ui2Relayout();
   if(paneId === 'railPaneLayout' && typeof autoLayoutPending !== 'undefined' && autoLayoutPending){ autoLayoutPending = false; setTimeout(() => { try{ autoLayoutAfterSearch(); }catch(e){} }, 50); }
@@ -14137,7 +14176,7 @@ function multiFlagText(r){ /* 계산된 필지: 한 필지 분석 체크리스�
 function multiRender(noScroll){
   const R = multiReport; if(!R) return; const T = multiTotals(R);
   let wrap = document.getElementById('multiWrap');
-  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'multiWrap'; const rs = document.getElementById('resultsWrap'); rs.parentNode.insertBefore(wrap, rs); }
+  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'multiWrap'; const rs = document.getElementById('resultsWrap'); if(rs.parentNode.classList.contains('main-col')) rs.parentNode.insertBefore(wrap, rs); else document.querySelector('.main-col').appendChild(wrap); /* 결과가 오른쪽 칸으로 옮겨져 있으면 여러 필지 리포트는 가운데 칸 끝에 */ }
   const n0 = v => Math.round(v).toLocaleString('ko-KR'); const p2 = v => String(v).padStart(2, '0'); const d = R.at;
   const when = `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
   const td = 'padding:6px 8px;border:1px solid var(--line);vertical-align:top;';
@@ -14242,6 +14281,7 @@ function exportSummaryPdf(){
   try{ feasSumFlush(); }catch(e){}
   const card = document.querySelector('#resultsWrap .sum-card');
   if(!card){ alert('먼저 주소를 검색해 분석 결과(핵심 요약)를 만들어 주세요.'); return; }
+  if(card.classList.contains('compact')){ card.classList.remove('compact'); setTimeout(() => { try{ sumModeApply(); }catch(e){} }, 0); } /* PDF에는 간략히에서 가린 줄도 모두 */
   const textOf = el => {
     const c = el.cloneNode(true);
     c.querySelectorAll('button, svg, canvas, script, style').forEach(x => x.remove());
@@ -15882,7 +15922,7 @@ function buildSummaryHtml(r){
     <div class="card sum-card">
       <div class="sum-head">
         <h2>핵심 요약</h2>
-        <span style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><button type="button" class="sum-pdf-btn" onclick="exportSummaryPdf()" title="화면의 핵심 요약 내용을 A4 PDF 파일로 저장합니다" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><span class="sum-stamp ${r.stampClass}" style="margin-bottom:0;">${r.stampText.replace('\n', ' ')}</span></span>
+        <span style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><button type="button" class="sum-mode-btn" onclick="sumModeToggle()" title="간략히: 꼭 볼 값만 짧게 · 전체 보기: 설명·비용·수익 줄까지 모두">전체 보기</button><button type="button" class="sum-pdf-btn" onclick="exportSummaryPdf()" title="화면의 핵심 요약 내용을 A4 PDF 파일로 저장합니다" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><span class="sum-stamp ${r.stampClass}" style="margin-bottom:0;">${r.stampText.replace('\n', ' ')}</span></span>
       </div>
       <div class="sum-grid">
         <div class="sum-row"><span class="sum-k">위치</span><span class="sum-v">${addr}${pnu ? ` <span class="sum-muted">PNU ${pnu}</span>` : ''}</span></div>
