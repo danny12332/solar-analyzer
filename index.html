@@ -717,6 +717,42 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
   body.gs-apple .cs-tabs button[data-t="land"].on{background:#D9F2E0;} body.gs-apple .cs-tabs button[data-t="kepco"].on{background:#DCEBFB;} body.gs-apple .cs-tabs button[data-t="bld"].on{background:#E7DFF8;}
   body.gs-apple .cs-tabs button[data-t="site"].on{background:#FCE0CF;} body.gs-apple .cs-tabs button[data-t="links"].on{background:#FDF1C4;} body.gs-apple .cs-tabs button[data-t="multi"].on{background:#F9D9E6;} body.gs-apple .cs-tabs button[data-t="profit"].on{background:#D6F0F2;}
   body.gs-apple #quoteCard .panel-bar{background:#FDF6DC !important;}
+  /* 12-16d: 제안서 탭 3단(왼쪽 = 장 목록·양식·저장, 가운데 = 슬라이드, 오른쪽 = 넣기 도구) · 파워플래너 탭 3단(왼쪽 = 자동화 프로그램, 가운데 = 지도, 오른쪽 = 자료·조건·결과) */
+  @media (min-width:1280px){
+    body.lay3[data-rail="railPaneProposal"] #pptCard{display:grid;grid-template-columns:300px minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px;row-gap:8px;height:calc(100vh - var(--header-h) - 72px);min-height:520px;}
+    body.lay3[data-rail="railPaneProposal"] #pptBoard, body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-stage-wrap{display:contents;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-edit-bar{grid-column:1;grid-row:1;margin:0;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;border-radius:12px;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-edit-bar > span[style*="margin-left"]{margin-left:0 !important;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-strip{grid-column:1;grid-row:2;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;overflow-x:hidden;overflow-y:auto;border-radius:12px;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-s{width:auto;flex:none;border-radius:6px;font-size:11px;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-s img{height:auto;aspect-ratio:16/9;}
+    body.lay3[data-rail="railPaneProposal"] #pptLeft{grid-column:1;grid-row:3;min-width:0;}
+    body.lay3[data-rail="railPaneProposal"] #pptLeft #pptSrvUrl{width:100% !important;}
+    body.lay3[data-rail="railPaneProposal"] #pptLeft #pptServerBar > span[style*="margin-left"]{margin-left:0 !important;flex:1 1 100%;display:flex;gap:6px;align-items:center;}
+    body.lay3[data-rail="railPaneProposal"] #pptLeft .export-row{margin-top:8px !important;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-head{grid-column:2;grid-row:1;align-self:end;margin:0;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-stage{grid-column:2;grid-row:2 / span 2;max-height:none;border-radius:14px;border:0;background:#E8E8ED;display:grid;align-content:safe center;}
+    body.lay3[data-rail="railPaneProposal"] #pptCard .ppt-side{grid-column:3;grid-row:1 / span 3;max-height:none;overflow-y:auto;padding-right:4px;}
+    body.lay3[data-rail="railPanePP"] .app-grid{grid-template-columns:minmax(320px,360px) minmax(0,1fr) 400px;}
+    body.lay3[data-rail="railPanePP"] #ppRight{position:fixed;right:14px;top:calc(var(--header-h) + 12px);bottom:12px;width:400px;overflow-y:auto;overscroll-behavior:contain;z-index:5;background:#fff;border-radius:18px;padding:14px;box-sizing:border-box;}
+    body.lay3[data-rail="railPanePP"] .shell > .card{margin-right:414px;}
+    body[data-rail="railPanePP"]{--header-h:60px;}
+    body[data-rail="railPanePP"] header.top{padding-top:8px;padding-bottom:8px;}
+    body[data-rail="railPanePP"] header.top .eyebrow, body[data-rail="railPanePP"] header.top .meta-note{display:none;}
+    body[data-rail="railPanePP"] header.top h1{font-size:19px;font-family:inherit;}
+    body[data-rail="railPanePP"] header.top .hdr-market{padding-top:3px;padding-bottom:3px;}
+    body[data-rail="railPanePP"] header.top .hdr-market .hm-sub{display:none;}
+    body[data-rail="railPanePP"] header.top .meta{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;}
+    body[data-rail="railPanePP"] header.top .hdr-btn{margin:0 !important;white-space:nowrap;}
+    body[data-rail="railPanePP"] .shell{padding:12px 14px 40px;}
+    body[data-rail="railPanePP"] .map-head h2{display:none;}
+    body[data-rail="railPanePP"] .map-head{justify-content:flex-start;}
+    body[data-rail="railPanePP"] #kakaoMap{height:max(420px, calc(100vh - var(--header-h) - 150px));border-radius:14px;}
+  }
+  body.gs-apple #ppDrop{border:1.5px dashed #C7C7CC !important;border-radius:14px !important;background:#FDF1C4 !important;color:#1D1D1F !important;}
+  body.gs-apple #ppToolBar{background:#DCEBFB !important;border:0 !important;border-radius:14px !important;}
+  body.gs-apple .ppt-edit-bar{background:#FDF1C4;}
+  body.gs-apple .ppt-s.cur{border-color:#0071E3;}
 </style>
   <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=de36da69d21e4e4b2fa5a454db03c557&libraries=services"></script>
 </head>
@@ -1668,7 +1704,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-16c';
+const APP_VERSION = '2026-12-16d';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2495,7 +2531,20 @@ function lay3Sync(){
   if(wide && !lay3Sync.on){ nodes.forEach(n => { if(!n.__mk){ n.__mk = document.createComment('lay3'); n.parentNode.insertBefore(n.__mk, n); } box.appendChild(n); }); lay3Sync.on = true; nodes.forEach(n => { if(n.dataset && (n.dataset.wb === '5' || n.dataset.wb === '6')) n.open = false; }); }
   else if(!wide && lay3Sync.on){ nodes.forEach(n => { if(n.__mk && n.__mk.parentNode) n.__mk.parentNode.insertBefore(n, n.__mk.nextSibling); }); lay3Sync.on = false; }
   window.__lay3 = !!lay3Sync.on; document.body.classList.toggle('lay3', window.__lay3);
+  /* 2026-12-16d: 제안서 탭 왼쪽 묶음(양식 파일·서버 + 저장 + 상태), 파워플래너 탭 오른쪽 묶음(자료 넣기·조건·결과)도 같은 방식으로 옮김 */
+  try{ const card = document.getElementById('pptCard'); if(card){ const ex = [...card.children].find(c => c.classList && c.classList.contains('export-row'));
+      gsGroupMove('pptLeft', card, [document.getElementById('pptSetup'), ex, document.getElementById('pptStatus')], wide, '양식 파일 · 저장'); } }catch(e){}
+  try{ const drop = document.getElementById('ppDrop'); if(drop){ const home = drop.parentNode; const bar = [...home.children].find(c => c.classList && c.classList.contains('panel-bar'));
+      gsGroupMove('ppRight', home, [drop, document.getElementById('ppStatus'), bar, document.getElementById('ppResult')], wide, '자료 넣기 · 조건 · 결과'); } }catch(e){}
   try{ ui2Relayout(); }catch(e){}
+}
+// 요소 묶음을 상자(id)로 옮기거나(넓은 화면) 원래 자리로 되돌림(좁은 화면). 같은 요소를 옮기기만 함
+function gsGroupMove(id, home, nodes, on, label){
+  let box = document.getElementById(id);
+  if(!box){ box = document.createElement('div'); box.id = id; if(label) box.setAttribute('aria-label', label); home.appendChild(box); }
+  if(!box.__nodes) box.__nodes = nodes.filter(Boolean); nodes = box.__nodes; /* 처음 찾은 묶음을 기억(옮긴 뒤에는 원래 부모에서 다시 못 찾음) */
+  if(on && !box.__on){ nodes.forEach(n => { if(!n.__mk){ n.__mk = document.createComment(id); n.parentNode.insertBefore(n.__mk, n); } box.appendChild(n); }); box.__on = true; }
+  else if(!on && box.__on){ nodes.forEach(n => { if(n.__mk && n.__mk.parentNode) n.__mk.parentNode.insertBefore(n, n.__mk.nextSibling); }); box.__on = false; }
 }
 function ui2Toggle(){ try{ localStorage.setItem(UI2_KEY, ui2On() ? '0' : '1'); }catch(e){} ui2Apply(); }
 // 0.5초마다: 단계(경계 없음 → ①, 경계만 → ②, 배치 있음 → ④)가 바뀌면 그 단계를 펼치고, 단계 제목 옆에 현재 상태를 적음
@@ -5724,7 +5773,7 @@ function renderPptEditor(){
   const box = document.getElementById('pptBoard'); if(!box || !pptInfo) return;
   if(!pptCur || !pptItemOf(pptCur)) pptCur = pptOrder[0];
   // 다시 그려도 보던 자리 유지: 띠 가로 스크롤 · 카드(크게 보기) 세로 스크롤 · 창 스크롤
-  const strip0 = document.getElementById('pptStrip'); const keepStrip = strip0 ? strip0.scrollLeft : null;
+  const strip0 = document.getElementById('pptStrip'); const keepStrip = strip0 ? strip0.scrollLeft : null; const keepStripT = strip0 ? strip0.scrollTop : null;
   const card = document.getElementById('pptCard'); const keepCard = card ? card.scrollTop : 0; const keepWin = window.scrollY;
   const vis = pptVisibleOrder(); if(!vis.includes(pptCur)) pptCur = vis[0] || pptOrder[0];
   const strip = vis.map((key, i) => { const it = pptItemOf(key); if(!it) return ''; const del = it.kind === 's' && pptOpFor(it.s.no).del; const star = it.kind === 's' && pptEdit.has(it.s.no); const thumb = it.kind === 's' ? (pptThumbs[it.s.no] || '') : '';
@@ -5776,6 +5825,9 @@ function renderPptEditor(){
     ${body}<input id="pptPhotoInput" type="file" accept="image/*" style="display:none;" onchange="pptPhotoChosen(this.files[0]); this.value='';"><input id="pptCardInput" type="file" accept="image/*" style="display:none;" onchange="pptCardAdd(this.files[0]); this.value='';">`;
   const stripEl = document.getElementById('pptStrip');
   if(stripEl){ if(keepStrip !== null) stripEl.scrollLeft = keepStrip; const cur = stripEl.querySelector('.ppt-s.cur'); if(cur && (pptCur !== __pptLastCur || keepStrip === null)){ const L = cur.offsetLeft, R = L + cur.offsetWidth; if(L < stripEl.scrollLeft + 10 || R > stripEl.scrollLeft + stripEl.clientWidth - 10) stripEl.scrollLeft = Math.max(0, L - stripEl.clientWidth / 2 + cur.offsetWidth / 2); } }
+  if(stripEl && stripEl.scrollHeight > stripEl.clientHeight + 4){ /* 세로 목록(3단 화면): 스크롤 위치 유지, 지금 장이 안 보이면 가운데로 */
+    if(keepStripT !== null) stripEl.scrollTop = keepStripT; const cur = stripEl.querySelector('.ppt-s.cur');
+    if(cur && (pptCur !== __pptLastCur || keepStripT === null)){ const T = cur.offsetTop - stripEl.offsetTop, B = T + cur.offsetHeight; if(T < stripEl.scrollTop + 6 || B > stripEl.scrollTop + stripEl.clientHeight - 6) stripEl.scrollTop = Math.max(0, T - stripEl.clientHeight / 2 + cur.offsetHeight / 2); } }
   if(card) card.scrollTop = keepCard; window.scrollTo(window.scrollX, keepWin);
   __pptLastCur = pptCur;
   pptDrawStage();
