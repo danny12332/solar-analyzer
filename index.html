@@ -767,10 +767,25 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
   .cs-brief-row{display:flex;justify-content:flex-end;margin-top:8px;}
   .cs-brief-btn{font-family:inherit;font-size:12.5px;font-weight:600;padding:4px 12px;border:0;border-radius:999px;background:#E8E8ED;color:#1D1D1F;cursor:pointer;}
   .cs-brief-btn:hover{background:#DDDDE3;}
-  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .kp-line, #railPaneConsult.cs-brief #kepcoResult .kp-okblock p.hint:not(.cs-keep), #railPaneConsult.cs-brief #kepcoResult .kp-okblock .footnote, #railPaneConsult.cs-brief #kepcoResult .kp-okblock details, #railPaneConsult.cs-brief #kepcoResult .kp-okblock ~ *, #railPaneConsult.cs-brief label[for="siteAddress"]{display:none;}
-  #railPaneConsult.cs-brief #kepcoResult .reco{padding:12px 14px;}
-  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .sum-muted, #railPaneConsult.cs-brief #kepcoResult .kp-okblock br, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table th:nth-child(3), #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td:nth-child(3), #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table th:nth-child(4), #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td:nth-child(4){display:none;}
-  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table{font-size:13px;} #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table th{padding:5px 6px;}
+  /* 12-16k: 한전 결과는 내용을 모두 보여 주되 글자·여백을 줄임(가리는 것은 결과 아래 중복 연락처 묶음과 주소 칸 안내 글뿐) */
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock ~ *, #railPaneConsult.cs-brief label[for="siteAddress"]{display:none;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock{padding:10px 12px;font-size:12px;line-height:1.45;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p{margin:0 0 5px !important;font-size:11.5px !important;line-height:1.45 !important;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p.kp-line, #railPaneConsult.cs-brief #kepcoResult .kp-okblock p:has(> b:first-child){font-size:12px !important;padding:4px 8px !important;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p.hint, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .footnote, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .sum-muted{font-size:10.5px !important;line-height:1.4 !important;color:#515154;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p span[style*="FFFF00"]{font-size:12px !important;line-height:1.5 !important;padding:1px 3px !important;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock > div{margin-bottom:5px !important;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock b{font-size:12px;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table{font-size:11px;margin-top:4px !important;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table th{padding:3px 4px;line-height:1.3;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table br{display:none;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock details{font-size:10.5px;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td:nth-child(1), #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td:nth-child(2), #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td.num{white-space:nowrap;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table th{font-weight:600;white-space:normal;}
+  /* 긴 설명 문단은 두 줄까지만 보이고, 누르면 그 문단이 펼쳐짐 */
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p.hint:not(.cs-keep):not(.open), #railPaneConsult.cs-brief #kepcoResult .kp-okblock .footnote:not(.open){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;cursor:pointer;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .sum-muted{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p.hint.open, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .footnote.open{cursor:pointer;}
   /* 핵심 요약(간략히): 지도 아래 카드에 이미 있는 계통 줄은 가림(전체 보기에는 나옴) */
   .sum-card.compact .sum-row[data-k="계통"]{display:none;}
   /* 오른쪽 칸: 자동 분석 안내문은 핵심 요약 아래로 */
@@ -1755,7 +1770,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-16j';
+const APP_VERSION = '2026-12-16k';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2450,6 +2465,7 @@ async function autoAnalyzeFromParcel(){
   const my = ++autoAnalyzeSeq;
   // 한전ON 배전선로 조회는 토지 공부정보 조회를 기다리지 않고 바로 같이 시작 (2026-11-24: 예전엔 토지 조회 10초 뒤에야 시작)
   autoKepcoAfterAnalysis(my);
+  try{ bldAutoOnce(); }catch(e){} /* 2026-12-16k: 주소를 찾으면 건축물대장도 바로 조회(지도 아래 카드·요약에 구조·높이·용도 표시) */
   // 1순위: Worker /land 로 토지대장·개별공시지가·토지이용계획을 정식 값으로 조회
   if(lastParcelPnu){
     zoneNote.className = 'auto-note'; zoneNote.textContent = '토지대장·개별공시지가·토지이용계획 조회 중...';
@@ -2675,7 +2691,7 @@ function sumModeApply(){
 // 2026-12-16j: 왼쪽 조회 결과 '간략히'(기본) — 설명·주의 문구·중복 연락처를 가리고 값만. 내용은 그대로 두고 가리기만 함
 function csBriefOn(){ try{ return localStorage.getItem('csBrief') !== '0'; }catch(e){ return true; } }
 function csBriefToggle(){ try{ localStorage.setItem('csBrief', csBriefOn() ? '0' : '1'); }catch(e){} csBriefApply(); }
-function csBriefApply(){ const on = csBriefOn(); const pane = document.getElementById('railPaneConsult'); if(pane) pane.classList.toggle('cs-brief', on); const b = document.getElementById('csBriefBtn'); if(b){ const t = on ? '자세히 보기' : '간략히'; if(b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', on ? 'false' : 'true'); } }
+function csBriefApply(){ const on = csBriefOn(); const pane = document.getElementById('railPaneConsult'); if(pane) pane.classList.toggle('cs-brief', on); const kr = document.getElementById('kepcoResult'); if(kr && !kr.__briefClick){ kr.__briefClick = true; kr.addEventListener('click', e => { if(!pane || !pane.classList.contains('cs-brief')) return; if(e.target.closest('a,button,input,select,summary')) return; const t = e.target.closest('p.hint, .footnote'); if(t && t.closest('.kp-okblock')) t.classList.toggle('open'); }); } const b = document.getElementById('csBriefBtn'); if(b){ const t = on ? '자세히 보기' : '간략히'; if(b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', on ? 'false' : 'true'); } }
 function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} try{ sumModeApply(); }catch(e){} try{ csBriefApply(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
 window.addEventListener('DOMContentLoaded', () => { try{ document.body.classList.add('gs-apple'); }catch(e){} let t = 'land'; try{ const v = localStorage.getItem('solarCsTab'); if(['land', 'kepco', 'bld', 'site', 'links'].includes(v)) t = v; }catch(e){} csTab(t); setInterval(csTabMarks, 700); });
 function switchRailTab(paneId){
@@ -2880,7 +2896,7 @@ async function showParcelBoundary(){
   const vwSeq = ++vwFallbackSeq; let vwFallbackDone = false;
   const vwFallback = why => { if(vwFallbackDone || vwSeq !== vwFallbackSeq || !lastJibunAddress) return; vwFallbackDone = true;
     vwEarlyKepco = { addr: lastJibunAddress, t: Date.now() };
-    try{ checkKepcoCapacity(); }catch(e){} try{ checkBuildingRegister(); }catch(e){}
+    try{ checkKepcoCapacity(); }catch(e){} try{ bldAutoOnce(); }catch(e){}
     if(why === 'slow'){ statusEl.textContent = '필지 경계 조회 중... (브이월드 응답이 늦어 한전ON·건축물대장을 먼저 조회합니다)'; } };
   const vwSlowTimer = setTimeout(() => vwFallback('slow'), 3000);
   const vwFailNote = ' — 브이월드(필지 경계·토지이용·공시지가) 없이 한전ON 여유용량과 건축물대장은 따로 조회했습니다(한전 용량·건축물대장 칸 확인).';
@@ -14456,6 +14472,8 @@ function downloadBldrgstPdf(){
     </body></html>`);
   w.document.close();
 }
+// 같은 지번 주소로는 자동 조회를 한 번만(버튼으로 다시 조회는 언제든 가능)
+function bldAutoOnce(){ const a = (typeof lastJibunAddress === 'string' && lastJibunAddress.trim()) || ''; if(!a || bldAutoOnce.addr === a) return; bldAutoOnce.addr = a; checkBuildingRegister(); }
 async function checkBuildingRegister(){
   const statusEl = document.getElementById('bldrgstResult');
   const btn = document.getElementById('bldrgstBtn');
