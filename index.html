@@ -671,7 +671,6 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
   body.gs-apple input[type="text"], body.gs-apple input[type="number"], body.gs-apple select, body.gs-apple textarea{border-radius:10px;}
   body.gs-apple input:focus, body.gs-apple select:focus, body.gs-apple textarea:focus{outline:0;border-color:#0071E3;box-shadow:0 0 0 3px rgba(0,113,227,.2);}
   body.gs-apple .ref-tab-btn.active{color:#1D1D1F;border-color:#1D1D1F;}
-  body.gs-apple{--sun-tint:#F5F5F7;}
   body.gs-apple .lay-sum{background:#FFFFFF;color:#515154;border-radius:14px;font-family:inherit;padding:12px 14px;font-variant-numeric:tabular-nums;}
   body.gs-apple .lay-sum b{color:#1D1D1F;font-size:22px;font-weight:700;}
   body.gs-apple.ui2 .wb-sec{border:0;border-radius:14px;}
@@ -687,10 +686,37 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
   body.gs-apple .layout-tools{border-radius:14px;}
   body.gs-apple .lay-sum span{color:#515154;}
   body.gs-apple .preset-btn{border-radius:12px;}
-  body.gs-apple .preset-btn.on{background:#FFFFFF;color:#1D1D1F;border-color:#0071E3;box-shadow:0 0 0 2px #0071E3 inset;}
+  body.gs-apple .preset-btn.on{background:#DCEBFB !important;color:#1D1D1F !important;border-color:#0071E3 !important;box-shadow:0 0 0 2px #0071E3 inset;}
   body.gs-apple #railPaneLayout .toolbar-card{border:0 !important;}
   body.gs-apple .lay-addr-box{border:0 !important;background:#F5F5F7 !important;border-radius:14px !important;}
   body.gs-apple #layAddress{height:40px;border:1px solid #D2D2D7;border-radius:12px;background:#FFFFFF;}
+  /* 12-16c: 배치도 탭 3단(지도 가운데) + 색 배합(파스텔) */
+  #layRight{display:block;}
+  @media (min-width:1280px){
+    body.lay3.ui2[data-rail="railPaneLayout"] .app-grid{grid-template-columns:minmax(300px,340px) minmax(0,1fr) 380px;}
+    body.lay3 #layRight{position:fixed;right:8px;top:calc(var(--header-h) + 8px);bottom:8px;width:380px;overflow-y:auto;overscroll-behavior:contain;z-index:5;padding:0 2px 8px 0;}
+    body.lay3[data-rail="railPaneLayout"] .shell > .card{margin-right:388px;}
+    body.lay3.ui2 #railPaneLayout #layRight .lay-sum{position:sticky;top:0;z-index:2;}
+  }
+  body.gs-apple #csqKepco{background:#DCEBFB;} body.gs-apple #csqBld{background:#E7DFF8;} body.gs-apple #csqTel{background:#FDF1C4;}
+  body.gs-apple #csqKepco:hover{background:#CFE3F9;} body.gs-apple #csqBld:hover{background:#DDD3F5;} body.gs-apple #csqTel:hover{background:#FBEAAB;}
+  body.gs-apple .csq-k, body.gs-apple .csq-s{color:#3A3A3C;}
+  body.gs-apple .csq.ok .csq-v{color:#0B5A2A;} body.gs-apple .csq.bad .csq-v{color:#9B2C12;}
+  body.gs-apple .lay-sum{background:#DCEBFB;}
+  body.gs-apple .lay-sum span{color:#3A3A3C;}
+  body.gs-apple.ui2 .wb-sec > summary, body.gs-apple.ui2 .wb-sec[open] > summary{border-bottom:0;}
+  body.gs-apple.ui2 .wb-sec[data-wb="1"] > summary{background:#DCEBFB;}
+  body.gs-apple.ui2 .wb-sec[data-wb="2"] > summary{background:#E7DFF8;}
+  body.gs-apple.ui2 .wb-sec[data-wb="4"] > summary{background:#F9D9E6;}
+  body.gs-apple.ui2 .wb-sec[data-wb="7"] > summary{background:#FDF1C4;}
+  body.gs-apple.ui2 .wb-sec[data-wb="5"] > summary{background:#D9F2E0;}
+  body.gs-apple.ui2 .wb-sec[data-wb="6"] > summary{background:#FCE0CF;}
+  body.gs-apple.ui2 .wb-sec[data-wb="auto"] > summary{background:#ECECF0;}
+  body.gs-apple.ui2 .wb-sec > summary:hover{filter:brightness(.97);}
+  body.gs-apple.ui2 .wb-sec .wb-chip{color:#1D1D1F !important;}
+  body.gs-apple .cs-tabs button[data-t="land"].on{background:#D9F2E0;} body.gs-apple .cs-tabs button[data-t="kepco"].on{background:#DCEBFB;} body.gs-apple .cs-tabs button[data-t="bld"].on{background:#E7DFF8;}
+  body.gs-apple .cs-tabs button[data-t="site"].on{background:#FCE0CF;} body.gs-apple .cs-tabs button[data-t="links"].on{background:#FDF1C4;} body.gs-apple .cs-tabs button[data-t="multi"].on{background:#F9D9E6;} body.gs-apple .cs-tabs button[data-t="profit"].on{background:#D6F0F2;}
+  body.gs-apple #quoteCard .panel-bar{background:#FDF6DC !important;}
 </style>
   <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=de36da69d21e4e4b2fa5a454db03c557&libraries=services"></script>
 </head>
@@ -1642,7 +1668,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-16b';
+const APP_VERSION = '2026-12-16c';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2449,11 +2475,27 @@ function ui2Apply(){
   if(!on){ secs.forEach(d => { d.open = true; }); ui2Relayout(); return; }
   if(!ui2Apply.bound){ ui2Apply.bound = true;
     // 번호 단계는 하나만 펼침(⚙ 자동 배치 설정은 따로)
-    secs.forEach(d => d.addEventListener('toggle', () => { if(!document.body.classList.contains('ui2') || !d.open || d.dataset.wb === 'auto') return; secs.forEach(o => { if(o !== d && o.dataset.wb !== 'auto') o.open = false; }); }));
+    secs.forEach(d => d.addEventListener('toggle', () => { if(!document.body.classList.contains('ui2') || !d.open || d.dataset.wb === 'auto') return; secs.forEach(o => { if(o !== d && o.dataset.wb !== 'auto' && (!window.__lay3 || lay3Side(o) === lay3Side(d))) o.open = false; }); })); /* 2026-12-16: 3단 화면이면 같은 쪽(왼쪽/오른쪽) 단계끼리만 하나씩 */
+    try{ lay3Sync(); window.addEventListener('resize', lay3Sync); }catch(e){}
     setInterval(ui2Tick, 500);
   }
   const au = secs.find(d => d.dataset.wb === 'auto'); if(au) au.open = false;
   ui2Tick.stage = null; ui2Tick(); ui2Relayout();
+}
+// 2026-12-16: 배치도 탭 3단 화면(폭 1280px 이상) — 왼쪽 = 만들기(주소·①·②), 가운데 = 지도, 오른쪽 = 결과·편집·출력(합계·④·☀·⑤·⑥)
+//   오른쪽 묶음은 #railPaneLayout 안의 #layRight로 옮겨 화면 오른쪽에 고정(같은 요소를 옮기기만 하므로 기능·id·이벤트 그대로). 좁아지면 원래 자리로 되돌림
+const LAY3_RIGHT = ['4', '7', '5', '6'];
+function lay3Side(d){ return LAY3_RIGHT.includes(d.dataset.wb) ? 'R' : 'L'; }
+function lay3Sync(){
+  const pane = document.getElementById('railPaneLayout'), sum = document.getElementById('laySum'); if(!pane || !sum) return;
+  const wide = window.matchMedia('(min-width:1280px)').matches;
+  let box = document.getElementById('layRight');
+  if(!box){ box = document.createElement('div'); box.id = 'layRight'; box.setAttribute('aria-label', '배치 결과 · 편집 · 출력'); (lay3Sync.home = sum.parentNode).appendChild(box); }
+  const nodes = [sum].concat(LAY3_RIGHT.map(k => pane.querySelector('.wb-sec[data-wb="' + k + '"]'))).filter(Boolean);
+  if(wide && !lay3Sync.on){ nodes.forEach(n => { if(!n.__mk){ n.__mk = document.createComment('lay3'); n.parentNode.insertBefore(n.__mk, n); } box.appendChild(n); }); lay3Sync.on = true; nodes.forEach(n => { if(n.dataset && (n.dataset.wb === '5' || n.dataset.wb === '6')) n.open = false; }); }
+  else if(!wide && lay3Sync.on){ nodes.forEach(n => { if(n.__mk && n.__mk.parentNode) n.__mk.parentNode.insertBefore(n, n.__mk.nextSibling); }); lay3Sync.on = false; }
+  window.__lay3 = !!lay3Sync.on; document.body.classList.toggle('lay3', window.__lay3);
+  try{ ui2Relayout(); }catch(e){}
 }
 function ui2Toggle(){ try{ localStorage.setItem(UI2_KEY, ui2On() ? '0' : '1'); }catch(e){} ui2Apply(); }
 // 0.5초마다: 단계(경계 없음 → ①, 경계만 → ②, 배치 있음 → ④)가 바뀌면 그 단계를 펼치고, 단계 제목 옆에 현재 상태를 적음
@@ -2463,7 +2505,10 @@ function ui2Tick(){
   const hasB = !!(typeof lastAreaPolygonPath !== 'undefined' && lastAreaPolygonPath && lastAreaPolygonPath.length >= 3);
   const lays = (typeof layoutRegistry !== 'undefined') ? layoutRegistry : [];
   const stage = lays.length ? '4' : (hasB ? '2' : '1');
-  if(stage !== ui2Tick.stage){ ui2Tick.stage = stage; document.querySelectorAll('#railPaneLayout .wb-sec').forEach(d => { if(d.dataset.wb === '7' && d.open) return; if(d.dataset.wb !== 'auto') d.open = d.dataset.wb === stage; }); }
+  if(stage !== ui2Tick.stage){ ui2Tick.stage = stage; const leftOpen = hasB ? '2' : '1';
+    document.querySelectorAll('#railPaneLayout .wb-sec').forEach(d => { if(d.dataset.wb === '7' && d.open) return; if(d.dataset.wb === 'auto') return;
+      if(window.__lay3){ if(lay3Side(d) === 'L') d.open = d.dataset.wb === leftOpen; else if(stage === '4') d.open = d.dataset.wb === '4'; } /* 3단 화면: 왼쪽은 ①/② 중 지금 단계, 오른쪽은 배치가 생기면 ④ */
+      else d.open = d.dataset.wb === stage; }); }
   const set = (k, txt, on) => { const el = document.getElementById('wbChip' + k); if(el && el.textContent !== txt){ el.textContent = txt; } if(el) el.classList.toggle('on', !!on); };
   let area = 0; try{ if(hasB) area = shoelaceArea(lastAreaPolygonPath); }catch(e){}
   set('1', hasB ? `${Math.round(area).toLocaleString('ko-KR')}㎡ 잡힘` : '경계 없음', hasB);
