@@ -377,7 +377,7 @@
   .mapzoom-grp{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--ink-soft);margin-left:4px;}
   .mapzoom-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);border-radius:6px;padding:4px 7px;font-weight:700;font-size:12px;cursor:pointer;}
   .mapzoom-btn.on{background:var(--forest);color:#fff;border-color:var(--forest);}
-  #kakaoMap{width:100%;height:clamp(560px, calc(100vh - 215px), 1200px);border:1px solid var(--line);border-radius:var(--r-md);background:#e6edf2;}
+  #kakaoMap{position:relative; /* 2026-12-17d: 기준 위치 — 없으면(static) 로드뷰 분할 때 지도 안쪽 층이 지도 칸이 아니라 분할 전체 크기·왼쪽 끝에 놓여, 끌면 오른쪽이 빈 화면으로 나옴(실제 사이트에서 측정: 칸 521px인데 안쪽 층 1,049px) */ width:100%;height:clamp(560px, calc(100vh - 215px), 1200px);border:1px solid var(--line);border-radius:var(--r-md);background:#e6edf2;}
   .map-stage{position:relative;}
   #kakaoRoadviewWrap{display:none;position:absolute;inset:0;z-index:5;border-radius:var(--r-md);overflow:hidden;background:#111;}
   /* 분할 보기: 왼쪽 로드뷰 · 오른쪽 지도 (지도를 클릭해 로드뷰 위치를 옮길 수 있음) */
@@ -1794,7 +1794,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-17b';
+const APP_VERSION = '2026-12-21a';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2487,6 +2487,7 @@ async function autoAnalyzeFromParcel(){
   const zoneNote = document.getElementById('zoneNote');
   if(!lastLatLng || !zoneNote) return;
   const my = ++autoAnalyzeSeq;
+  try{ const k = lastLatLng.getLat().toFixed(6) + ',' + lastLatLng.getLng().toFixed(6); if(csScrollTop.key !== k){ csScrollTop.key = k; csScrollTop(); } }catch(e){}
   // 한전ON 배전선로 조회는 토지 공부정보 조회를 기다리지 않고 바로 같이 시작 (2026-11-24: 예전엔 토지 조회 10초 뒤에야 시작)
   autoKepcoAfterAnalysis(my);
   try{ bldAutoOnce(); }catch(e){} /* 2026-12-16k: 주소를 찾으면 건축물대장도 바로 조회(지도 아래 카드·요약에 구조·높이·용도 표시) */
@@ -2759,9 +2760,12 @@ function layoutSearch(){
   try{ layoutRegistry.slice().forEach(e => removeSolarLayout(e.groupId)); }catch(e){}
   lookupAddress(true);
 }
+// 2026-12-17c: 새 주소를 조회하면 핵심 요약(오른쪽 칸)·왼쪽 조회 결과·가운데 칸·페이지의 스크롤을 맨 위로(이전 조회에서 내려 둔 위치가 남지 않게)
+function csScrollTop(){ try{ ['#csRight', '.rail', '.main-col', '#resultsWrap', '#kepcoResult', '#landInfoPanel', '#bldrgstResult', '#railPaneConsult'].forEach(q => document.querySelectorAll(q).forEach(el => { if(el.scrollTop) el.scrollTop = 0; })); if(document.body.getAttribute('data-rail') === 'railPaneConsult' && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0); }catch(e){} }
 function lookupAddress(autoOpen){
   const addr = document.getElementById('siteAddress').value.trim();
   if(!addr){ return; }
+  csScrollTop();
   lastJibunAddress = null; lastRoadAddress = null; // 새 주소 검색 — 이전 주소의 지번이 남아 한전 조회에 쓰이지 않게(2026-11-26)
   const la = document.getElementById('layAddress'); if(la && la.value.trim() !== addr) la.value = addr;
   if(typeof window.hideAddrSuggest === 'function') window.hideAddrSuggest(); // 주소 추천 목록 닫기
@@ -3190,8 +3194,30 @@ function clickedParcelsSummary(){
 })();
 // 지도 클릭 처리 공통 입구: 지도 자체 클릭과 도형(테두리)에서 넘겨준 클릭이 같은 지점으로 두 번 오면 한 번만 처리
 let __lastMapClick = null;
+// 2026-12-21a: 로드뷰가 켜져 있으면 지도 어디를 눌러도(필지·건물·배치 도형 위 포함) 그 지점 근처 로드뷰로 이동 — 예전엔 도형 위를 누르면 도형 선택으로 넘어가 로드뷰가 안 바뀌고 카메라 아이콘(화살표)도 안 나왔음
+function rvEatClick(){ return roadviewOn && mapMode === 'normal' && Date.now() - (window.__rvClickAt || 0) < 700; }
+(function(){
+  let down = null;
+  const arm = () => { const el = document.getElementById('kakaoMap'); if(!el || el.__rvArm) return; el.__rvArm = true;
+    el.addEventListener('pointerdown', e => { down = (e.button === 0) ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
+    el.addEventListener('pointerup', e => {
+      const d = down; down = null;
+      if(!d || !roadviewOn || mapMode !== 'normal' || typeof kakaoMapObj === 'undefined' || !kakaoMapObj) return;
+      if(Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || Date.now() - d.t > 800) return; // 끌기(지도 이동)는 제외
+      if(e.target && e.target.closest && e.target.closest('[onclick],button,a,input,select,textarea,label')) return; // 라벨·버튼은 그대로
+      try{
+        const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1;
+        const ll = kakaoMapObj.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
+        window.__rvClickAt = Date.now(); window.__rvFollow = true;
+        setMarkerPosition(ll); showRoadviewStage();
+      }catch(x){ console.warn('rv click', x); }
+    }, true);
+  };
+  window.addEventListener('DOMContentLoaded', () => setTimeout(arm, 0)); setTimeout(arm, 1500);
+})();
 function dispatchMapClick(ev){
   if(!ev || !ev.latLng || !window.__mapClickHandler) return;
+  if(rvEatClick()) return;
   const t = Date.now(), la = ev.latLng.getLat(), ln = ev.latLng.getLng();
   if(__lastMapClick && t - __lastMapClick.t < 250 && Math.abs(la - __lastMapClick.la) < 1e-7 && Math.abs(ln - __lastMapClick.ln) < 1e-7) return;
   __lastMapClick = { t, la, ln };
@@ -3283,9 +3309,10 @@ function ensureKakaoMap(){
       if(Date.now() - (window.__shapeClickAt || 0) < 400) return; // 건물(동) 도형을 클릭한 경우
       if(bldEdit || shrinkEdit) return; /* 2026-12-09: 조정·자르기·줄이기 중에는 다른 필지를 눌러도 경계가 바뀌지 않게(완료/취소 뒤에 선택) */
 
+      if(rvEatClick()) return; // 로드뷰 이동은 위(pointerup)에서 이미 처리
       setMarkerPosition(mouseEvent.latLng);
       // 로드뷰가 열려있는 상태라면 새로 클릭한 지점으로 바로 갱신
-      if(roadviewOn){ showRoadviewStage(); }
+      if(roadviewOn){ window.__rvFollow = true; showRoadviewStage(); return; } /* 2026-12-21a: 로드뷰 중에는 필지 선택 안 함(로드뷰 이동만) */
       // 클릭한 필지의 경계와 면적(㎡·평)을 표시 (여러 필지를 차례로 클릭해 비교 가능, 같은 필지를 다시 클릭하면 숨김)
       try{ toggleClickedParcel(mouseEvent.latLng); }catch(e){ console.warn('clicked parcel', e); }
     }
@@ -9536,6 +9563,7 @@ function showVentX(m, on){
 }
 // 모듈 클릭: 기본 = 한 장 제외/복원, "줄 단위" 모드 = 같은 줄(열·테이블) 전체 제외/복원
 function moduleClicked(m){
+  if(rvEatClick()) return;
   const ed = layoutByModule(m);
   if(!ed) return;
   window.__shapeClickAt = Date.now(); // 모듈 클릭이 지도 클릭(주소 표시·필지 선택)으로 이어지지 않게
@@ -12693,6 +12721,7 @@ function makeParcelBldPoly(entry){
   const poly = new kakao.maps.Polygon({ map, path: entry.path, strokeWeight: 2, strokeColor: '#19B5D6', strokeOpacity: 0.95, strokeStyle: 'shortdash', fillColor: '#19B5D6', fillOpacity: 0.12, zIndex: 0 });
   entry.poly = poly;
   try{ kakao.maps.event.addListener(poly, 'click', (ev) => {
+      if(rvEatClick()) return;
       const idx = parcelBuildings.indexOf(entry); if(idx < 0) return;
       if(mapMode === 'bldmerge'){ window.__shapeClickAt = Date.now(); bldMergeToggle(entry); return; }
       const ll = ev && ev.latLng;
@@ -13656,6 +13685,7 @@ function updateWalkerOverlay(){
   const viewpoint = roadviewObj.getViewpoint();
   const pan = viewpoint ? viewpoint.pan : 0;
   const content = `<div style="width:26px;height:26px;border-radius:50%;background:#1E63D6;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;transform:rotate(${pan}deg);"><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid #fff;margin-top:-13px;"></div></div>`;
+  if(!pos) return;
   if(!roadviewWalker){
     roadviewWalker = new kakao.maps.CustomOverlay({ position: pos, content, yAnchor: 0.5, zIndex: 50 });
     roadviewWalker.setMap(map);
@@ -13663,6 +13693,8 @@ function updateWalkerOverlay(){
     roadviewWalker.setPosition(pos);
     roadviewWalker.setContent(content);
   }
+  // 2026-12-21a: 로드뷰 위치(가장 가까운 촬영 지점)가 지도 화면 밖이면 지도를 그쪽으로 옮겨 카메라 아이콘이 보이게(로드뷰를 열거나 지도를 눌러 옮긴 직후에만)
+  if(window.__rvFollow){ window.__rvFollow = false; try{ const b = map.getBounds(); if(!b.contain(pos)) map.panTo(pos); }catch(e){} }
 }
 
 function removeWalkerOverlay(){
@@ -13703,7 +13735,7 @@ function showRoadviewStage(){
     statusEl.style.color = '#b3402a';
     return;
   }
-  if(!roadviewOn){ roadsWereOnBeforeRv = roadviewRoadsOn; }
+  if(!roadviewOn){ roadsWereOnBeforeRv = roadviewRoadsOn; window.__rvFollow = true; }
   roadviewOn = true;
   setRoadviewRoads(true);
   applyRvLayout();
