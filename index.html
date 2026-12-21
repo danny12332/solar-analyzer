@@ -841,6 +841,19 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
   body.gs-apple button.run.sun, body.gs-apple #railPaneConsult .lookups button.run{background:#1E2B4F !important;color:#fff !important;}
   body.gs-apple #mapEmbedWrap .map-stage{border:1.5px solid #1E2B4F;border-radius:14px;overflow:hidden;box-shadow:0 0 0 5px rgba(30,43,79,.08);}
   body.gs-apple #mapEmbedWrap .map-stage #kakaoMap{border-radius:0 !important;}
+  /* 2026-12-21d: 한전 결과(간략히) 글자 키움 — 시인성(12-16k의 10.5~12px → 12.5~15px), 숫자 굵게·진하게 */
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock{font-size:14px !important;line-height:1.5 !important;color:#1D1D1F;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p{font-size:13.5px !important;line-height:1.5 !important;color:#1D1D1F;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p.kp-line, #railPaneConsult.cs-brief #kepcoResult .kp-okblock p:has(> b:first-child){font-size:14px !important;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p.hint, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .footnote, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .sum-muted{font-size:12.5px !important;line-height:1.45 !important;color:#3A3A3C !important;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock p span[style*="FFFF00"]{font-size:14.5px !important;font-weight:700;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock b{font-size:14px;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table{font-size:13.5px !important;width:100%;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td, #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table th{padding:5px 5px !important;line-height:1.35;color:#1D1D1F;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table th{font-size:12.5px;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td.num{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td.num b{font-size:15px;font-weight:800;}
+  #railPaneConsult.cs-brief #kepcoResult .kp-okblock details{font-size:12.5px !important;}
 </style>
   <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=de36da69d21e4e4b2fa5a454db03c557&libraries=services"></script>
 </head>
@@ -1795,7 +1808,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-21c';
+const APP_VERSION = '2026-12-21d';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -8227,7 +8240,7 @@ function s4Data(){
   }
   // 직접 넣은 건물(미건축·자료에 없는 건물)은 '주변 건물' 체크와 상관없이 항상 계산
   XB.list.forEach(x => { if(!(x.h > 0 && x.w > 0 && x.d > 0)) return; const g = xbGeom(x);
-    nb.push({ P: g.base.map(XY), H: x.h, src: g.forest ? '직접 놓은 숲' : '직접 놓은 건물', extra: true, forest: !!g.forest, name: x.name, gab: g.ridge ? { A: XY(g.ridge[0]), B: XY(g.ridge[1]), hr: g.hr + (x.pv ? 0.3 : 0) } : null });
+    nb.push({ P: g.base.map(XY), H: x.h, src: g.forest ? '직접 놓은 숲' : '직접 놓은 건물', extra: true, xid: x.id, forest: !!g.forest, name: x.name, gab: g.ridge ? { A: XY(g.ridge[0]), B: XY(g.ridge[1]), hr: g.hr + (x.pv ? 0.3 : 0) } : null });
     g.pv.forEach(pv => { if(pv.flat) nb.push({ P: pv.P.map(XY), H: pv.top, src: '기존 태양광', extra: true, pvOf: x.id, name: x.name + ' 태양광' }); }); });
   const mods = [];
   B.forEach((b, bi) => { const ed = b.ed; const R = Math.PI / 180; const tilt = typeof ed.tilt === 'number' ? ed.tilt : 0, tanT = Math.tan(tilt * R); const base = typeof ed.tsBaseH === 'number' ? ed.tsBaseH : 0.5;
@@ -8462,7 +8475,7 @@ function xbSet(id, k, v){ const b = XB.list.find(x => x.id === id); if(!b) retur
 function xbSiteRot(ll){ let best = null, bd = Infinity; layoutRegistry.forEach(ed => { if(!ed.boundary || !ed.boundary.length) return; const q = ed.boundary[0]; const d = Math.hypot(q.getLat() - ll.getLat(), q.getLng() - ll.getLng()); if(d < bd){ bd = d; best = ed; } }); if(!best) return 0; let deg = -(best.azRad || 0) * 180 / Math.PI; deg = ((deg % 90) + 90) % 90; if(deg > 45) deg -= 90; return Math.round(deg); }
 function xbAlign(id){ const b = XB.list.find(x => x.id === id); if(!b) return; xbSet(id, 'rot', xbSiteRot(b.c)); }
 function xbNbEdit(key){ const cur = XB.nbH[key]; const v = prompt('이 주변 건물의 높이(m)를 입력하세요. 비우면 자동 값(층수 × 층당 높이)으로 돌아갑니다.', cur != null ? cur : ''); if(v === null) return; const n = parseFloat(v); if(String(v).trim() === '' || !(n >= 0)) delete XB.nbH[key]; else XB.nbH[key] = Math.round(n * 100) / 100; s4Rebuild(); }
-function xbLblHide(key){ XB.lblHide[key] = true; xbRender(); }
+function xbLblHide(key){ /* 2026-12-21d: 놓은 건물·숲 라벨의 ✕ = 그 건물(숲)도 지움 */ const m = /^xid(\d+)$/.exec(key); if(m){ const b = XB.list.find(x => x.id === +m[1]); if(b && confirm(`'${b.name}'을(를) 지울까요? (그늘 계산에서도 빠집니다)`)){ delete XB.lblPos[key]; xbSet(b.id, 'del'); } return; } XB.lblHide[key] = true; xbRender(); }
 function xbLblReset(){ XB.lblHide = {}; XB.lblPos = {}; xbRender(); }
 function xbLblDown(ev, key){
   const js = (XB.lblJs || {})[key]; const ov = XB.lblMap && XB.lblMap[key]; if(!ov) return; const map = ensureKakaoMap(); const proj = map.getProjection(); const k = (typeof mapZoomK === 'number' && mapZoomK > 0) ? mapZoomK : 1;
@@ -8497,7 +8510,7 @@ function xbRender(){
     const show = (document.getElementById('xbLabels') || {}).checked !== false && !(typeof PP !== 'undefined' && PP.ed); const D = S4.D;
     XB.lblMap = {}; XB.lblJs = {}; XB.lblPos = XB.lblPos || {}; XB.lblHide = XB.lblHide || {};
     /* 높이 라벨: 끌어서 옮기기 · ×로 지우기(2026-11-27). 옮긴 자리·지운 표시는 key별로 기억, 아래 '되살리기'로 복구 */
-    if(show && D){ const lbl = (pos, html, bg, js, key) => { key = String(key).replace(/[^0-9A-Za-z가-힣._-]/g, '_'); if(XB.lblHide[key]) return; XB.lblJs[key] = js || ''; const ov = new kakao.maps.CustomOverlay({ map, position: XB.lblPos[key] || pos, yAnchor: 0.5, zIndex: 35, content: `<div onpointerdown="xbLblDown(event, '${key}')" onmousedown="kakao.maps.event.preventMap();" title="끌어서 옮기기${js ? ' · 클릭하면 높이 고치기' : ''}" style="cursor:move;touch-action:none;user-select:none;font-size:11px;line-height:1.25;padding:1px 4px 1px 5px;border-radius:4px;white-space:nowrap;text-align:center;background:${bg};color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:flex;align-items:center;gap:4px;"><span>${html}</span><span onpointerdown="event.stopPropagation();" onmousedown="kakao.maps.event.preventMap();" onclick="xbLblHide('${key}')" title="이 표시 지우기" style="cursor:pointer;opacity:.75;font-size:12px;padding:0 2px;">✕</span></div>` }); XB.lbls.push(ov); XB.lblMap[key] = ov; };
+    if(show && D){ const lbl = (pos, html, bg, js, key) => { key = String(key).replace(/[^0-9A-Za-z가-힣._-]/g, '_'); if(XB.lblHide[key]) return; XB.lblJs[key] = js || ''; const ov = new kakao.maps.CustomOverlay({ map, position: XB.lblPos[key] || pos, yAnchor: 0.5, zIndex: 35, content: `<div onpointerdown="xbLblDown(event, '${key}')" onmousedown="kakao.maps.event.preventMap();" title="끌어서 옮기기${js ? ' · 클릭하면 높이 고치기' : ''}" style="cursor:move;touch-action:none;user-select:none;font-size:11px;line-height:1.25;padding:1px 4px 1px 5px;border-radius:4px;white-space:nowrap;text-align:center;background:${bg};color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:flex;align-items:center;gap:4px;"><span>${html}</span><span onpointerdown="event.stopPropagation();" onmousedown="kakao.maps.event.preventMap();" onclick="xbLblHide('${key}')" title="${/^xid/.test(key) ? '이 건물(숲) 지우기' : '이 표시 지우기'}" style="cursor:pointer;opacity:.75;font-size:12px;padding:0 2px;">✕</span></div>` }); XB.lbls.push(ov); XB.lblMap[key] = ov; };
       const ctr = P => { const x = P.reduce((a, p) => a + p.x, 0) / P.length, y = P.reduce((a, p) => a + p.y, 0) / P.length; return { x, y, ll: D.toLL(x, y) }; };
       D.B.forEach(b => { const tops = D.mods.filter(o => o.ed === b.ed && !o.m.removed).map(o => Math.max(...o.zs)); const mt = tops.length ? Math.max(...tops) : null; const p0 = b.ed.boundary[0];
         if(b.land){ if(mt != null) lbl(p0, `🌱 토지 · 모듈 상단 <b>${mt.toFixed(1)}m</b>`, '#3E6B2F', '', 's' + b.ed.groupId); return; }
@@ -8509,7 +8522,7 @@ function xbRender(){
       const polyD = (A, B) => { let d = Infinity; for(const p of A) for(let i = 0; i < B.length; i++) d = Math.min(d, segD(p, B[i], B[(i + 1) % B.length])); for(const p of B) for(let i = 0; i < A.length; i++) d = Math.min(d, segD(p, A[i], A[(i + 1) % A.length])); return d; };
       const siteD = P => Math.min(...D.B.map(b => polyD(P, b.P)));
       D.nb.map(n => ({ n, c: ctr(n.P) })).filter(o => o.n.H > 0 && !o.n.pvOf).map(o => { o.d = siteD(o.n.P); return o; }).filter(o => o.n.extra || o.n.manual || lim <= 0 || o.d <= lim).sort((a, c) => a.d - c.d).slice(0, lim <= 0 ? 60 : 25).forEach(o => { const n = o.n;
-        lbl(o.c.ll, `${n.extra ? escLand(n.name) + ' ' : ''}<b>${n.H.toFixed(1)}m</b>${n.extra ? '' : ` <span style="opacity:.8;">${escLand(n.short || '')}</span>`}`, n.extra ? '#0B6E99' : (n.manual ? '#7A4E05' : '#5A6470'), n.extra ? '' : `xbNbEdit('${n.key}')`, n.extra ? 'x' + n.name : 'n' + n.key); });
+        lbl(o.c.ll, `${n.extra ? escLand(n.name) + ' ' : ''}<b>${n.H.toFixed(1)}m</b>${n.extra ? '' : ` <span style="opacity:.8;">${escLand(n.short || '')}</span>`}`, n.extra ? (n.forest ? '#2F7A3A' : '#0B6E99') : (n.manual ? '#7A4E05' : '#5A6470'), n.extra ? '' : `xbNbEdit('${n.key}')`, n.extra ? 'xid' + n.xid : 'n' + n.key); });
     }
   }
   if(!bx) return; const num = (v, js, w, step, lab) => `<input type="number" step="${step || 1}" value="${v}" style="width:${w || 50}px;font-size:12px;" onchange="${js}" aria-label="${lab}">`;
