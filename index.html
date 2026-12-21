@@ -1808,7 +1808,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-21e';
+const APP_VERSION = '2026-12-21f';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -10413,7 +10413,7 @@ function generateStdLayout(kind){
     const frameN = Math.max(1, Math.round(num('stdFrameRows', 3))); const frameNMain = frameN;
     const blockGap = Math.max(num('stdBlockGap', 0), 0); // N장마다 추가 이격(기본 0 = 빈 공간 없이 연속)
     let shadeNote = '';
-    const runWondan = (flatF, tiltDeg) => {
+    const runWondan = (flatF, tiltDeg, combo) => { // combo: 3+2 등 남북 조합을 용마루 무시하고 한 면에 (남쪽부터 frameN, frameN2 번갈아)
     flat = flatF; const dY = L * Math.cos(tiltDeg * Math.PI / 180);
     let frameGap = Math.max(num('stdFrameGap', 0.5), gap);
     if(wondanFlatRoof){
@@ -10436,20 +10436,30 @@ function generateStdLayout(kind){
       const D = yHi - yLo;
       const frameW = k => k * dY + (k - 1) * gap;
       const totalW = m => { if(m <= 0) return 0; const f = Math.ceil(m / frameN); return m * dY + (m - f) * gap + (f - 1) * frameGap; };
-      let m = 0; while(totalW(m + 1) <= D + 1e-6) m++;
+      let m = 0, sizes = null;
+      if(combo && face === 'f'){
+        // 2026-12-21: 12-1705 CAD(25×14m, 3단+2단 103장) — 3단 틀이 용마루를 넘어 배치. 남쪽 처마부터 frameN, frameN2, frameN … 순으로 들어가는 만큼, 남는 깊이에 2단 이상 틀이 들어가면 추가
+        const stackOf = arr => arr.reduce((a, k) => a + frameW(k), 0) + Math.max(arr.length - 1, 0) * frameGap;
+        const seq = []; for(let i = 0; ; i++){ const k = i % 2 === 0 ? frameNMain : frameN2; if(stackOf(seq.concat([k])) <= D + 1e-6) seq.push(k); else { let r = k - 1; while(r >= 2 && stackOf(seq.concat([r])) > D + 1e-6) r--; if(r >= 2) seq.push(r); break; } }
+        if(!seq.length) return;
+        sizes = southFace === 'a' ? seq : seq.slice().reverse(); // 낮은 y 쪽부터
+        m = seq.reduce((a, k) => a + k, 0);
+      } else {
+      while(totalW(m + 1) <= D + 1e-6) m++;
       // 기본도면 예시(2단+2단, 2+3+3단, 3+3+3+4단 …)처럼 틀은 최소 2단 — 1단짜리 틀이 남으면 그 1장은 빼고 배치
       if(frameN >= 2 && m > frameN && (m % frameN) === 1) m -= 1;
       if(frameN === 2 && m >= 2 && m % 2 === 1) m -= 1;   // 원단 2단: 항상 2줄씩 붙인 틀만
       if(frameN >= 2 && m < 2 && flatF) return;  // 1줄짜리 틀은 만들지 않음 (용마루로 나눈 면은 1줄만 들어가면 1줄 허용)
       if(m < 1) return;
       const fCount = Math.ceil(m / frameN), rem = m - (fCount - 1) * frameN;
-      const sizes = [rem].concat(Array(fCount - 1).fill(frameN)); // 처마 쪽부터
+      sizes = [rem].concat(Array(fCount - 1).fill(frameN)); // 처마 쪽부터
+      }
       const offs = []; // 처마에서의 거리(각 단 시작), 틀 번호
       { let o = 0; sizes.forEach((k, fi) => { for(let t = 0; t < k; t++){ offs.push({ o, fi }); o += dY + (t === k - 1 ? 0 : gap); } o += frameGap; }); }
       const nY = offs.length;
-      const stackT = totalW(m);
+      const stackT = sizes.reduce((a, k) => a + frameW(k), 0) + (sizes.length - 1) * frameGap;
       const yAt = j => face === 'b' ? (yHi - offs[j].o - dY) : (wondanFlatRoof ? (yHi - stackT + offs[j].o) : (yLo + offs[j].o)); // b면은 처마가 yHi 쪽, 평지붕은 뒤쪽 끝에 맞춤
-      frameSummary.push((flat ? '' : (face === southFace ? '남 ' : '북 ')) + sizes.join('+'));
+      frameSummary.push(combo ? '남→북 ' + (southFace === 'a' ? sizes : sizes.slice().reverse()).join('+') : (flat ? '' : (face === southFace ? '남 ' : '북 ')) + sizes.join('+'));
       const availX = X1 - X0 - 2 * sb;
       const runW = n => n * dX + (n - 1) * gap + Math.floor((n - 1) / blockN) * Math.max(blockGap - gap, 0); // N장마다 이격 포함 길이
       let nX = 0, bN = blockN, bG = blockGap;
@@ -10484,7 +10494,7 @@ function generateStdLayout(kind){
         return count;
       };
       let best = { c: -1, ys: 0, xs: 0 };
-      const ySlack = wondanFlatRoof ? Math.max(0, Math.min(10, D - totalW(m))) : Math.max(0, Math.min(1.5, D - totalW(m)));
+      const ySlack = wondanFlatRoof ? Math.max(0, Math.min(10, D - stackT)) : Math.max(0, Math.min(1.5, D - stackT));
       const yStep = wondanFlatRoof ? 0.1 : 0.05;
       for(let ys = 0; ys <= ySlack + 1e-6; ys += yStep){
         for(let xs = 0; xs < dX + gap - 1e-6; xs += 0.1){
@@ -10514,6 +10524,16 @@ function generateStdLayout(kind){
         const B = nB2 > nB1 ? { res: resB2, cands: candsB2, n: nB2, t: 5 } : { res: resB1, cands: candsB1, n: nB1, t: tilt };
         if(B.n > nA * 1.15) picked = B;
         altNote = picked ? ` · 용마루 남북 분할(${tilt}°)은 ${nA}장뿐이라 용마루 넘어 플랫 ${B.t}°(${B.n}장)로 전환 (플랫 ${tilt}° ${nB1}장 / 5° ${nB2}장 비교)` : ` · 비교: 용마루 넘어 플랫 ${tilt}° ${nB1}장 / 5° ${nB2}장 — 15% 이상 차이 없어 남북 분할 유지`;
+      }
+      // 2026-12-21: 남북 조합(3+2·4+3 등) — 용마루를 넘어 한 면에 남 frameN·북 frameN2 틀, 모듈 경사를 입력값부터 5°까지 1°씩 낮춰 가장 많이 들어가는 각도(같으면 높은 각도). 용마루 분할보다 많거나 같으면 채택
+      if(Math.round(num('stdFrameRowsN', 0)) > 0){
+        const curBest = picked ? picked.n : nA; let C = null; const tried = [];
+        for(let t = Math.round(tilt); t >= Math.min(5, Math.round(tilt)); t--){
+          const r = runWondan(true, t, true); const cs = cands.splice(0, cands.length); const n = cs.filter(c => !c.vent).length; tried.push(t + '° ' + n + '장');
+          if(!C || n > C.n) C = { res: r, cands: cs, n, t };
+        }
+        if(C && C.n >= curBest){ picked = C; altNote = ` · 남북 조합: 용마루 넘어 한 면 배치(${C.t}°, ${C.n}장) — 용마루 분할 ${nA}장 · 각도별 ${tried.join(' / ')}`; }
+        else if(C) altNote += ` · 용마루 넘어 조합 배치 최대 ${C.n}장(${C.t}°) < 용마루 분할 ${nA}장`;
       }
       if(picked){ cands.push(...picked.cands); res = picked.res; flat = true; autoFlat = true; tiltUsed = picked.t; }
       else { cands.push(...candsA); res = resA; flat = false; tiltUsed = tilt; }
