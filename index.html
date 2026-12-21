@@ -1794,7 +1794,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-21a';
+const APP_VERSION = '2026-12-21b';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3204,12 +3204,12 @@ function rvEatClick(){ return roadviewOn && mapMode === 'normal' && Date.now() -
       const d = down; down = null;
       if(!d || !roadviewOn || mapMode !== 'normal' || typeof kakaoMapObj === 'undefined' || !kakaoMapObj) return;
       if(Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || Date.now() - d.t > 800) return; // 끌기(지도 이동)는 제외
-      if(e.target && e.target.closest && e.target.closest('[onclick],button,a,input,select,textarea,label')) return; // 라벨·버튼은 그대로
+      if(e.target && e.target.closest && e.target.closest('[onclick],button,a,input,select,textarea,label,.rv-walker')) return; // 라벨·버튼·로드뷰 아이콘은 그대로
       try{
         const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1;
         const ll = kakaoMapObj.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
         window.__rvClickAt = Date.now(); window.__rvFollow = true;
-        setMarkerPosition(ll); showRoadviewStage();
+        lastPosition = ll; showRoadviewStage(); /* 로드뷰 위치만 옮김 — 분석 중인 주소·핀은 그대로 */
       }catch(x){ console.warn('rv click', x); }
     }, true);
   };
@@ -3310,9 +3310,9 @@ function ensureKakaoMap(){
       if(bldEdit || shrinkEdit) return; /* 2026-12-09: 조정·자르기·줄이기 중에는 다른 필지를 눌러도 경계가 바뀌지 않게(완료/취소 뒤에 선택) */
 
       if(rvEatClick()) return; // 로드뷰 이동은 위(pointerup)에서 이미 처리
+      // 로드뷰가 열려있는 상태라면 새로 클릭한 지점으로 로드뷰만 옮김(주소·핀·필지 선택은 그대로 — 2026-12-21b)
+      if(roadviewOn){ window.__rvFollow = true; lastPosition = mouseEvent.latLng; showRoadviewStage(); return; }
       setMarkerPosition(mouseEvent.latLng);
-      // 로드뷰가 열려있는 상태라면 새로 클릭한 지점으로 바로 갱신
-      if(roadviewOn){ window.__rvFollow = true; showRoadviewStage(); return; } /* 2026-12-21a: 로드뷰 중에는 필지 선택 안 함(로드뷰 이동만) */
       // 클릭한 필지의 경계와 면적(㎡·평)을 표시 (여러 필지를 차례로 클릭해 비교 가능, 같은 필지를 다시 클릭하면 숨김)
       try{ toggleClickedParcel(mouseEvent.latLng); }catch(e){ console.warn('clicked parcel', e); }
     }
@@ -13419,7 +13419,7 @@ function showKakaoMap(address){
     map.setLevel(3); map.setCenter(pos);
     setMarkerPosition(pos, { jibun, road });
     showParcelBoundary();
-    if(roadviewOn){ showRoadviewStage(); }
+    if(roadviewOn){ window.__rvSitePos = pos; window.__rvFollow = true; showRoadviewStage(); }
     if(statusEl) statusEl.textContent = note || '';
     finish();
   };
@@ -13678,27 +13678,74 @@ let roadsWereOnBeforeRv = false;
 // 지도 ↔ 로드뷰, 같은 자리(같은 크기)에서 화면만 전환
 let roadviewWalker = null; // 지도 위 카메라 위치·방향 아이콘
 
+// 2026-12-21b: 카카오맵처럼 — 지도 위 사람 아이콘(보는 방향 부채꼴)을 끌어서 파란 로드뷰 도로에 놓으면 그 자리 로드뷰, 로드뷰에서 이동하면 아이콘도 따라가고 지도도 따라감
+let rvWalkerEl = null, rvWalkerFan = null, rvWalkerDrag = null;
+function rvWalkerBuild(){
+  const el = document.createElement('div'); el.className = 'rv-walker';
+  el.style.cssText = 'position:relative;width:64px;height:64px;cursor:grab;touch-action:none;user-select:none;';
+  el.title = '끌어서 파란 로드뷰 도로 위에 놓으면 그 자리 로드뷰로 바뀝니다';
+  el.innerHTML = '<div class="rv-fan" style="position:absolute;inset:0;transform-origin:50% 50%;"><svg width="64" height="64" viewBox="0 0 64 64"><path d="M32 32 L14 4 A34 34 0 0 1 50 4 Z" fill="rgba(30,99,214,.32)" stroke="rgba(30,99,214,.7)" stroke-width="1"/></svg></div>'
+    + '<div style="position:absolute;left:20px;top:20px;width:24px;height:24px;border-radius:50%;background:#1E63D6;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);box-sizing:border-box;display:flex;align-items:center;justify-content:center;"><svg width="12" height="14" viewBox="0 0 12 14"><circle cx="6" cy="3" r="2.4" fill="#fff"/><path d="M2 14 L3.2 7 Q6 5.2 8.8 7 L10 14 Z" fill="#fff"/></svg></div>';
+  rvWalkerFan = el.querySelector('.rv-fan');
+  const mapPt = e => { const m = document.getElementById('kakaoMap'); const r = m.getBoundingClientRect(); const k = parseFloat(m.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
+  el.addEventListener('pointerdown', e => {
+    if(e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+    const map = ensureKakaoMap(); try{ map.setDraggable(false); }catch(x){}
+    rvWalkerDrag = { from: roadviewWalker ? roadviewWalker.getPosition() : null, moved: false, x: e.clientX, y: e.clientY };
+    el.style.cursor = 'grabbing'; try{ el.setPointerCapture(e.pointerId); }catch(x){}
+  });
+  el.addEventListener('pointermove', e => {
+    if(!rvWalkerDrag) return; e.preventDefault(); e.stopPropagation();
+    if(Math.hypot(e.clientX - rvWalkerDrag.x, e.clientY - rvWalkerDrag.y) > 3) rvWalkerDrag.moved = true;
+    if(rvWalkerDrag.moved && roadviewWalker){ try{ roadviewWalker.setPosition(mapPt(e)); }catch(x){} }
+  });
+  const end = e => {
+    if(!rvWalkerDrag) return; e.preventDefault(); e.stopPropagation();
+    const d = rvWalkerDrag; rvWalkerDrag = null; el.style.cursor = 'grab';
+    try{ ensureKakaoMap().setDraggable(true); }catch(x){}
+    window.__rvClickAt = Date.now(); // 놓은 클릭이 필지 선택 등으로 넘어가지 않게
+    if(!d.moved) return;
+    let ll = null; try{ ll = mapPt(e); }catch(x){}
+    if(!ll) return;
+    const st = document.getElementById('roadviewStatus');
+    new kakao.maps.RoadviewClient().getNearestPanoId(ll, 50, panoId => {
+      if(panoId === null){
+        if(d.from && roadviewWalker) roadviewWalker.setPosition(d.from);
+        if(st){ st.style.color = '#b3402a'; st.textContent = '❌ 놓은 자리 50m 안에 로드뷰가 없습니다 — 파란 선(로드뷰 도로) 위에 놓아 주세요.'; }
+        return;
+      }
+      lastPosition = ll; /* 주소·핀은 그대로 */
+      if(roadviewObj) roadviewObj.setPanoId(panoId, ll);
+      if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '✅ 놓은 자리의 로드뷰로 바꿨습니다.'; }
+    });
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('click', e => e.stopPropagation());
+  return el;
+}
 function updateWalkerOverlay(){
   if(!roadviewObj) return;
   const map = ensureKakaoMap();
-  const pos = roadviewObj.getPosition();
-  const viewpoint = roadviewObj.getViewpoint();
-  const pan = viewpoint ? viewpoint.pan : 0;
-  const content = `<div style="width:26px;height:26px;border-radius:50%;background:#1E63D6;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;transform:rotate(${pan}deg);"><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid #fff;margin-top:-13px;"></div></div>`;
+  let pos = null, vp = null; try{ pos = roadviewObj.getPosition(); vp = roadviewObj.getViewpoint(); }catch(e){}
   if(!pos) return;
+  const pan = vp ? vp.pan : 0;
+  if(!rvWalkerEl) rvWalkerEl = rvWalkerBuild();
+  if(rvWalkerFan) rvWalkerFan.style.transform = `rotate(${pan}deg)`;
   if(!roadviewWalker){
-    roadviewWalker = new kakao.maps.CustomOverlay({ position: pos, content, yAnchor: 0.5, zIndex: 50 });
+    roadviewWalker = new kakao.maps.CustomOverlay({ position: pos, content: rvWalkerEl, xAnchor: 0.5, yAnchor: 0.5, zIndex: 60, clickable: true });
     roadviewWalker.setMap(map);
-  } else {
-    roadviewWalker.setPosition(pos);
-    roadviewWalker.setContent(content);
+  } else if(!rvWalkerDrag){
+    const old = roadviewWalker.getPosition(); roadviewWalker.setPosition(pos);
+    if(!roadviewWalker.getMap()) roadviewWalker.setMap(map);
+    // 로드뷰 안에서 화살표로 이동하면 지도도 따라감(아이콘이 화면 가장자리 20% 안으로 오면 가운데로)
+    try{ if(old && (Math.abs(old.getLat() - pos.getLat()) > 1e-7 || Math.abs(old.getLng() - pos.getLng()) > 1e-7)){ const pr = map.getProjection(), c = pr.containerPointFromCoords(pos), m = document.getElementById('kakaoMap'); const W = m.clientWidth, H = m.clientHeight; if(c.x < W * 0.2 || c.x > W * 0.8 || c.y < H * 0.2 || c.y > H * 0.8) map.panTo(pos); } }catch(e){}
   }
-  // 2026-12-21a: 로드뷰 위치(가장 가까운 촬영 지점)가 지도 화면 밖이면 지도를 그쪽으로 옮겨 카메라 아이콘이 보이게(로드뷰를 열거나 지도를 눌러 옮긴 직후에만)
+  // 로드뷰 위치(가장 가까운 촬영 지점)가 지도 화면 밖이면 지도를 그쪽으로 옮겨 아이콘이 보이게(로드뷰를 열거나 지도를 눌러 옮긴 직후)
   if(window.__rvFollow){ window.__rvFollow = false; try{ const b = map.getBounds(); if(!b.contain(pos)) map.panTo(pos); }catch(e){} }
 }
 
 function removeWalkerOverlay(){
-  if(roadviewWalker){ roadviewWalker.setMap(null); roadviewWalker = null; }
+  if(roadviewWalker){ roadviewWalker.setMap(null); roadviewWalker = null; } rvWalkerDrag = null; try{ ensureKakaoMap().setDraggable(true); }catch(e){}
 }
 
 let rvLayout = 'split'; // 'split'(분할: 로드뷰+지도) | 'full'(로드뷰 전체)
@@ -13715,6 +13762,7 @@ function applyRvLayout(){
 }
 function toggleRvLayout(){ rvLayout = (rvLayout === 'split') ? 'full' : 'split'; applyRvLayout(); }
 function showMapStage(){
+  if(roadviewOn && window.__rvSitePos){ lastPosition = window.__rvSitePos; } /* 로드뷰를 닫으면 '로드뷰' 버튼 기준 위치를 분석 중인 자리로 되돌림 */
   roadviewOn = false;
   setRoadviewRoads(roadsWereOnBeforeRv);
   applyRvLayout();
@@ -13735,7 +13783,7 @@ function showRoadviewStage(){
     statusEl.style.color = '#b3402a';
     return;
   }
-  if(!roadviewOn){ roadsWereOnBeforeRv = roadviewRoadsOn; window.__rvFollow = true; }
+  if(!roadviewOn){ roadsWereOnBeforeRv = roadviewRoadsOn; window.__rvFollow = true; window.__rvSitePos = lastPosition; }
   roadviewOn = true;
   setRoadviewRoads(true);
   applyRvLayout();
@@ -13768,7 +13816,7 @@ function showRoadviewStage(){
         kakao.maps.event.addListener(roadviewObj, 'position_changed', updateWalkerOverlay);
       }
       roadviewObj.setPanoId(panoId, targetPos);
-      statusEl.textContent = '✅ 로드뷰(왼쪽)와 지도(오른쪽)를 나란히 표시했습니다. 지도의 파란 선이 로드뷰 가능 도로이며, 그 위를 클릭하면 그 지점의 로드뷰로 바뀝니다. 파란 카메라 아이콘이 위치·방향을 보여줍니다. ✕를 누르면 지도로 돌아갑니다.';
+      statusEl.textContent = '✅ 로드뷰(왼쪽)와 지도(오른쪽)를 나란히 표시했습니다. 카카오맵처럼 지도 위 파란 사람 아이콘을 끌어 파란 선(로드뷰 도로)에 놓거나, 지도에서 아무 곳이나 누르면 그 근처 로드뷰로 바뀝니다. 로드뷰 안 화살표로 걸어가면 아이콘·지도가 따라갑니다. ✕를 누르면 지도로 돌아갑니다.';
       setTimeout(() => { roadviewObj.relayout(); updateWalkerOverlay(); }, 50);
     });
   };
