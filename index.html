@@ -1314,7 +1314,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <div class="s4-box">
             <div class="s4-row"><b>지도 표시</b> <label><input type="checkbox" id="smShadow" checked onchange="smDraw()"> 그림자</label> <label>진하기 <input type="range" id="smAlpha" min="15" max="70" value="40" style="width:70px;" oninput="smDraw()"></label></div>
             <div class="s4-row"><b>모듈 색</b> <label><input type="radio" name="s4Paint" value="now" checked onchange="s4Repaint()"> 지금 그늘</label> <label><input type="radio" name="s4Paint" value="q4" onchange="s4Repaint()"> 10·12·14·16시</label> <label><input type="radio" name="s4Paint" value="day" onchange="s4Repaint()"> 하루 그늘 시간</label> <label><input type="radio" name="s4Paint" value="off" onchange="s4Repaint()"> 끔</label></div>
-            <div class="s4-row"><b>계산</b> <select id="s4Res" onchange="s4Rebuild()"><option value="5">모듈당 5점</option><option value="9" selected>모듈당 9점</option><option value="16">모듈당 16점</option></select> <select id="s4Step" onchange="s4Invalidate()"><option value="30">30분</option><option value="15">15분</option><option value="10" selected>10분</option><option value="5">5분</option></select> <button type="button" class="on" onclick="s4RunDay()">📊 하루 분석</button> <span id="s4Prog" class="sum-muted" style="font-size:11.5px;"></span></div>
+            <div class="s4-row"><b>계산</b> <select id="s4Res" onchange="s4Rebuild()"><option value="5">모듈당 5점</option><option value="9" selected>모듈당 9점</option><option value="16">모듈당 16점</option></select> <select id="s4Step" onchange="s4Invalidate()"><option value="30">30분</option><option value="15">15분</option><option value="10" selected>10분</option><option value="5">5분</option></select> <button type="button" class="on" onclick="s4RunDay()">📊 하루 분석</button> <button type="button" class="pp-btn" onclick="s4ReportPdf(false)" title="10·12·14·16시 음영을 배치도(위성사진) 위에 그려 한 쪽씩 PDF로 — 1개 파일 4쪽" style="font-weight:700;">📄 음영 리포트 PDF</button> <button type="button" class="pp-btn" onclick="s4ReportPdf(true)" title="10·12·14·16시를 PDF 4개 파일로" style="font-size:11.5px;">4개 파일로</button> <span id="s4Prog" class="sum-muted" style="font-size:11.5px;"></span></div>
           </div>
           <div class="s4-box">
             <div class="s4-row"><b>건물·파라펫</b> <span class="sum-muted" style="font-size:11.5px;">파라펫은 기본 없음 — 🧱 눌러 직접 설정</span></div>
@@ -1808,7 +1808,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-21d';
+const APP_VERSION = '2026-12-21e';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -8240,6 +8240,8 @@ function s4Data(){
   }
   // 직접 넣은 건물(미건축·자료에 없는 건물)은 '주변 건물' 체크와 상관없이 항상 계산
   XB.list.forEach(x => { if(!(x.h > 0 && x.w > 0 && x.d > 0)) return; const g = xbGeom(x);
+    if(g.forest){ const oct = (c, r) => { const q = XY(c); return Array.from({ length: 10 }, (_, i) => ({ x: q.x + r * Math.cos(i * Math.PI / 5), y: q.y + r * Math.sin(i * Math.PI / 5) })); };
+      g.trees.forEach((t, ti) => nb.push({ P: oct(t.c, t.r), H: t.h, src: '직접 놓은 숲', extra: true, xid: x.id, forest: true, tree: { c: XY(t.c), r: t.r }, name: x.name, noLbl: ti > 0, lblP: g.base.map(XY), lblH: x.h })); return; }
     nb.push({ P: g.base.map(XY), H: x.h, src: g.forest ? '직접 놓은 숲' : '직접 놓은 건물', extra: true, xid: x.id, forest: !!g.forest, name: x.name, gab: g.ridge ? { A: XY(g.ridge[0]), B: XY(g.ridge[1]), hr: g.hr + (x.pv ? 0.3 : 0) } : null });
     g.pv.forEach(pv => { if(pv.flat) nb.push({ P: pv.P.map(XY), H: pv.top, src: '기존 태양광', extra: true, pvOf: x.id, name: x.name + ' 태양광' }); }); });
   const mods = [];
@@ -8294,19 +8296,9 @@ function smOn(on){
   if(!on && SM.ov) SM.ov.setMap(null);
   if(on) smDraw();
 }
-function smDraw(){
-  if(!SM.on || !SM.cv || !S4.D) return; const map = ensureKakaoMap(); const el = document.getElementById('kakaoMap'); if(!el) return;
-  const show = (document.getElementById('smShadow') || {}).checked !== false; if(!show){ SM.ov.setMap(null); return; }
-  const W = el.clientWidth, H = el.clientHeight; if(!W || !H) return; const pr = map.getProjection(); const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); // 화면 배율과 상관없이 최소 2배로 그려 가장자리를 매끈하게
-  SM.ov.setPosition(pr.coordsFromContainerPoint(new kakao.maps.Point(0, 0))); SM.ov.setMap(map);
-  try{ if(SM.cv.parentNode && SM.cv.parentNode !== el) SM.cv.parentNode.style.pointerEvents = 'none'; }catch(e){} // 그림자 그림이 지도 클릭을 막지 않게
-  const cv = SM.cv; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.visibility = 'visible';
-  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-  const sp = s4Sun(S4.min); if(sp.alt <= 0.5) return;
-  // 미터 좌표 → 화면 점(작은 범위라 1차식으로)
-  const D = S4.D; const p0 = pr.containerPointFromCoords(D.toLL(0, 0)), pe = pr.containerPointFromCoords(D.toLL(100, 0)), pn = pr.containerPointFromCoords(D.toLL(0, 100));
-  const ex = { x: (pe.x - p0.x) / 100, y: (pe.y - p0.y) / 100 }, ny = { x: (pn.x - p0.x) / 100, y: (pn.y - p0.y) / 100 };
-  const scr = p => [(p0.x + ex.x * p.x + ny.x * p.y) * dpr, (p0.y + ex.y * p.x + ny.y * p.y) * dpr];
+/* 2026-12-21e: 그림자 그림(검정, 불투명)을 따로 만드는 함수 — 지도 그림자(smDraw)와 음영 리포트 PDF가 함께 씀. scr: 미터 좌표 → 캔버스 점 */
+function s4ShadowCanvas(D, sp, scr, cw, ch){
+  const cv = { width: cw, height: ch };
   const R = Math.PI / 180; const k = 1 / Math.tan(sp.alt * R); const v = { x: -Math.sin(sp.az * R) * k, y: -Math.cos(sp.az * R) * k }; // 높이 1m당 그림자 이동
   const sh = (p, dz) => ({ x: p.x + v.x * dz, y: p.y + v.y * dz });
   const lay = document.createElement('canvas'); lay.width = cv.width; lay.height = cv.height; const L = lay.getContext('2d');
@@ -8327,6 +8319,22 @@ function smDraw(){
   O.drawImage(lay, 0, 0);
   // 2) 지붕마다(그 높이 면): 그 지붕 안만 남김
   D.B.forEach((b, bi) => { if(!(b.H > 0)) return; L.clearRect(0, 0, lay.width, lay.height); L.fillStyle = '#000'; casters(L, b.H, bi); L.globalCompositeOperation = 'destination-in'; fillPoly(L, b.P); L.globalCompositeOperation = 'source-over'; O.drawImage(lay, 0, 0); });
+  return out;
+}
+function smDraw(){
+  if(!SM.on || !SM.cv || !S4.D) return; const map = ensureKakaoMap(); const el = document.getElementById('kakaoMap'); if(!el) return;
+  const show = (document.getElementById('smShadow') || {}).checked !== false; if(!show){ SM.ov.setMap(null); return; }
+  const W = el.clientWidth, H = el.clientHeight; if(!W || !H) return; const pr = map.getProjection(); const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1)); // 화면 배율과 상관없이 최소 2배로 그려 가장자리를 매끈하게
+  SM.ov.setPosition(pr.coordsFromContainerPoint(new kakao.maps.Point(0, 0))); SM.ov.setMap(map);
+  try{ if(SM.cv.parentNode && SM.cv.parentNode !== el) SM.cv.parentNode.style.pointerEvents = 'none'; }catch(e){} // 그림자 그림이 지도 클릭을 막지 않게
+  const cv = SM.cv; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.visibility = 'visible';
+  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  const sp = s4Sun(S4.min); if(sp.alt <= 0.5) return;
+  // 미터 좌표 → 화면 점(작은 범위라 1차식으로)
+  const D = S4.D; const p0 = pr.containerPointFromCoords(D.toLL(0, 0)), pe = pr.containerPointFromCoords(D.toLL(100, 0)), pn = pr.containerPointFromCoords(D.toLL(0, 100));
+  const ex = { x: (pe.x - p0.x) / 100, y: (pe.y - p0.y) / 100 }, ny = { x: (pn.x - p0.x) / 100, y: (pn.y - p0.y) / 100 };
+  const scr = p => [(p0.x + ex.x * p.x + ny.x * p.y) * dpr, (p0.y + ex.y * p.x + ny.y * p.y) * dpr];
+  const out = s4ShadowCanvas(D, sp, scr, cv.width, cv.height);
   const a = (parseFloat((document.getElementById('smAlpha') || {}).value) || 40) / 100;
   // 가장자리를 살짝 번지게(반그림자 느낌) — 해가 낮을수록 더 넓게
   try{ g.filter = `blur(${(Math.max(0.8, Math.min(3, 30 / Math.max(5, sp.alt))) * dpr).toFixed(1)}px)`; }catch(e){}
@@ -8364,6 +8372,81 @@ function s4Q4Calc(){
   const cnt = S4.D.mods.map((o, k) => o.m.removed ? null : rows.reduce((a, r) => a + (r.fr && r.fr[k] > 0 ? 1 : 0), 0));
   S4.q4 = { rows, cnt };
   if(el) el.innerHTML = rows.map(r => `<button type="button" class="pp-btn" onclick="s4SetTime(${r.t})" style="font-size:12px;padding:1px 7px;${r.n ? 'border-color:#B3261E;color:#B3261E;' : ''}" title="${s4Hm(r.t)} · 해 고도 ${r.sp.alt.toFixed(1)}°">${r.t / 60}시 ${r.n == null ? '해 없음' : `<b>${r.n.toLocaleString('ko-KR')}</b>장`}</button>`).join(' ') + ` <span class="sum-muted">/ ${live.toLocaleString('ko-KR')}장</span>`;
+}
+// 2026-12-21e: 📄 음영 리포트 PDF — 10·12·14·16시 한 쪽씩(A4 가로): 위성사진 위 배치·건물·숲·그림자·그늘 모듈 색 + 오른쪽에 분석(해 고도·방위, 그늘 모듈 수·비율·kW, 네 시각 비교). split = 시각마다 PDF 파일 따로
+async function s4ReportPdf(split){
+  const st = document.getElementById('s4Prog'); const say = t => { if(st) st.textContent = t; };
+  if(!S4.D){ s4Enter(); } const D = S4.D; if(!D){ alert('배치를 먼저 만드세요.'); return; }
+  say('📄 음영 리포트를 만드는 중…');
+  const W = 2480, H = 1754, Q = 2, M = { x: 70, y: 170, w: 1600, h: 1480 }, RX = 1720;
+  // 범위: 설치 건물 + 놓은 건물·숲 + 가까운 주변 건물(30m) — 여백 15%
+  const pts = []; D.B.forEach(b => b.P.forEach(p => pts.push(p))); D.nb.forEach(n => { if(n.extra || n.manual) n.P.forEach(p => pts.push(p)); });
+  const site = D.B.flatMap(b => b.P); const sc = { x: site.reduce((a, p) => a + p.x, 0) / site.length, y: site.reduce((a, p) => a + p.y, 0) / site.length };
+  D.nb.forEach(n => { if(n.extra || n.manual) return; const c = { x: n.P.reduce((a, p) => a + p.x, 0) / n.P.length, y: n.P.reduce((a, p) => a + p.y, 0) / n.P.length }; if(Math.hypot(c.x - sc.x, c.y - sc.y) < 45) n.P.forEach(p => pts.push(p)); });
+  let x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x)), y0 = Math.min(...pts.map(p => p.y)), y1 = Math.max(...pts.map(p => p.y));
+  const padX = Math.max(8, (x1 - x0) * 0.15), padY = Math.max(8, (y1 - y0) * 0.15); x0 -= padX; x1 += padX; y0 -= padY; y1 += padY;
+  const ppm = Math.min(M.w / (x1 - x0), M.h / (y1 - y0)); const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const toP = p => ({ x: M.x + M.w / 2 + (p.x - cx) * ppm, y: M.y + M.h / 2 - (p.y - cy) * ppm });
+  // 위성사진(한 번만 받아 네 쪽에 같이 씀)
+  let sat = null, satName = '';
+  try{ const llC = D.toLL(cx, cy); const z0 = Math.min(19, Math.max(15, Math.floor(Math.log2(ppm * 156543.03 * Math.cos(llC.getLat() * Math.PI / 180) / 256 * 256 / 1)))) ;
+    const mPerPx = z => 156543.03392 * Math.cos(llC.getLat() * Math.PI / 180) / Math.pow(2, z);
+    for(const P of SAT_PROVIDERS){ let ok = false;
+      for(const z of [19, 18, 17]){ if(z > P.maxZ) continue; try{
+        const c = wmPx(llC.getLat(), llC.getLng(), z), kk = ppm * mPerPx(z); const hw = M.w / 2 / kk, hh = M.h / 2 / kk;
+        const X0 = Math.floor((c.x - hw) / 256), X1 = Math.floor((c.x + hw) / 256), Y0 = Math.floor((c.y - hh) / 256), Y1 = Math.floor((c.y + hh) / 256); if((X1 - X0 + 1) * (Y1 - Y0 + 1) > 300) continue;
+        const jobs = []; for(let tx = X0; tx <= X1; tx++) for(let ty = Y0; ty <= Y1; ty++) jobs.push(loadTile(P.url(z, tx, ty)).then(im => ({ im, tx, ty })));
+        const tiles = await Promise.all(jobs); const tmp = document.createElement('canvas'); tmp.width = M.w * Q; tmp.height = M.h * Q; const tg = tmp.getContext('2d'); tg.imageSmoothingQuality = 'high';
+        tiles.forEach(t => tg.drawImage(t.im, (M.w / 2 + (t.tx * 256 - c.x) * kk) * Q, (M.h / 2 + (t.ty * 256 - c.y) * kk) * Q, 256 * kk * Q + 1, 256 * kk * Q + 1));
+        tmp.toDataURL(); sat = tmp; satName = P.name + ` (z${z})`; ok = true; break; }catch(e){ console.warn('report sat', P.name, z, e); } }
+      if(ok) break; } }catch(e){ console.warn('report sat', e); }
+  const times = [600, 720, 840, 960]; const live = D.mods.filter(o => !o.m.removed); const watt = (D.mods[0] && D.mods[0].ed.wattPerPanel) || 645;
+  const res = times.map(t => { const sp = s4Sun(t); const fr = sp.alt > 0.5 ? s4ShadeAt(D, S4.model, sp) : null; const n = fr ? fr.filter(f => f != null && f > 0).length : 0, full = fr ? fr.filter(f => f != null && f >= 0.999).length : 0; const eq = fr ? fr.reduce((a, f) => a + (f > 0 ? f : 0), 0) : 0; return { t, sp, fr, n, full, eq }; });
+  const { m: mo, d: dd } = s4MD(); const dayNm = S4.date === '12-21' ? '동지' : S4.date === '6-21' ? '하지' : S4.date === '3-21' ? '춘분' : S4.date === '9-23' ? '추분' : ''; const dir8 = az => ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(az / 45) % 8];
+  const proj = (typeof sheetProjectName === 'function' ? sheetProjectName() : '') || lastJibunAddress || '';
+  const pages = res.map((r, ri) => {
+    const cv = document.createElement('canvas'); cv.width = W * Q; cv.height = H * Q; const g = cv.getContext('2d'); g.scale(Q, Q); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1E2B4F'; g.fillRect(0, 0, W, 120); g.fillStyle = '#fff'; g.font = 'bold 50px "Noto Sans KR", sans-serif'; g.textBaseline = 'middle'; g.fillText(`☀ 음영 분석 — ${mo}월 ${dd}일${dayNm ? '(' + dayNm + ')' : ''} ${r.t / 60}:00`, 60, 62);
+    g.font = '28px "Noto Sans KR", sans-serif'; g.textAlign = 'right'; g.fillText(proj.slice(0, 60), W - 60, 62); g.textAlign = 'left';
+    // 지도 칸
+    g.save(); g.beginPath(); g.rect(M.x, M.y, M.w, M.h); g.clip();
+    if(sat) g.drawImage(sat, M.x, M.y, M.w, M.h); else { g.fillStyle = '#E9EDF2'; g.fillRect(M.x, M.y, M.w, M.h); }
+    const path = (P, close) => { g.beginPath(); P.forEach((p, i) => { const q = toP(p); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }); if(close !== false) g.closePath(); };
+    if(r.fr){ const sh = s4ShadowCanvas(D, r.sp, p => { const q = toP(p); return [q.x * Q, q.y * Q]; }, W * Q, H * Q); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.5; try{ g.filter = 'blur(2px)'; }catch(e){} g.drawImage(sh, 0, 0); g.restore(); }
+    D.nb.forEach(n => { if(n.pvOf) return; if(n.tree){ const q = toP(n.tree.c), rr = n.tree.r * ppm; g.beginPath(); g.arc(q.x, q.y, rr, 0, Math.PI * 2); g.fillStyle = 'rgba(46,107,47,.85)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#173F1B'; g.stroke(); g.beginPath(); g.arc(q.x - rr * 0.25, q.y - rr * 0.25, rr * 0.55, 0, Math.PI * 2); g.fillStyle = 'rgba(140,203,106,.7)'; g.fill(); return; }
+      path(n.P); g.lineWidth = n.extra ? 3 : 1.5; g.strokeStyle = n.extra ? '#0B6E99' : 'rgba(255,255,255,.85)'; if(n.extra){ g.fillStyle = 'rgba(11,110,153,.25)'; g.fill(); } g.stroke(); });
+    D.B.forEach(b => { path(b.P); g.lineWidth = 3; g.strokeStyle = '#E0109A'; g.stroke(); });
+    D.mods.forEach((o, k) => { if(o.m.removed) return; const f = r.fr ? r.fr[k] : 0; path(o.P); g.fillStyle = f >= 0.999 ? '#D7261E' : f > 0 ? '#F29A1F' : 'rgba(194,20,138,.78)'; g.fill(); g.lineWidth = 0.8; g.strokeStyle = 'rgba(60,0,40,.85)'; g.stroke(); });
+    // 이름표(놓은 건물·숲)
+    g.font = 'bold 24px "Noto Sans KR", sans-serif'; const seen = new Set(); D.nb.forEach(n => { if(!n.extra || n.pvOf || seen.has(n.xid)) return; seen.add(n.xid); const P = n.lblP || n.P; const c = toP({ x: P.reduce((a, p) => a + p.x, 0) / P.length, y: P.reduce((a, p) => a + p.y, 0) / P.length }); const t = `${n.name} ${(n.lblH || n.H).toFixed(1)}m`; const tw = g.measureText(t).width; g.fillStyle = n.forest ? '#2F7A3A' : '#0B6E99'; g.fillRect(c.x - tw / 2 - 8, c.y - 18, tw + 16, 36); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(t, c.x, c.y); g.textAlign = 'left'; });
+    D.B.forEach(b => { const P = b.P; const c = toP(P[0]); const t = `설치 건물 ${b.H.toFixed(1)}m`; const tw = g.measureText(t).width; g.fillStyle = '#1B3A5C'; g.fillRect(c.x - 4, c.y - 44, tw + 16, 36); g.fillStyle = '#fff'; g.fillText(t, c.x + 4, c.y - 26); });
+    g.restore(); g.lineWidth = 2; g.strokeStyle = '#1E2B4F'; g.strokeRect(M.x, M.y, M.w, M.h);
+    // 방위표·축척·해 방향
+    const nx = M.x + 70, ny = M.y + 90; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(nx, ny, 48, 0, Math.PI * 2); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.moveTo(nx, ny - 38); g.lineTo(nx - 14, ny + 10); g.lineTo(nx, ny); g.lineTo(nx + 14, ny + 10); g.closePath(); g.fill(); g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.fillText('N', nx, ny + 34); g.textAlign = 'left';
+    const sbM = [5, 10, 20, 50].find(v => v * ppm > 160) || 50; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(M.x + 20, M.y + M.h - 70, sbM * ppm + 120, 52); g.fillStyle = '#111'; g.fillRect(M.x + 34, M.y + M.h - 40, sbM * ppm, 8); g.font = '24px sans-serif'; g.fillText(`${sbM} m`, M.x + 44 + sbM * ppm, M.y + M.h - 34);
+    if(r.fr){ const sx = M.x + M.w - 90, sy = M.y + 90, R = Math.PI / 180; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(sx, sy, 60, 0, Math.PI * 2); g.fill(); const ax = Math.sin(r.sp.az * R), ay = -Math.cos(r.sp.az * R); g.strokeStyle = '#E8A000'; g.lineWidth = 6; g.beginPath(); g.moveTo(sx - ax * 40, sy - ay * 40); g.lineTo(sx + ax * 40, sy + ay * 40); g.stroke(); g.fillStyle = '#F5B800'; g.beginPath(); g.arc(sx + ax * 44, sy + ay * 44, 14, 0, Math.PI * 2); g.fill(); g.fillStyle = '#111'; g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('해', sx, sy + 82); g.textAlign = 'left'; }
+    // 오른쪽 분석
+    let y = 200; const line = (t, f, c) => { g.font = f || '30px "Noto Sans KR", sans-serif'; g.fillStyle = c || '#1D1D1F'; g.fillText(t, RX, y); y += parseInt((f || '30px').match(/(\d+)px/)[1], 10) * 1.55; };
+    line('분석 결과', 'bold 40px "Noto Sans KR", sans-serif', '#1E2B4F'); y += 6;
+    if(!r.fr){ line('해가 뜨기 전·진 뒤 시각입니다.'); }
+    else { line(`해 고도 ${r.sp.alt.toFixed(1)}° · 방위 ${Math.round(r.sp.az)}°(${dir8(r.sp.az)})`);
+      line(`그늘 모듈 ${r.n.toLocaleString('ko-KR')} / ${live.length.toLocaleString('ko-KR')}장`, 'bold 40px "Noto Sans KR", sans-serif', r.n ? '#B3261E' : '#1E8449');
+      line(`(${live.length ? Math.round(r.n / live.length * 100) : 0}%) · 전체 그늘 ${r.full}장 · 일부 ${r.n - r.full}장`);
+      line(`그늘 면적 환산 약 ${(r.eq * watt / 1000).toFixed(1)} kW (설비 ${(live.length * watt / 1000).toFixed(1)} kW 중)`, '28px "Noto Sans KR", sans-serif', '#3A3A3C'); }
+    y += 20; line('시각별 비교', 'bold 32px "Noto Sans KR", sans-serif', '#1E2B4F');
+    res.forEach(q => { const on = q === r; g.fillStyle = on ? '#FDECEC' : '#F3F5F8'; g.fillRect(RX - 10, y - 32, 690, 46); g.font = `${on ? 'bold ' : ''}28px "Noto Sans KR", sans-serif`; g.fillStyle = q.n ? '#B3261E' : '#1E8449'; g.fillText(`${q.t / 60}시  ${q.fr ? q.n.toLocaleString('ko-KR') + '장' : '해 없음'}`, RX, y); g.fillStyle = '#3A3A3C'; g.font = '24px "Noto Sans KR", sans-serif'; g.fillText(q.fr ? `고도 ${q.sp.alt.toFixed(0)}° · ${dir8(q.sp.az)} · ${live.length ? Math.round(q.n / live.length * 100) : 0}%` : '', RX + 250, y); y += 54; });
+    y += 16; line('범례', 'bold 30px "Noto Sans KR", sans-serif', '#1E2B4F');
+    [['#D7261E', '전체 그늘 모듈'], ['#F29A1F', '일부 그늘 모듈'], ['rgba(194,20,138,.78)', '그늘 없는 모듈'], ['rgba(0,0,0,.45)', '그림자'], ['#2E6B2F', '숲·나무'], ['#0B6E99', '직접 놓은 건물']].forEach(([c, t]) => { g.fillStyle = c; g.fillRect(RX, y - 22, 34, 26); g.fillStyle = '#1D1D1F'; g.font = '26px "Noto Sans KR", sans-serif'; g.fillText(t, RX + 48, y); y += 40; });
+    y += 14; g.font = '21px "Noto Sans KR", sans-serif'; g.fillStyle = '#56607A';
+    const heights = D.B.map(b => `설치 건물 ${b.H.toFixed(1)}m(${b.src})`).join(', ');
+    [`높이: ${heights}`, '주변 건물 높이 = 층수×층고(가정) 또는 직접 입력', '숲·나무는 수관 둘레 기둥으로 계산(실제보다 그늘이 약간 크게 나올 수 있음)', '지형·전선·나무 잎 밀도는 계산하지 않음', `배경: ${satName || '위성사진 없음'}`, `태양광사업 분석기 ${typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''} · ${new Date().toLocaleString('ko-KR')}`].forEach(t => { let s0 = t; while(s0.length){ let n = s0.length; while(n > 1 && g.measureText(s0.slice(0, n)).width > 700) n--; g.fillText(s0.slice(0, n), RX, y); y += 30; s0 = s0.slice(n); } });
+    g.fillStyle = '#1E2B4F'; g.font = 'bold 24px "Noto Sans KR", sans-serif'; g.fillText(`${ri + 1} / 4`, W - 120, H - 40);
+    return cv; });
+  const base = '음영분석_' + String(proj || '현장').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').slice(0, 40);
+  if(split) pages.forEach((cv, i) => setTimeout(() => downloadBlob(canvasesToPdfA4([cv]), `${base}_${times[i] / 60}시.pdf`), i * 700));
+  else downloadBlob(canvasesToPdfA4(pages), `${base}_10-12-14-16시.pdf`);
+  window.__s4ReportPages = pages;
+  say(`📄 음영 리포트 저장(${split ? 'PDF 4개' : 'PDF 1개 4쪽'}) — 10시 ${res[0].n} · 12시 ${res[1].n} · 14시 ${res[2].n} · 16시 ${res[3].n}장${sat ? '' : ' · 위성사진을 못 받아 배경 없이'}`);
 }
 function s4Repaint(){
   if(!S4.D) return; const mode = (document.querySelector('input[name=s4Paint]:checked') || {}).value || 'now';
@@ -8440,7 +8523,13 @@ function xbGeom(b){
     if(!gable){ /* 평지붕: 경사 거치 줄(깊이 2.0m, 줄 간격 3.5m, 상단 = 지붕 + 1.2m) */ const L = alongX ? w : d, S = alongX ? d : w; for(let t = -S / 2 + ins; t + 2.0 <= S / 2 - ins + 1e-6; t += 3.5){ const pts = alongX ? [[-L / 2 + ins, t], [L / 2 - ins, t], [L / 2 - ins, t + 2.0], [-L / 2 + ins, t + 2.0]] : [[t, -L / 2 + ins], [t + 2.0, -L / 2 + ins], [t + 2.0, L / 2 - ins], [t, L / 2 - ins]]; pv.push({ P: pts.map(([x, y]) => T(x, y)), top: h + 1.2, flat: true }); } }
     else { /* 경사지붕: 지붕면에 붙여 설치(양쪽 면, 지붕보다 0.3m 위) */ const L = alongX ? w : d; [-1, 1].forEach(sg => { const a0 = ins, a1 = half - 0.3; if(a1 <= a0) return; const pts = alongX ? [[-L / 2 + ins, sg * a0], [L / 2 - ins, sg * a0], [L / 2 - ins, sg * a1], [-L / 2 + ins, sg * a1]] : [[sg * a0, -L / 2 + ins], [sg * a0, L / 2 - ins], [sg * a1, L / 2 - ins], [sg * a1, -L / 2 + ins]];
       const zAt = k => h + (half - Math.abs(alongX ? pts[k][1] : pts[k][0])) * Math.tan(sl) + 0.3; pv.push({ P: pts.map(([x, y]) => T(x, y)), zs: [0, 1, 2, 3].map(zAt), top: hr + 0.3 }); }); } }
-  return { base, ridge, hr, pv, h, gable, forest };
+  /* 2026-12-21e: 숲·나무 — 가로×세로 안에 나무를 심음(수관 지름 = 높이×0.35, 3~6m, 수관이 조금씩 겹치게 엇갈린 줄, 자리·높이 조금씩 다르게). 그늘은 나무마다 수관 둘레 기둥으로 계산 */
+  const trees = []; if(forest){ const dC = Math.max(3, Math.min(6, h * 0.35)), sp = dC * 0.8, rnd = n => { const v = Math.sin(n * 12.9898 + (b.id || 1) * 78.233) * 43758.5453; return v - Math.floor(v); };
+    let row = 0; const e = dC * 0.35; for(let y = -d / 2 + e; y <= d / 2 - e + 1e-6 || row === 0; y += sp * 0.85, row++){ const off = row % 2 ? sp / 2 : 0; let col = 0;
+      for(let x = -w / 2 + e + off; x <= w / 2 - e + 1e-6 || col === 0; x += sp, col++){ const n = row * 97 + col; const jx = (rnd(n) - 0.5) * dC * 0.25, jy = (rnd(n + 7) - 0.5) * dC * 0.25;
+        const cx = Math.max(-w / 2 + dC / 4, Math.min(w / 2 - dC / 4, x + jx)), cy = Math.max(-d / 2 + dC / 4, Math.min(d / 2 - dC / 4, y + jy)); trees.push({ c: T(cx, cy), r: dC / 2 * (0.85 + rnd(n + 3) * 0.3), h: h * (0.85 + rnd(n + 5) * 0.15) }); if(dC > w) break; }
+      if(dC > d) break; } }
+  return { base, ridge, hr, pv, h, gable, forest, trees };
 }
 function xbKey(path){ const la = path.reduce((a, q) => a + q.getLat(), 0) / path.length, ln = path.reduce((a, q) => a + q.getLng(), 0) / path.length; return la.toFixed(6) + ',' + ln.toFixed(6); }
 function xbPath(b){ const la = b.c.getLat() * Math.PI / 180, c = solarToXY(b.c, la), r = -(b.rot || 0) * Math.PI / 180; return [[-b.w / 2, -b.d / 2], [b.w / 2, -b.d / 2], [b.w / 2, b.d / 2], [-b.w / 2, b.d / 2]].map(([x, y]) => { const q = rotateXY(x, y, r); return solarToLatLng(c.x + q.x, c.y + q.y, la); }); }
@@ -8498,6 +8587,16 @@ function xbRender(){
       const up = (q, z) => { const t = solarToXY(q, la); return solarToLatLng(t.x, t.y + z * k, la); };
       const top = base.map(q => up(q, G.h)); const sel = XB.moveId === b.id || (XB.drag && XB.drag.id === b.id);
       const add = o => { const pg = new kakao.maps.Polygon(Object.assign({ map }, o)); XB.ovs.push(pg); try{ kakao.maps.event.addListener(pg, 'mousedown', ev => xbDragStart(b.id, ev && ev.latLng)); }catch(e){} return pg; };
+      if(G.forest){ /* 2026-12-21e: 숲은 나무 모양 — 줄기 + 둥근 수관(어두운 바탕 + 밝은 잎), 북쪽 나무부터 그려 남쪽이 앞 */
+        add({ path: base, strokeWeight: 1.2, strokeColor: '#1E5A26', strokeStyle: 'shortdash', fillColor: '#123d18', fillOpacity: 0.12, zIndex: 5 });
+        const circ = (c, r, dy, n) => { const t = solarToXY(c, la); return Array.from({ length: n || 18 }, (_, i) => { const a = i / (n || 18) * Math.PI * 2; return solarToLatLng(t.x + r * Math.cos(a), t.y + dy + r * Math.sin(a) * 0.92, la); }); };
+        G.trees.slice().sort((a, c) => solarToXY(c.c, la).y - solarToXY(a.c, la).y).forEach(t => { const zc = t.h - t.r * 0.9, tt = solarToXY(t.c, la);
+          add({ path: circ(t.c, t.r * 0.55, 0, 12), strokeWeight: 0, fillColor: '#000', fillOpacity: 0.22, zIndex: 5 });
+          add({ path: [solarToLatLng(tt.x - 0.18, tt.y, la), solarToLatLng(tt.x + 0.18, tt.y, la), solarToLatLng(tt.x + 0.14, tt.y + zc * k, la), solarToLatLng(tt.x - 0.14, tt.y + zc * k, la)], strokeWeight: 0.8, strokeColor: '#3B2414', fillColor: '#6B4423', fillOpacity: 0.95, zIndex: 6 });
+          add({ path: circ(t.c, t.r, zc * k), strokeWeight: 1.2, strokeColor: '#173F1B', fillColor: sel ? '#3E8E41' : '#2E6B2F', fillOpacity: 0.93, zIndex: 7 });
+          add({ path: circ(t.c, t.r * 0.62, zc * k + t.r * 0.22, 14).map(q => { const u = solarToXY(q, la); return solarToLatLng(u.x - t.r * 0.18, u.y, la); }), strokeWeight: 0, fillColor: '#5FA24F', fillOpacity: 0.85, zIndex: 8 });
+          add({ path: circ(t.c, t.r * 0.28, zc * k + t.r * 0.42, 10).map(q => { const u = solarToXY(q, la); return solarToLatLng(u.x - t.r * 0.3, u.y, la); }), strokeWeight: 0, fillColor: '#8CCB6A', fillOpacity: 0.8, zIndex: 8 }); });
+        return; }
       add({ path: base, strokeWeight: 1.5, strokeColor: '#0B3E5A', strokeStyle: 'shortdash', fillColor: '#000', fillOpacity: 0.18, zIndex: 5 });
       const walls = B.map((p, i) => { const q = B[(i + 1) % B.length]; return { i, y: (p.y + q.y) / 2, dx: q.x - p.x }; }).sort((a, c) => c.y - a.y);
       walls.forEach(w => { const i = w.i, j = (i + 1) % B.length; add({ path: [base[i], base[j], top[j], top[i]], strokeWeight: 1.2, strokeColor: '#073047', strokeOpacity: 0.9, fillColor: G.forest ? '#2F7A3A' : '#0B6E99', fillOpacity: sel ? 0.85 : (G.forest ? 0.45 : (w.dx > 0 ? 0.62 : 0.5)), zIndex: 6 }); });
@@ -8521,8 +8620,8 @@ function xbRender(){
       const segD = (p, a, b) => { const vx = b.x - a.x, vy = b.y - a.y, L = vx * vx + vy * vy; let t = L ? ((p.x - a.x) * vx + (p.y - a.y) * vy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - a.x - t * vx, p.y - a.y - t * vy); };
       const polyD = (A, B) => { let d = Infinity; for(const p of A) for(let i = 0; i < B.length; i++) d = Math.min(d, segD(p, B[i], B[(i + 1) % B.length])); for(const p of B) for(let i = 0; i < A.length; i++) d = Math.min(d, segD(p, A[i], A[(i + 1) % A.length])); return d; };
       const siteD = P => Math.min(...D.B.map(b => polyD(P, b.P)));
-      D.nb.map(n => ({ n, c: ctr(n.P) })).filter(o => o.n.H > 0 && !o.n.pvOf).map(o => { o.d = siteD(o.n.P); return o; }).filter(o => o.n.extra || o.n.manual || lim <= 0 || o.d <= lim).sort((a, c) => a.d - c.d).slice(0, lim <= 0 ? 60 : 25).forEach(o => { const n = o.n;
-        lbl(o.c.ll, `${n.extra ? escLand(n.name) + ' ' : ''}<b>${n.H.toFixed(1)}m</b>${n.extra ? '' : ` <span style="opacity:.8;">${escLand(n.short || '')}</span>`}`, n.extra ? (n.forest ? '#2F7A3A' : '#0B6E99') : (n.manual ? '#7A4E05' : '#5A6470'), n.extra ? '' : `xbNbEdit('${n.key}')`, n.extra ? 'xid' + n.xid : 'n' + n.key); });
+      D.nb.map(n => ({ n, c: ctr(n.P) })).filter(o => o.n.H > 0 && !o.n.pvOf && !o.n.noLbl).map(o => { if(o.n.lblP) o.c = ctr(o.n.lblP); o.d = siteD(o.n.P); return o; }).filter(o => o.n.extra || o.n.manual || lim <= 0 || o.d <= lim).sort((a, c) => a.d - c.d).slice(0, lim <= 0 ? 60 : 25).forEach(o => { const n = o.n;
+        lbl(o.c.ll, `${n.extra ? escLand(n.name) + ' ' : ''}<b>${(n.lblH || n.H).toFixed(1)}m</b>${n.extra ? '' : ` <span style="opacity:.8;">${escLand(n.short || '')}</span>`}`, n.extra ? (n.forest ? '#2F7A3A' : '#0B6E99') : (n.manual ? '#7A4E05' : '#5A6470'), n.extra ? '' : `xbNbEdit('${n.key}')`, n.extra ? 'xid' + n.xid : 'n' + n.key); });
     }
   }
   if(!bx) return; const num = (v, js, w, step, lab) => `<input type="number" step="${step || 1}" value="${v}" style="width:${w || 50}px;font-size:12px;" onchange="${js}" aria-label="${lab}">`;
@@ -8648,7 +8747,9 @@ function s4Build3D(force){
       const lg2 = new T.ShapeGeometry(shapeOf(b.P)); lg2.rotateX(-Math.PI / 2); const lm = new T.Mesh(lg2, new T.MeshStandardMaterial({ color: sk ? 0xcfe0bd : 0x9fb58a, roughness: 1, transparent: !sk, opacity: sk ? 1 : 0.35 })); lm.position.y = 0.04; lm.receiveShadow = true; sc.add(lm);
       const lp = []; b.P.forEach((p, i) => { const q = b.P[(i + 1) % b.P.length]; lp.push(p.x, 0.08, -p.y, q.x, 0.08, -q.y); }); const lgeo = new T.BufferGeometry(); lgeo.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); sc.add(new T.LineSegments(lgeo, new T.LineBasicMaterial({ color: 0xE8702A }))); return; }
     prism(b.P, 0, b.H, sk ? 0xf7f5ef : 0xd9d4c7, 1); b.segs.forEach(s => wall(s.A, s.B, b.H, s.h, 0x8f8a82)); b.areas.forEach(a => prism(a.P, b.H, a.h, 0xa58fb8, 1)); });
-  D.nb.forEach(n => { prism(n.P, 0, n.H, n.pvOf ? 0x1b3f7a : n.forest ? 0x3f8f4a : (n.extra ? 0x8fc3d9 : (sk ? 0xe9edf1 : 0xb9c2cc)), sk ? 1 : 0.95);
+  D.nb.forEach(n => { if(n.tree){ /* 2026-12-21e: 나무 = 줄기 + 둥근 수관 */ const t = n.tree, zc = n.H - t.r * 0.9; const tr = new T.Mesh(new T.CylinderGeometry(0.16, 0.24, zc, 8), new T.MeshStandardMaterial({ color: 0x6b4423, roughness: 1 })); tr.position.set(t.c.x, zc / 2, -t.c.y); tr.castShadow = true; sc.add(tr);
+      const cr = new T.Mesh(new T.SphereGeometry(t.r, 14, 10), new T.MeshStandardMaterial({ color: 0x2f6b2f, roughness: 0.95 })); cr.scale.set(1, (n.H - zc + t.r * 0.9) / (2 * t.r) * 1.1, 1); cr.position.set(t.c.x, zc, -t.c.y); cr.castShadow = true; cr.receiveShadow = true; sc.add(cr); return; }
+    prism(n.P, 0, n.H, n.pvOf ? 0x1b3f7a : n.forest ? 0x3f8f4a : (n.extra ? 0x8fc3d9 : (sk ? 0xe9edf1 : 0xb9c2cc)), sk ? 1 : 0.95);
     if(n.gab){ /* 박공 지붕 면 2장 + 박공 끝 삼각형 2장 */ const g = n.gab; const v3 = (p, z) => [p.x, z, -p.y]; const P = n.P; const near = p => Math.hypot(p.x - g.A.x, p.y - g.A.y) < Math.hypot(p.x - g.B.x, p.y - g.B.y) ? g.A : g.B; const tri = []; 
       for(let i = 0; i < 4; i++){ const p = P[i], q = P[(i + 1) % 4], ep = near(p), eq = near(q); if(ep === eq) tri.push(...v3(p, n.H), ...v3(q, n.H), ...v3(ep, g.hr)); else tri.push(...v3(p, n.H), ...v3(q, n.H), ...v3(eq, g.hr), ...v3(p, n.H), ...v3(eq, g.hr), ...v3(ep, g.hr)); }
       const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(tri, 3)); geo.computeVertexNormals(); const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x6f8fa6, roughness: 0.9, side: T.DoubleSide })); m.castShadow = true; m.receiveShadow = true; sc.add(m); } });
