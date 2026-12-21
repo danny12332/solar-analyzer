@@ -1258,6 +1258,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('wondan32')" title="남쪽 면 3단 · 북쪽 면 2단 틀">원단 3+2</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('wondan43')" title="남쪽 면 4단 · 북쪽 면 3단 틀">원단 4+3</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('wondan_barn')" title="축사 지붕 · 지붕 끝 1,000mm 이격">원단(축사)</button>
+          <label class="preset-btn" style="cursor:default;display:inline-flex;align-items:center;gap:4px;" title="기본 규칙 시트 '1. 원단' 15도·10도 예시 — 원단 유형(2~5단·3+2·4+3·축사)을 고를 때 모듈 경사로 넣음. 3+2·4+3은 이 값부터 5°까지 낮춰 보며 가장 많이 들어가는 각도를 고름">원단 경사 <select id="wondanTiltSel" onchange="wondanTiltPick(this.value)" style="font-size:11.5px;padding:0 2px;"><option value="10">10°</option><option value="15">15°</option></select></label>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('insam')" title="인삼밭 (기본도면 '인삼밭 측면도 15도~8도': 모듈 10° 세로배치 · 모듈간격 3,500mm · 용마루 300mm · 지붕 끝 700mm)">인삼밭</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('insamflat1')" title="인삼밭 1단 플랫 · 용마루 넘어 열 배치 · 세로 · 10° · 지붕 끝 500 · 높이 한도 3.5m · 열 간격 3,500mm">인삼밭 1단 플랫</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('insamflat2')" title="인삼밭 2단 플랫 · 용마루 넘어 열 배치 · 지붕 끝 500 · 높이 한도 3.5m · 열 간격 7,000mm (10-0617 가동 46.44kW 실측)">인삼밭 2단 플랫</button>
@@ -1808,7 +1809,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-21g';
+const APP_VERSION = '2026-12-21h';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3993,6 +3994,14 @@ function gspaceRender(){
     <button type="button" onclick="gspaceReset()" style="font-size:11px;padding:1px 7px;">↺ 기본값</button>${GSPACE.setback != null && GSPACE.setback < 3 ? ' <span style="color:#b3402a;">⚠ 울타리 이격이 기준 3m보다 작습니다</span>' : ''}
     ${last ? `<br><span class="sum-muted">최근 배치: 상하 앞단~앞단 ${last.pitchM.toFixed(2)}m (빈 간격 ${last.rowGapM.toFixed(2)}m) · 좌우 ${last.sideGapM}m · 울타리 ${last.setbackM}m</span>` : ''}</div>`;
 }
+// 원단 모듈 경사 10°/15°(기본 규칙 시트 '1. 원단' 15도·10도 예시, 2026-12-21) — 이 브라우저에 기억
+function wondanTiltGet(){ try{ return localStorage.getItem('wondanTilt') === '15' ? 15 : 10; }catch(e){ return 10; } }
+function wondanTiltPick(v){
+  try{ localStorage.setItem('wondanTilt', v === '15' ? '15' : '10'); }catch(e){}
+  const P = LAYOUT_PRESETS[activePreset] || {};
+  if((P.mount === 'wondan' || P.mount === 'wondan_barn') && document.getElementById('panelTilt')){ document.getElementById('panelTilt').value = v === '15' ? '15' : '10';
+    const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `📐 원단 모듈 경사 ${v === '15' ? 15 : 10}° — "③ 배치 생성"을 누르면 이 각도로 배치합니다.`; } }
+}
 function applyLayoutPreset(key){
   const P = LAYOUT_PRESETS[key]; if(!P) return;
   const g = id => document.getElementById(id);
@@ -4003,6 +4012,7 @@ function applyLayoutPreset(key){
     if(g('stdFrameRowsN')) g('stdFrameRowsN').value = P.frameN2 ? String(P.frameN2) : '';
     if(P.ridge != null && g('stdRidge')) g('stdRidge').value = String(P.ridge);
     if(P.orient) g('modOrient').value = P.orient;
+    if(P.mount === 'wondan' || P.mount === 'wondan_barn'){ const wt = wondanTiltGet(); if(g('panelTilt')) g('panelTilt').value = String(wt); if(g('wondanTiltSel')) g('wondanTiltSel').value = String(wt); }
     activePreset = key;
     document.querySelectorAll('#presetBar .preset-btn').forEach(b => b.classList.toggle('on', (b.getAttribute('onclick') || '').includes("'" + key + "'")));
     try{ gspaceRender(); }catch(e){}
