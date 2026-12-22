@@ -159,7 +159,7 @@
   .cs-tabs button i{display:none;width:7px;height:7px;border-radius:50%;background:var(--leaf);margin-left:5px;vertical-align:middle;}
   .cs-tabs button.has i{display:inline-block;}
   .cs-tabs button.on.has i{background:#9BE28A;}
-  #railPaneConsult[data-cs-tab="land"] [data-cs]:not([data-cs="land"]), #railPaneConsult[data-cs-tab="kepco"] [data-cs]:not([data-cs="kepco"]), #railPaneConsult[data-cs-tab="bld"] [data-cs]:not([data-cs="bld"]), #railPaneConsult[data-cs-tab="site"] [data-cs]:not([data-cs="site"]), #railPaneConsult[data-cs-tab="links"] [data-cs]:not([data-cs="links"]), #railPaneConsult[data-cs-tab="multi"] [data-cs]:not([data-cs="multi"]), #railPaneConsult[data-cs-tab="profit"] [data-cs]:not([data-cs="profit"]){display:none !important;}
+  #railPaneConsult[data-cs-tab="land"] [data-cs]:not([data-cs="land"]), #railPaneConsult[data-cs-tab="kepco"] [data-cs]:not([data-cs="kepco"]), #railPaneConsult[data-cs-tab="bld"] [data-cs]:not([data-cs="bld"]), #railPaneConsult[data-cs-tab="site"] [data-cs]:not([data-cs="site"]), #railPaneConsult[data-cs-tab="links"] [data-cs]:not([data-cs="links"]), #railPaneConsult[data-cs-tab="multi"] [data-cs]:not([data-cs="multi"]), #railPaneConsult[data-cs-tab="profit"] [data-cs]:not([data-cs="profit"]), #railPaneConsult[data-cs-tab="agri"] [data-cs]:not([data-cs="agri"]){display:none !important;}
   .fz-seg{display:flex;gap:0;margin:2px 0 8px;border:1px solid var(--line);border-radius:8px;overflow:hidden;} .fz-seg button{flex:1;padding:7px 0;border:0;border-right:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700;cursor:pointer;font-size:13px;} .fz-seg button:last-child{border-right:0;} .fz-seg button.on{background:var(--ink);color:#fff;}
   .fz-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin:4px 0;} .fz-grid label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-soft);} .fz-grid label.fz-wide{grid-column:1 / -1;} .fz-grid label > button{width:100%;box-sizing:border-box;} .fz-grid input, .fz-grid select{width:100%;box-sizing:border-box;padding:5px 6px;border:1px solid var(--card-line);border-radius:6px;font-size:13px;font-family:inherit;color:var(--ink);background:#fff;min-width:0;} .fz-box{border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px;background:var(--surface-2);}
   /* 왼쪽 패널 탭: 컨설팅 · 배치도 · 제안서 */
@@ -725,7 +725,7 @@ body.mod-drag #kakaoMap, body.mod-drag #kakaoMap * { cursor: grabbing !important
   body.gs-apple.ui2 .wb-sec > summary:hover{filter:brightness(.97);}
   body.gs-apple.ui2 .wb-sec .wb-chip{color:#1D1D1F !important;}
   body.gs-apple .cs-tabs button[data-t="land"].on{background:#D9F2E0;} body.gs-apple .cs-tabs button[data-t="kepco"].on{background:#DCEBFB;} body.gs-apple .cs-tabs button[data-t="bld"].on{background:#E7DFF8;}
-  body.gs-apple .cs-tabs button[data-t="site"].on{background:#FCE0CF;} body.gs-apple .cs-tabs button[data-t="links"].on{background:#FDF1C4;} body.gs-apple .cs-tabs button[data-t="multi"].on{background:#F9D9E6;} body.gs-apple .cs-tabs button[data-t="profit"].on{background:#D6F0F2;}
+  body.gs-apple .cs-tabs button[data-t="site"].on{background:#FCE0CF;} body.gs-apple .cs-tabs button[data-t="links"].on{background:#FDF1C4;} body.gs-apple .cs-tabs button[data-t="multi"].on{background:#F9D9E6;} body.gs-apple .cs-tabs button[data-t="profit"].on{background:#D6F0F2;} body.gs-apple .cs-tabs button[data-t="agri"].on{background:#E2F0D0;}
   body.gs-apple #quoteCard .panel-bar{background:#FDF6DC !important;}
   /* 12-16d: 제안서 탭 3단(왼쪽 = 장 목록·양식·저장, 가운데 = 슬라이드, 오른쪽 = 넣기 도구) · 파워플래너 탭 3단(왼쪽 = 자동화 프로그램, 가운데 = 지도, 오른쪽 = 자료·조건·결과) */
   @media (min-width:1280px){
@@ -942,6 +942,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <button type="button" role="tab" data-t="links" onclick="csTab('links')">지도·연락처<i></i></button>
           <button type="button" role="tab" data-t="multi" onclick="csTab('multi')">여러 필지<i></i></button>
           <button type="button" role="tab" data-t="profit" onclick="csTab('profit')">수익성<i></i></button>
+          <button type="button" role="tab" data-t="agri" onclick="csTab('agri')" title="영농형 태양광 발전사업법(2026.12.17 시행) 기준 가능 여부">영농형<i></i></button>
         </div>
         <div class="cs-brief-row"><button type="button" id="csBriefBtn" class="cs-brief-btn" onclick="csBriefToggle()" title="간략히: 조회 결과에서 설명·주의 문구·중복 연락처를 가리고 값만 · 자세히: 모두 표시">자세히 보기</button></div>
         <div class="lookups">
@@ -971,6 +972,24 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           </div>
           <button class="run sun" id="multiRunBtn" onclick="multiRun()">🧾 여러 필지 분석 리포트 만들기</button>
           <p id="multiStatus" class="hint" style="margin-top:8px;min-height:18px;"></p>
+        </div>
+        <div data-cs="agri">
+          <p class="hint" style="margin:10px 0 6px;">「영농형 태양광 발전사업의 활성화 및 지원에 관한 법률」(법률 제21804호, 2026.12.17 시행)·시행령(대통령령 제36946호)·시행규칙(농림축산식품부령 제807호) 본문 기준. 검색한 필지의 지목·토지이용계획은 자동으로 읽고, 사업자 조건은 아래에서 고릅니다.</p>
+          <div class="ag-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:12.5px;">
+            <label style="grid-column:1/-1;">사업자 유형 <select id="agType" onchange="agriRender()" style="width:100%;padding:3px 4px;">
+              <option value="farmer">농업인 (읍·면·동 또는 연접 읍·면·동 거주 + 3년 농업경영)</option>
+              <option value="youth">청년농업인 (실거주 + 농업경영 중)</option>
+              <option value="coop">주민참여협동조합 (주민 10명 이상)</option>
+              <option value="corp">농업법인 (재생에너지지구 안)</option>
+            </select></label>
+            <label style="display:flex;align-items:flex-start;gap:5px;" id="agResWrap"><input type="checkbox" id="agRes" onchange="agriRender()" style="width:auto;flex:none;margin:3px 0 0;"> <span id="agResLbl">거주 3년 이상(계속)</span></label>
+            <label style="display:flex;align-items:flex-start;gap:5px;" id="agFarmWrap"><input type="checkbox" id="agFarm" onchange="agriRender()" style="width:auto;flex:none;margin:3px 0 0;"> <span id="agFarmLbl">농업경영 3년 증명 가능</span></label>
+            <label style="display:flex;align-items:flex-start;gap:5px;"><input type="checkbox" id="agLease" onchange="agriRender()" style="width:auto;flex:none;margin:3px 0 0;"> 임차 농지 (임대인 동의 필요)</label>
+            <label>재생에너지지구 <select id="agZone" onchange="agriRender()" style="padding:2px 4px;"><option value="unk">모름</option><option value="yes">지정됨</option><option value="no">아님</option></select></label>
+            <label>설비 용량(kW) <input id="agKw" type="number" min="0" step="1" style="width:80px;padding:2px 4px;" oninput="agriRender()"></label>
+            <label>사업부지 면적(㎡) <input id="agArea" type="number" min="0" step="1" placeholder="필지 면적" style="width:90px;padding:2px 4px;" oninput="agriRender()"></label>
+          </div>
+          <div id="agriResult" style="margin-top:8px;"></div>
         </div>
         <div data-cs="profit">
           <p class="hint" style="margin:10px 0 6px;">사업지 종류와 사업 형태를 고르고 <b>kW 또는 모듈 수량</b>을 넣으면 설치비용·투자비·수익·원금 회수기간이 바로 계산됩니다. 토지 임야는 대체산림자원조성비·산지복구비를, 건물지원사업은 보조금을 뺀 실제 투자비로 계산합니다.</p>
@@ -1809,7 +1828,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-21h';
+const APP_VERSION = '2026-12-22a';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2694,7 +2713,7 @@ window.addEventListener('DOMContentLoaded', () => { try{ ui2Apply(); }catch(e){ 
 // F5 = 새 작업(확인 창) — 머리띠의 '새 작업' 버튼을 없애고 단축키로만(사용자 2026-11-11). 그냥 새로 고침은 Ctrl+F5 / Ctrl+R
 window.addEventListener('keydown', ev => { if(ev.key !== 'F5' || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; ev.preventDefault(); try{ const m = document.getElementById('newWorkModal'); if(m && m.style.display !== 'none' && m.style.display !== '') return; newWorkOpen(); }catch(e){ console.warn('F5 new work', e); } });
 // 컨설팅 탭 안 작은 탭: 하나만 보이게 + 결과가 있는 탭에 초록 점
-function csTab(t){ const pane = document.getElementById('railPaneConsult'); if(!pane) return; pane.setAttribute('data-cs-tab', t); document.querySelectorAll('#csTabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); try{ localStorage.setItem('solarCsTab', t); }catch(e){} }
+function csTab(t){ const pane = document.getElementById('railPaneConsult'); if(!pane) return; pane.setAttribute('data-cs-tab', t); if(t === 'agri'){ try{ agriRender(); }catch(e){} } document.querySelectorAll('#csTabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); try{ localStorage.setItem('solarCsTab', t); }catch(e){} }
 // 2026-12-16: 지도 아래 '한눈에' 카드 — 이미 조회된 값(한전 요약·건축물대장·연락처 칸)만 읽어 보여 줌. 새 조회는 하지 않음
 function csQuickUpdate(){
   const set = (id, v, sub, cls) => { const el = document.getElementById(id); if(!el) return; const key = v + '|' + sub + '|' + (cls || ''); if(el.__k === key) return; el.__k = key;
@@ -2741,8 +2760,77 @@ function sumModeApply(){
 function csBriefOn(){ try{ return localStorage.getItem('csBrief') !== '0'; }catch(e){ return true; } }
 function csBriefToggle(){ try{ localStorage.setItem('csBrief', csBriefOn() ? '0' : '1'); }catch(e){} csBriefApply(); }
 function csBriefApply(){ const on = csBriefOn(); const pane = document.getElementById('railPaneConsult'); if(pane) pane.classList.toggle('cs-brief', on); const kr = document.getElementById('kepcoResult'); if(kr && !kr.__briefClick){ kr.__briefClick = true; kr.addEventListener('click', e => { if(!pane || !pane.classList.contains('cs-brief')) return; if(e.target.closest('a,button,input,select,summary')) return; const t = e.target.closest('p.hint, .footnote'); if(t && t.closest('.kp-okblock')) t.classList.toggle('open'); }); } const b = document.getElementById('csBriefBtn'); if(b){ const t = on ? '자세히 보기' : '간략히'; if(b.textContent !== t) b.textContent = t; b.setAttribute('aria-pressed', on ? 'false' : 'true'); } }
-function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} try{ sumModeApply(); }catch(e){} try{ csBriefApply(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
-window.addEventListener('DOMContentLoaded', () => { try{ document.body.classList.add('gs-apple'); }catch(e){} let t = 'land'; try{ const v = localStorage.getItem('solarCsTab'); if(['land', 'kepco', 'bld', 'site', 'links'].includes(v)) t = v; }catch(e){} csTab(t); setInterval(csTabMarks, 700); });
+
+/* ===== 영농형 태양광 가능 여부 (2026-12-22) =====
+   근거: 사용자가 준 법제처 원문(HWP) — 법률 제21804호(2026.6.16 공포, 2026.12.17 시행), 시행령 대통령령 제36946호(2026.12.16), 시행규칙 농림축산식품부령 제807호(2026.12.17).
+   시행령 별표 1~9·시행규칙 별표(구비서류)는 원문을 받지 못해 판정에 쓰지 않음(설치 세부 기준·영농 기준 수치 등). */
+let agriLastKey = '';
+function agriRender(){
+  const box = document.getElementById('agriResult'); if(!box) return;
+  const g = id => document.getElementById(id);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const type = (g('agType') || {}).value || 'farmer';
+  const L = lastLandInfo || null;
+  const areaIn = parseFloat((g('agArea') || {}).value);
+  const area = isFinite(areaIn) && areaIn > 0 ? areaIn : (L && L.area ? L.area : 0);
+  if(g('agArea')){ g('agArea').oninput = function(){ this.dataset.user = this.value ? '1' : ''; agriRender(); }; if(!g('agArea').value && L && L.area) g('agArea').placeholder = Math.round(L.area) + ' (필지)'; }
+  const kw = parseFloat((g('agKw') || {}).value) || 0;
+  const zone = (g('agZone') || {}).value || 'unk';
+  // 사업자 유형별 체크 문구
+  const lab = { farmer: ['거주 3년 이상(계속, 연접 읍·면·동 포함)', '농업경영 3년 증명 가능'], youth: ['설비 소재·연접 읍·면·동에 주소 + 실제 거주', '지금 농업경영 중'], coop: ['조합원 중 1년 이상 계속 거주 주민 10명 이상', '협동조합 기본법 제19조로 설립'], corp: ['시행령 별표 1 요건을 모두 갖춘 농업법인', '농어업경영체법 제2조제2호 농업법인'] }[type];
+  if(g('agResLbl')) g('agResLbl').textContent = lab[0]; if(g('agFarmLbl')) g('agFarmLbl').textContent = lab[1];
+  const res = !!(g('agRes') || {}).checked, farm = !!(g('agFarm') || {}).checked, lease = !!(g('agLease') || {}).checked;
+  const rows = []; // [상태 ok/check/warn, 제목, 내용]
+  // ① 부지 — 법 제6조
+  let siteSt = 'check', siteTxt = '';
+  const uses = L && L.uses ? L.uses : [];
+  const hit = re => uses.filter(u => re.test(u.name));
+  const jin = hit(/농업진흥구역|농업보호구역|농업진흥지역/);
+  const reZone = hit(/재생에너지지구/);
+  const jm = L ? (L.jimok || '') : '';
+  const farmJ = ['전', '답', '과수원'].includes(jm);
+  if(!L){ siteTxt = '주소를 검색하면 지목·토지이용계획을 읽어 판정합니다.'; }
+  else {
+    const jTxt = jm ? `지목 ${esc(jm)}` : '지목 정보 없음';
+    const jinTxt = jin.length ? `토지이용계획: ${jin.map(u => esc(u.name) + (u.rel ? '(' + esc(u.rel) + ')' : '')).join(', ')}` : '토지이용계획에 농업진흥구역·농업보호구역 표시 없음';
+    if(!farmJ){ siteSt = 'check'; siteTxt = `${jTxt} — 법 제2조제2호의 "농지"(「농지법」 제2조제1호가목에 따른 토지)에 해당하는지 확인 필요. 지목이 전·답·과수원이 아니면 실제 이용 현황으로 농지법상 농지인지 따져야 함(이 분석기는 판정 못 함).`; }
+    else if(jin.length){
+      if(type === 'coop'){ siteSt = 'check'; siteTxt = `${jTxt} · ${jinTxt} → 농업진흥지역 안. 원칙은 불가(법 제6조①1)지만, 주민참여협동조합은 시장·군수·구청장이 허가할 때 농림축산식품부장관과 협의하면 가능(법 제6조②, 제9조 — 협의하면 재생에너지지구로 의제).`; }
+      else if(zone === 'yes' || reZone.length){ siteSt = 'ok'; siteTxt = `${jTxt} · ${jinTxt} — 재생에너지지구로 지정된 농지이면 가능(법 제6조①2).`; }
+      else { siteSt = 'warn'; siteTxt = `${jTxt} · ${jinTxt} → 농업진흥지역 안이라 불가(법 제6조①1). 예외: 재생에너지지구로 지정된 농지(제6조①2) 또는 주민참여협동조합 + 농식품부장관 협의(제6조②).`; }
+    } else { siteSt = 'ok'; siteTxt = `${jTxt} · ${jinTxt} → 농업진흥지역 밖의 농지(법 제6조①1). ${reZone.length ? '재생에너지지구 표시 있음. ' : ''}단, 「농지법」 제36조제1항제4호의2 타용도 일시사용허가 대상 농지여야 함(농지법 조문은 확인 필요).`; }
+  }
+  rows.push([siteSt, '① 사업부지 (법 제6조)', siteTxt]);
+  // ② 사업자 — 법 제5조, 시행령 제3~6조
+  let who = '', whoSt = 'check';
+  if(type === 'farmer'){ who = '설비가 있는 읍·면·동 또는 연접 읍·면·동(다른 시·군·구 포함)에 허가신청일 이전 계속 3년 주소를 두고 거주하는 농업인 + 3년간 농업경영 증명(법 제5조①1, 시행령 제3조).'; whoSt = res && farm ? 'ok' : 'check'; }
+  else if(type === 'youth'){ who = '청년농어업인(농업인 한정): 허가신청일 기준 설비 소재·연접 읍·면·동에 주소를 두고 실제 거주 + 농업경영 중이면 3년 농업경영·3년 거주 적용 안 함(법 제5조①1 단서, 시행령 제4조).'; whoSt = res && farm ? 'ok' : 'check'; }
+  else if(type === 'coop'){ who = '설비 소재·연접 읍·면·동에 허가신청일 이전 계속 1년 이상 거주하는 주민 10명 이상이 발전사업 목적으로 설립한 협동조합(법 제5조①2, 시행령 제5조). 거주 조합원이 10명 미만이 된 뒤 1년 안에 10명 이상이 안 되면 허가 취소(법 제15조①1). 수익 일부 주민환원 의무(법 제13조⑤, 방법은 시행령 별표 4).'; whoSt = res && farm ? 'ok' : 'check'; }
+  else { who = '재생에너지지구(농촌공간재구조화법 제12조①5)로 지정된 지역에서 하는 농업법인 중 시행령 별표 1 요건을 모두 갖춘 법인(법 제5조①3, 시행령 제6조 — 별표 1 원문 미확보). 수익 일부 주민환원 의무(법 제13조⑤).'; whoSt = (res && farm && zone === 'yes') ? 'ok' : (zone === 'no' ? 'warn' : 'check'); }
+  who += ' 공통: 「전기사업법」 제7조 전기사업 허가를 받은 자만 가능. 결격: 피성년후견인, 파산 후 미복권, 허가취소 후 2년 미경과(법 제5조②).';
+  rows.push([whoSt, '② 사업자 자격 (법 제5조)', who]);
+  if(lease) rows.push(['check', '임차 농지', '농지 임차인은 농지 임대인의 동의를 받아야 함(법 제8조①). 허가기간 안에서 임대차 갱신 요구 시 임대인은 정당한 사유 없이 거절 못 함, 갱신 때 차임·보증금 증액은 5% 이내(법 제18조①②). 임대차가 끝나면 계약 전 상태로 복구(법 제18조④).']);
+  // ③ 절차
+  const brief = [];
+  if(kw >= 300) brief.push(`설비 ${kw.toLocaleString('ko-KR')}kW ≥ 300kW`);
+  if(area >= 10000) brief.push(`부지 ${m2p(area)} ≥ 1만㎡`);
+  rows.push([brief.length ? 'check' : 'info', '③ 주민 의견수렴 (시행령 제8조)', `허가 신청 전 공고 14일 이상(시·군·구와 읍·면·동 홈페이지 또는 지역 일간·지역신문) + 열람. 주민설명회 의무: 300kW 이상 · 부지 1만㎡ 이상 · 공고 중 행정동·리 주민 20명 이상 요구 · 시장·군수·구청장이 필요하다고 할 때. → ${brief.length ? '<b>설명회 필요</b> (' + brief.join(', ') + ')' : (kw || area ? '용량·면적 기준으로는 설명회 의무 아님(주민 요구·지자체 판단 시 개최)' : '용량·면적을 넣으면 설명회 필요 여부 표시')}`]);
+  rows.push(['info', '④ 허가·기간', '허가권자: 부지 소재지 시장·군수·구청장(두 곳 이상이면 면적이 가장 넓은 곳, 시행령 제10조). 신청 후 30일 이내 결정(법 제8조⑤, 농식품부 협의 기간 제외). 허가받으면 농지 타용도 일시사용허가 받은 것으로 봄(법 제10조). 기간: 최초 5년 이내 + 1회 3년 이내 연장, 연장 합계 18년 이내 → 최대 23년(시행령 제7조, 법 제7조 30년 내). 연장 신청은 만료 90일 전까지(시행규칙 제5조).']);
+  rows.push(['info', '⑤ 허가 때 보는 것 (법 제8조③④, 시행령 제11조)', '농기계 운용·일조량 등 영농에 지장 없는 구조·규격 · 영농계획 수행 가능성 · 경관·생태·농지 보전 · 송배전 설비 이용 가능 · 공익상 기준. 지자체는 농업경영 규모·영농경력, 작물별 차광 영향·수확량 저하, 계통, 경관·생태, 주민 의견, 주민환원계획을 보고 부지 면적·발전용량을 제한하거나 구조·간격·작물 등 조건을 붙일 수 있음. 세부 기준은 시행령 별표 2(원문 미확보).']);
+  rows.push(['info', '⑥ 허가 뒤 지킬 것 (법 제13조, 시행령 제16~20조)', '영농계획대로 매년 농업생산활동(일시중단 사유는 별표 3) · 재배 제한 작물 금지(고시) · 설비 정기점검 매년 1회 이상(시행규칙 제8조) · 작물·생산량·판매 실적, 영농계획, 설비 점검 자료 작성 후 5년 보관 · 지자체가 매년 1회 이상 이행 확인(농업경영정보 등록 확인, 전력거래·농지대장·현장·원격탐사).']);
+  rows.push(['warn', '⑦ 위반 시', '허가 없이 사업·부정 허가: 5년 이하 징역 또는 5천만원 이하 벌금(법 제29조). 영농 의무 시정명령 불이행: 과징금 5억원(위반 이익 3배가 5억원 넘으면 그 금액) 이내(법 제16조). 설비 점검 안 함·영농 지장 설비 등: 과태료 500만원 이하(법 제30조). 허가 취소 시 원상회복 명령·대집행 가능(법 제15조②).']);
+  rows.push(['info', '⑧ 신청 서류 (시행규칙 제2조)', '허가 신청서(별지 제1호) + 발전설비계획·영농계획 등 별표 서류(원문 미확보) + 농지법 일시사용허가 관련 서류(법 제10조②). 지자체가 행정정보로 확인: 주민등록표 등본·초본(법인은 법인 등기사항증명서), 토지 등기사항증명서, 지적도 또는 임야도, 토지이용계획정보, 농업경영체등록확인서.']);
+  const col = { info: ['#EEF2F8', '#1E2B4F', '참고'], ok: ['#E8F5E9', '#2E7D32', '충족'], check: ['#FFF8E1', '#8D6E00', '확인'], warn: ['#FDECEA', '#B3261E', '불가·주의'] };
+  const verdict = siteSt === 'warn' || whoSt === 'warn' ? 'warn' : (siteSt === 'ok' && whoSt === 'ok' ? 'ok' : 'check');
+  const vTxt = { ok: '부지·사업자 조건 충족 (별표 세부 기준은 별도 확인)', check: '조건부 — 아래 확인 항목을 채워야 판정', warn: '현재 조건으로는 불가' }[verdict];
+  box.innerHTML = `<span id="agriHasLand" style="display:none">${L ? '1' : ''}</span>
+    <div style="padding:8px 10px;border-radius:8px;background:${col[verdict][0]};color:${col[verdict][1]};font-weight:700;font-size:14px;margin-bottom:6px;">영농형 태양광: ${vTxt}</div>
+    ${rows.map(r => `<div style="border:1px solid #E1E5EC;border-left:4px solid ${col[r[0]][1]};border-radius:6px;padding:6px 8px;margin-bottom:5px;font-size:12.5px;line-height:1.5;"><b>${r[1]}</b> <span style="font-size:11px;background:${col[r[0]][0]};color:${col[r[0]][1]};padding:0 5px;border-radius:8px;">${col[r[0]][2]}</span><div style="color:#3A3A3C;margin-top:2px;">${r[2]}</div></div>`).join('')}
+    <p class="hint" style="font-size:11.5px;">시행령 별표 1~9(농업법인 요건, 허가 세부 기준, 준수사항 세부 기준, 허가취소·과징금 기준 등)와 시행규칙 별표(구비서류)는 원문을 받지 못해 판정에 넣지 않았습니다. 언론에 나온 차광률·구조물 높이·영농 80% 같은 수치는 별표 원문 확인 전이라 쓰지 않았습니다. 문의: 농림축산식품부 농촌에너지정책과 044-201-2852, 2853(법률 원문 표기).</p>`;
+}
+
+function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} try{ const k = (lastParcelPnu || '') + '|' + (lastLandInfo ? (lastLandInfo.jimok + lastLandInfo.area + (lastLandInfo.uses || []).length) : ''); if(k !== agriLastKey){ agriLastKey = k; const ar = document.getElementById('agArea'); if(ar && !ar.dataset.user) ar.value = ''; agriRender(); } }catch(e){} try{ sumModeApply(); }catch(e){} try{ csBriefApply(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks', agri: 'agriHasLand' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
+window.addEventListener('DOMContentLoaded', () => { try{ document.body.classList.add('gs-apple'); }catch(e){} let t = 'land'; try{ const v = localStorage.getItem('solarCsTab'); if(['land', 'kepco', 'bld', 'site', 'links', 'agri'].includes(v)) t = v; }catch(e){} csTab(t); setInterval(csTabMarks, 700); });
 function switchRailTab(paneId){
   document.querySelectorAll('#railTabs .rail-tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-pane') === paneId));
   document.querySelectorAll('.rail > .rail-pane').forEach(p => p.classList.toggle('active', p.id === paneId));
