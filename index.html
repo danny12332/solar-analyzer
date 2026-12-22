@@ -854,12 +854,18 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
   #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td.num{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;}
   #railPaneConsult.cs-brief #kepcoResult .kp-okblock .ref-table td.num b{font-size:15px;font-weight:800;}
   #railPaneConsult.cs-brief #kepcoResult .kp-okblock details{font-size:12.5px !important;}
-  /* 2026-12-22c: 한전 용량 탭을 볼 때는 왼쪽 칸을 넓혀 결과 표·문구가 잘리지 않게(넓은 화면 3칸 구성) + 그래도 넘치면 가로 스크롤 */
-  @media (min-width:1280px){
-    body[data-rail="railPaneConsult"]:has(#railPaneConsult[data-cs-tab="kepco"]) .app-grid{grid-template-columns:clamp(400px,33vw,480px) minmax(0,1fr) minmax(320px,380px) !important;}
-  }
+  /* 2026-12-22d: 한전 결과는 왼쪽 칸을 넓히지 않고(22c 되돌림, 지도 크기 유지) 칸 폭 안에 맞춤 — 표 칸 여백·글자를 줄이고 머리글·이름은 줄바꿈 허용 */
   #railPaneConsult #kepcoResult{max-width:100%;overflow-x:auto;}
-  #railPaneConsult #kepcoResult .ref-table td.num, #railPaneConsult #kepcoResult .ref-table th{white-space:nowrap;}
+  #railPaneConsult #kepcoResult .ref-table{width:100% !important;table-layout:auto;}
+  #railPaneConsult #kepcoResult .ref-table th{white-space:normal !important;word-break:keep-all;font-size:11.5px !important;padding:4px 3px !important;line-height:1.25 !important;}
+  #railPaneConsult #kepcoResult .ref-table td{padding:4px 3px !important;word-break:keep-all;}
+  #railPaneConsult #kepcoResult .ref-table td.num{white-space:nowrap;font-size:13px !important;}
+  #railPaneConsult #kepcoResult .ref-table td.num b{font-size:13.5px !important;}
+  #railPaneConsult #kepcoResult .kp-okblock{padding-left:8px !important;padding-right:8px !important;overflow-wrap:anywhere;}
+  /* 2026-12-22d: 여러 필지 리포트가 지도 아래에 붙어도 지도는 원래 크기 그대로 — 가운데 칸 안에서 스크롤해서 리포트를 봄 */
+  @media (min-width:1280px){
+    body.cs1[data-rail="railPaneConsult"] .main-col:has(> #multiWrap) #mapEmbedWrap{flex:0 0 auto !important;height:calc(100% - var(--csq-h, 112px) - 14px);min-height:340px;}
+  }
 </style>
   <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=de36da69d21e4e4b2fa5a454db03c557&libraries=services"></script>
 </head>
@@ -1834,7 +1840,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-22c';
+const APP_VERSION = '2026-12-22d';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2835,7 +2841,7 @@ function agriRender(){
     <p class="hint" style="font-size:11.5px;">시행령 별표 1~9(농업법인 요건, 허가 세부 기준, 준수사항 세부 기준, 허가취소·과징금 기준 등)와 시행규칙 별표(구비서류)는 원문을 받지 못해 판정에 넣지 않았습니다. 언론에 나온 차광률·구조물 높이·영농 80% 같은 수치는 별표 원문 확인 전이라 쓰지 않았습니다. 문의: 농림축산식품부 농촌에너지정책과 044-201-2852, 2853(법률 원문 표기).</p>`;
 }
 
-function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} try{ const k = (lastParcelPnu || '') + '|' + (lastLandInfo ? (lastLandInfo.jimok + lastLandInfo.area + (lastLandInfo.uses || []).length) : ''); if(k !== agriLastKey){ agriLastKey = k; const ar = document.getElementById('agArea'); if(ar && !ar.dataset.user) ar.value = ''; agriRender(); } }catch(e){} try{ sumModeApply(); }catch(e){} try{ csBriefApply(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks', agri: 'agriHasLand' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
+function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} try{ const q = document.getElementById('csQuick'); if(q && q.offsetHeight) document.body.style.setProperty('--csq-h', q.offsetHeight + 'px'); }catch(e){} try{ const k = (lastParcelPnu || '') + '|' + (lastLandInfo ? (lastLandInfo.jimok + lastLandInfo.area + (lastLandInfo.uses || []).length) : ''); if(k !== agriLastKey){ agriLastKey = k; const ar = document.getElementById('agArea'); if(ar && !ar.dataset.user) ar.value = ''; agriRender(); } }catch(e){} try{ sumModeApply(); }catch(e){} try{ csBriefApply(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks', agri: 'agriHasLand' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
 window.addEventListener('DOMContentLoaded', () => { try{ document.body.classList.add('gs-apple'); }catch(e){} let t = 'land'; try{ const v = localStorage.getItem('solarCsTab'); if(['land', 'kepco', 'bld', 'site', 'links', 'agri'].includes(v)) t = v; }catch(e){} csTab(t); setInterval(csTabMarks, 700); });
 function switchRailTab(paneId){
   document.querySelectorAll('#railTabs .rail-tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-pane') === paneId));
