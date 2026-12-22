@@ -1828,7 +1828,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-22a';
+const APP_VERSION = '2026-12-22b';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -8310,6 +8310,40 @@ function s4RegH(ed){ try{ const r = bldHeightFor(ed); const h = r && parseFloat(
 // 토지 배치인지(건물 상자를 세우지 않음): 직접 고른 값(ed.s4Base) → 토지 유형 배치 → 이 주소에 건물(필지 안 건물 도형·건축물대장)이 없으면 토지
 function s4IsLand(ed){ if(ed.s4Base === 'land') return true; if(ed.s4Base === 'bld') return false; if(ed.type === 'ground') return true; try{ if(typeof isBuildingSite === 'function' && !isBuildingSite()) return true; }catch(e){} return false; }
 // ---- 장면 자료: 같은 원점·같은 위도 기준 미터 좌표(x 동, y 북) ----
+/* 2026-12-22: 주변 건물 높이를 건축물대장 표제부 높이(heit)로 — 도로명주소 건물도형(LT_C_SPBD)의 층수×3.3m는 공장처럼 층고가 높은 건물을 크게 낮게 잡음
+   (실측 예: 인천 남동구 남촌동 613-13 (주)신광 — 도형 1층(3.3m) / 대장 1층 높이 12.7m). 건물관리번호(bd_mgt_sn) 앞 19자리 = 지번(PNU) → Worker /bldrgst로 그 지번 표제부를 받아
+   같은 지상층수 동의 높이(여럿이면 가장 높은 값), 층수가 맞는 동이 없고 높이 있는 동이 하나면 그 값. 대장 높이가 0·없으면 예전처럼 층수×층고. 설치 건물 경계에서 60m 안 건물만, 지번 25곳까지 조회. */
+const NBREG = { cache: {}, wait: new Set(), busy: false };
+function nbRegLot(sn){ sn = String(sn || ''); return /^\d{19}/.test(sn) ? sn.slice(0, 19) : ''; }
+function nbRegHeight(sn, fl){
+  const k = nbRegLot(sn); const items = k && NBREG.cache[k]; if(!items || !items.length) return null;
+  const hs = items.filter(it => it.h > 0); if(!hs.length) return null;
+  const same = fl > 0 ? hs.filter(it => it.fl === fl) : [];
+  if(same.length){ const H = Math.max(...same.map(it => it.h)); return { H, src: `건축물대장 높이 ${H}m (지상 ${fl}층 동${same.length > 1 ? ' 중 가장 높은 값' : ''})`, short: `대장 ${H}m` }; }
+  if(hs.length === 1) return { H: hs[0].h, src: `건축물대장 높이 ${hs[0].h}m (같은 지번 동 1개)`, short: `대장 ${hs[0].h}m` };
+  return null;
+}
+function nbRegNeed(sn, P, B){
+  const k = nbRegLot(sn); if(!k || k in NBREG.cache || NBREG.wait.has(k)) return;
+  const near = B.some(b => b.P && P.some(p => distToPolygonBoundary(p, b.P) <= 60 || pointInPolygonXY(p, b.P)));
+  if(!near || Object.keys(NBREG.cache).length + NBREG.wait.size >= 25) return;
+  NBREG.wait.add(k); setTimeout(nbRegRun, 0);
+}
+async function nbRegRun(){
+  if(NBREG.busy) return; NBREG.busy = true; let got = 0;
+  try{
+    while(NBREG.wait.size){
+      const k = NBREG.wait.values().next().value; NBREG.wait.delete(k);
+      try{
+        const r = await fetch(`https://rough-moon-e02c.ruwk66.workers.dev/bldrgst?code=${k.slice(0, 10)}&isMountain=${k[10] === '2' ? 1 : 0}&bobn=${+k.slice(11, 15)}&bubn=${+k.slice(15, 19)}`);
+        const j = r.ok ? await r.json() : {};
+        NBREG.cache[k] = (j.items || []).map(it => ({ h: parseFloat(it.heit) || 0, fl: parseInt(it.grndFlrCnt, 10) || 0, nm: String(it.bldNm || '') }));
+        if(NBREG.cache[k].some(it => it.h > 0)) got++;
+      }catch(e){ NBREG.cache[k] = []; }
+    }
+  } finally { NBREG.busy = false; }
+  if(got && (document.getElementById('wbShade') || {}).open){ try{ s4Rebuild(); }catch(e){} }
+}
 function s4Data(){
   const eds = layoutRegistry.filter(ed => ed.boundary && ed.boundary.length >= 3 && ed.modules && ed.modules.length);
   if(!eds.length) return null;
@@ -8330,11 +8364,13 @@ function s4Data(){
   const nb = []; const fh = parseFloat((document.getElementById('s4FloorH') || {}).value) || 3.3, nd = parseFloat((document.getElementById('s4NbDef') || {}).value) || 0;
   const inside = P => { const c = { x: P.reduce((a, p) => a + p.x, 0) / P.length, y: P.reduce((a, p) => a + p.y, 0) / P.length }; return B.some(b => pointInPolygonXY(c, b.P)); };
   if((document.getElementById('s4Nb') || {}).checked !== false){
-    (parcelBuildings || []).forEach(pb => { if(!pb.path || pb.path.length < 3) return; const P = pb.path.map(XY); if(inside(P)) return; const key = xbKey(pb.path); const man = XB.nbH[key]; nb.push({ P, key, manual: man != null, H: man != null ? man : defH, src: man != null ? '직접 입력' : '필지 안 건물(가정)', short: man != null ? '직접' : '가정' }); });
+    (parcelBuildings || []).forEach(pb => { if(!pb.path || pb.path.length < 3) return; const P = pb.path.map(XY); if(inside(P)) return; const key = xbKey(pb.path); const man = XB.nbH[key]; const fl = parseInt(pb.floors, 10); const rg = man == null ? nbRegHeight(pb.sn, fl) : null; if(man == null && !rg && pb.sn) nbRegNeed(pb.sn, P, B);
+      nb.push({ P, key, manual: man != null, H: man != null ? man : (rg ? rg.H : (fl > 0 ? fl * fh : defH)), src: man != null ? '직접 입력' : (rg ? rg.src : (fl > 0 ? `${fl}층 × ${fh}m` : '필지 안 건물(가정)')), short: man != null ? '직접' : (rg ? rg.short : (fl > 0 ? `${fl}층` : '가정')) }); });
     const feats = (typeof autoSite !== 'undefined' && autoSite.houses && autoSite.houses.feats) || [];
     feats.forEach(f => { const r = parseVworldGeom(f.geometry || (f.properties && f.properties.ag_geom)); if(!r || r.length < 3) return; const P = r.map(v => XY(new kakao.maps.LatLng(v.lat, v.lng))); if(inside(P)) return;
       const fl = parseInt((f.properties || {}).gro_flo_co, 10); const key = xbKey(r.map(v => new kakao.maps.LatLng(v.lat, v.lng))); const man = XB.nbH[key];
-      nb.push({ P, key, manual: man != null, H: man != null ? man : (fl > 0 ? fl * fh : nd), src: man != null ? '직접 입력' : (fl > 0 ? `${fl}층 × ${fh}m` : '층수 없음(가정)'), short: man != null ? '직접' : (fl > 0 ? `${fl}층` : '가정') }); });
+      const sn = String((f.properties || {}).bd_mgt_sn || (f.properties || {}).BD_MGT_SN || ''); const rg = man == null ? nbRegHeight(sn, fl) : null; if(man == null && !rg && sn) nbRegNeed(sn, P, B);
+      nb.push({ P, key, manual: man != null, H: man != null ? man : (rg ? rg.H : (fl > 0 ? fl * fh : nd)), src: man != null ? '직접 입력' : (rg ? rg.src : (fl > 0 ? `${fl}층 × ${fh}m` : '층수 없음(가정)')), short: man != null ? '직접' : (rg ? rg.short : (fl > 0 ? `${fl}층` : '가정')) }); });
   }
   // 직접 넣은 건물(미건축·자료에 없는 건물)은 '주변 건물' 체크와 상관없이 항상 계산
   XB.list.forEach(x => { if(!(x.h > 0 && x.w > 0 && x.d > 0)) return; const g = xbGeom(x);
@@ -12955,7 +12991,7 @@ async function loadParcelBuildings(parcelPath){
     if(off0.dx || off0.dy){ const moved = offsetPath(path, off0); path.length = 0; moved.forEach(q => path.push(q)); }
     const name = [props.buld_nm || props.BULD_NM || '', props.buld_nm_dc || props.BULD_NM_DC || ''].filter(Boolean).join(' ').trim();
     const floors = props.gro_flo_co || props.GRO_FLO_CO || '';
-    const entry = { path, name, floors, poly: null, area: shoelaceArea(path) };
+    const entry = { path, name, floors, sn: String(props.bd_mgt_sn || props.BD_MGT_SN || ''), poly: null, area: shoelaceArea(path) };
     const poly = makeParcelBldPoly(entry);
     shapes.push(poly);
     parcelBuildings.push(entry);
