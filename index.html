@@ -1840,7 +1840,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-22f';
+const APP_VERSION = '2026-12-22h';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3094,7 +3094,28 @@ async function showParcelBoundary(){
       statusEl.style.color = '#b3402a';
       return;
     }
-    const feat = features[0];
+    let feat = features[0];
+    /* 2026-12-22h: 주소 좌표가 다른 필지 위에 찍히는 경우(실측: 인천 강화군 양도면 인산리 산 232-1 → 카카오 좌표가 인산리 355-1(대) 안) —
+       검색한 지번과 좌표 위 필지의 지번이 다르면 검색한 지번의 PNU로 연속지적도를 다시 찾아 그 필지를 씀 */
+    let pnuFixNote = '';
+    try{
+      const pj = parseAddressParts(lastJibunAddress || '');
+      const p0 = String((feat.properties || {}).pnu || '');
+      if(pj && /^\d{19}$/.test(p0)){
+        const want = (pj.isMountain ? '2' : '1') + String(pj.bobn).padStart(4, '0') + String(pj.bubn || 0).padStart(4, '0');
+        if(p0.slice(10) !== want){
+          const codes = [];
+          try{ await loadBjdong(); const f = findBjdongCode(pj.dongText); if(f && f.hit && f.hit.code) codes.push(String(f.hit.code)); }catch(e){}
+          if(!codes.includes(p0.slice(0, 10))) codes.push(p0.slice(0, 10));
+          for(const code of codes){
+            const pnu2 = code + want;
+            const d2 = await vworldJsonp({ service: 'data', version: '2.0', request: 'GetFeature', format: 'json', errorformat: 'json', size: '1', page: '1', data: 'LP_PA_CBND_BUBUN', attrFilter: 'pnu:=:' + pnu2, columns: 'pnu,jibun,ag_geom,addr', geometry: 'true', attribute: 'true', crs: 'EPSG:4326', domain: VWORLD_DOMAIN, key: VWORLD_KEY }, 12000).catch(() => null);
+            const f2 = d2 && d2.response && d2.response.status === 'OK' && d2.response.result && d2.response.result.featureCollection && d2.response.result.featureCollection.features;
+            if(f2 && f2.length){ const oldJ = String((feat.properties || {}).addr || (feat.properties || {}).jibun || p0); feat = f2[0]; pnuFixNote = ` (주소 좌표는 ${oldJ} 위에 찍혀 있어, 검색한 지번의 필지로 바로잡음)`; break; }
+          }
+        }
+      }
+    }catch(e){ console.warn('pnu fix', e); }
     const props = feat.properties || {};
     const path = parseVworldGeom(feat.geometry) || parseVworldGeom(props.ag_geom);
     if(!path || path.length < 3){
@@ -3117,7 +3138,8 @@ async function showParcelBoundary(){
     try { applyParcelToForm(props, kakaoPath); } catch(e){ console.warn('form autofill', e); }
     try { loadParcelBuildings(kakaoPath); } catch(e){ console.warn('parcel buildings', e); }
 
-    statusEl.textContent = `✅ ${props.addr || props.jibun || ''} 필지 경계를 표시했습니다 (국토교통부 연속지적도 기준, PNU ${props.pnu || '-'}).`;
+    statusEl.textContent = `✅ ${props.addr || props.jibun || ''} 필지 경계를 표시했습니다 (국토교통부 연속지적도 기준, PNU ${props.pnu || '-'}).` + pnuFixNote;
+    if(pnuFixNote){ try{ const cy = kakaoPath.reduce((t, q) => t + q.getLat(), 0) / kakaoPath.length, cx = kakaoPath.reduce((t, q) => t + q.getLng(), 0) / kakaoPath.length; const c = new kakao.maps.LatLng(cy, cx); lastLatLng = c; if(kakaoMarker) kakaoMarker.setPosition(c); const bb = new kakao.maps.LatLngBounds(); kakaoPath.forEach(q => bb.extend(q)); map.setBounds(bb); }catch(e){} }
     statusEl.style.color = 'var(--ink-soft)';
   }catch(err){
     console.error(err);
@@ -15336,7 +15358,7 @@ const KEPCO_WORKER = 'https://rough-moon-e02c.ruwk66.workers.dev';
 let kepcoExtSeq = 0; const kepcoExtWait = {};
 window.addEventListener('message', ev => { if(ev.source !== window || !ev.data || ev.data.gsKepco !== 'res') return; const w = kepcoExtWait[ev.data.id]; if(w){ delete kepcoExtWait[ev.data.id]; w(ev.data.res); } });
 /* 확장 프로그램 설치 안내(2026-11-30): 웹사이트가 크롬 확장 프로그램을 자동 설치할 수는 없음(크롬 보안 정책) → 없으면 받기·설치 순서 안내, 있으면 사용 중 표시 */
-const KEPCO_EXT_LATEST = '1.1.0';
+const KEPCO_EXT_LATEST = '1.2.0';
 function kepcoExtNoteRender(){
   const el = document.getElementById('kepcoExtNote'); if(!el) return;
   const v = kepcoExtVer(); const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent);
