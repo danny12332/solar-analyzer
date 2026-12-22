@@ -1840,7 +1840,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-22d';
+const APP_VERSION = '2026-12-22e';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2877,10 +2877,24 @@ function layoutSearch(){
 }
 // 2026-12-17c: 새 주소를 조회하면 핵심 요약(오른쪽 칸)·왼쪽 조회 결과·가운데 칸·페이지의 스크롤을 맨 위로(이전 조회에서 내려 둔 위치가 남지 않게)
 function csScrollTop(){ try{ ['#csRight', '.rail', '.main-col', '#resultsWrap', '#kepcoResult', '#landInfoPanel', '#bldrgstResult', '#railPaneConsult'].forEach(q => document.querySelectorAll(q).forEach(el => { if(el.scrollTop) el.scrollTop = 0; })); if(document.body.getAttribute('data-rail') === 'railPaneConsult' && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0); }catch(e){} }
+/* 2026-12-22e: 새 주소를 조회하면 컨설팅 화면을 처음 상태로 — 여러 필지 리포트·지도 번호/경계, 이전 주소의 한전·대장·토지이용 결과, 핵심 요약 카드가 남지 않게.
+   (배치도 탭의 배치·제안서 편집 내용은 그대로 — 전체를 비우려면 F5 새 작업) */
+const CS_INIT_HTML = {};
+window.addEventListener('DOMContentLoaded', () => { ['resultsWrap', 'kepcoResult', 'bldrgstResult', 'landInfoPanel', 'eumStatus', 'multiStatus', 'contactPanel'].forEach(id => { const el = document.getElementById(id); if(el) CS_INIT_HTML[id] = el.innerHTML; }); });
+function csResetForNewAddress(){
+  try{ multiMapClear(); }catch(e){}
+  multiReport = null;
+  const mw = document.getElementById('multiWrap'); if(mw) mw.remove();
+  Object.keys(CS_INIT_HTML).forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = CS_INIT_HTML[id]; });
+  lastBldrgst = null; lastKepcoSummary = null; lastLandInfo = null;
+  try{ const ar = document.getElementById('agArea'); if(ar){ ar.value = ''; ar.dataset.user = ''; } }catch(e){}
+  try{ csQuickUpdate(); csTabMarks(); }catch(e){}
+}
 function lookupAddress(autoOpen){
   const addr = document.getElementById('siteAddress').value.trim();
   if(!addr){ return; }
   csScrollTop();
+  try{ csResetForNewAddress(); }catch(e){ console.warn('csReset', e); }
   lastJibunAddress = null; lastRoadAddress = null; // 새 주소 검색 — 이전 주소의 지번이 남아 한전 조회에 쓰이지 않게(2026-11-26)
   const la = document.getElementById('layAddress'); if(la && la.value.trim() !== addr) la.value = addr;
   if(typeof window.hideAddrSuggest === 'function') window.hideAddrSuggest(); // 주소 추천 목록 닫기
