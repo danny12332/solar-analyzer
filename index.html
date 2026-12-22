@@ -1840,7 +1840,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-22e';
+const APP_VERSION = '2026-12-22f';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -15627,7 +15627,22 @@ async function checkKepcoCapacityInner(){
       return;
     }
     kepcoLooseNote = kepcoRoadNote; kepcoRoadNote = '';
-    const { hit, loose, ambiguous: looseAmb, count: looseCount } = findBjdongCode(parsed.dongText);
+    let { hit, loose, ambiguous: looseAmb, count: looseCount } = findBjdongCode(parsed.dongText);
+    // 2026-12-22f: 오타 주소(예: "기도 연천군 백학면 두현라")도 법정동을 찾아 조회 — 넓게 알아보기(addrGuessRegion), 그래도 없으면 마지막 낱말 끝 글자를 리·동·가로 바꿔 한 곳만 맞을 때
+    if(!hit){
+      let g = null, how = '';
+      try{ g = addrGuessRegion(parsed.dongText); }catch(e){}
+      if(!(g && g.name)){
+        const toks = parsed.dongText.trim().split(/\s+/); const last = toks[toks.length - 1] || '';
+        if(last.length >= 2 && !/[리동가]$/.test(last)){
+          const found = [];
+          ['리', '동', '가'].forEach(ch => { try{ const t = toks.slice(0, -1).concat(last.slice(0, -1) + ch).join(' '); const g2 = addrGuessRegion(t); if(g2 && g2.name) found.push(g2); }catch(e){} });
+          const uniq = [...new Map(found.map(x => [x.name, x])).values()];
+          if(uniq.length === 1){ g = uniq[0]; how = ' (마지막 글자 오타로 보고 고침)'; }
+        }
+      }
+      if(g && g.name){ const r2 = findBjdongCode(g.name); if(r2 && r2.hit){ hit = r2.hit; loose = false; kepcoLooseNote = (kepcoLooseNote ? kepcoLooseNote + ' ' : '') + `ℹ 입력한 "${escLand(parsed.dongText)}"을(를) <b>"${escLand(r2.hit.name)}"</b>(으)로 알아보고 조회했습니다${how} — 맞는지 확인하세요.`; } }
+    }
     if(hit && loose){
       kepcoLooseNote = (kepcoLooseNote ? kepcoLooseNote + ' ' : '') + `ℹ "${parsed.dongText}"은(는) 한전ON 법정동 목록에 없어 동 이름으로 찾은 <b>"${hit.name}"</b>으로 조회했습니다(행정구역 개편으로 구·시 이름이 다른 경우).${looseAmb ? ` 같은 이름의 동이 ${looseCount}곳이라 첫 번째를 썼으니 결과의 변전소·선로가 이 위치와 맞는지 확인하세요.` : ''}`;
     }
