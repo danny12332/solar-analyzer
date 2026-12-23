@@ -1258,7 +1258,8 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <button type="button" class="preset-btn" id="addSpaceBtn2" onclick="toggleAddSpaceMode()" style="background:#E3F3E8;border-color:#0B5A2A;color:#0B5A2A;font-weight:700;" title="② 배치 유형을 먼저 고른 뒤, 모듈을 더 넣을 공간의 모서리를 지도에서 차례로 클릭해 그리면 그 공간 안에 그 유형으로 바로 배치됩니다(기존 배치 유지, 별도 동)">➕ 추가 공간 배치</button>
           <button type="button" class="preset-btn" id="traceBtn" onclick="toggleTraceMode()" title="위성사진의 건물(지붕) 모서리를 차례로 클릭해 따라 그립니다. 선이 직각·처음 변과 평행하게 자동 보정되고, 첫 점을 다시 누르거나 더블클릭하면 완성. 오른쪽 클릭 = 마지막 점 취소">✏ 건물 따라 그리기</button>
           <button type="button" class="preset-btn wb-more" id="fitBtn" onclick="startFitOutline()" title="잡힌 테두리를 클릭으로 옮기고(테두리 안 클릭 → 옮길 곳 클릭) 회전·크기 버튼으로 위성사진 건물에 맞춥니다" style="background:#FFD23F;border-color:#E8B800;">✋ 외곽선 맞추기</button>
-          <button type="button" class="preset-btn wb-more" id="rect3Btn" onclick="toggleGeomTool('rect3')" title="직사각형 지붕: 위성사진에서 지붕 모서리 2개(한 변)를 클릭하고, 반대편 변 위 아무 곳을 클릭하면 정확한 직사각형 경계가 만들어집니다">▭ 3점 사각형</button>
+          <button type="button" class="preset-btn" id="rect3Btn" onclick="toggleGeomTool('rect3')" title="직사각형 지붕을 도면 치수대로: 가로·세로(m)를 적고 ① 지붕 모서리 → ② 가로 변이 뻗는 방향(같은 변 위 아무 곳) → ③ 지붕 안쪽을 클릭하면 적은 치수 그대로의 직사각형 경계가 됩니다. 치수를 비우면 클릭한 세 점대로(3점 사각형). 건물도형이 여러 지붕을 합친 모양일 때 지붕마다 하나씩 그려 배치하세요(12-2117 CAD 비교)">▭ 치수 사각형</button>
+          <label class="preset-btn" style="cursor:default;display:inline-flex;align-items:center;gap:3px;" title="도면·건축물대장의 지붕 치수(m). 비우면 클릭한 점대로">가로<input id="rectW" type="number" min="0" step="0.1" placeholder="m" style="width:52px;padding:1px 3px;font-size:11.5px;">×세로<input id="rectL" type="number" min="0" step="0.1" placeholder="m" style="width:52px;padding:1px 3px;font-size:11.5px;"></label>
           <button type="button" class="preset-btn wb-more" id="align2Btn" onclick="toggleGeomTool('align2')" title="잡힌 테두리가 위치·각도·크기가 다를 때: 테두리 꼭짓점 → 위성사진의 같은 모서리, 다른 꼭짓점 → 위성사진의 같은 모서리 순서로 4번 클릭하면 테두리 전체가 이동·회전·확대되어 맞춰집니다">📌 2점 맞춤</button>
           <button type="button" class="preset-btn" id="buildingBtn" onclick="toggleBuildingPickMode()" title="건물을 클릭하면 공식 건물 외곽선(도로명주소 건물도형)을 경계로 사용">🏢 건물 자동 선택</button>
           <button type="button" class="preset-btn" onclick="startBuildingEdit()" title="잡힌 경계의 꼭짓점을 끌어 위성사진에 맞춥니다">↔ 꼭짓점 조정</button>
@@ -1300,7 +1301,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <div id="maxfillRule" style="flex-basis:100%;font-size:11.5px;color:#7A4E05;background:#FFF4DC;border:1px solid #F0C36D;border-radius:6px;padding:5px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;" title="최대 배치 규칙: 건물 축(용마루) 방위각이 동서(90°)에서 ±45° 안이면 남북지붕(면이 남·북을 봄), 아니면 동서지붕. 각 지붕에 쓸 유형군을 고르면 그 군 안에서 설치기준(틀·열 간격·이격)대로 가장 많이 들어가는 단 수를 고릅니다">
             <b>최대 배치 규칙</b>
             <label>남북지붕 → <select id="maxNS" onchange="saveMaxRule()" style="font-size:11.5px;padding:1px 3px;"><option value="wondan3">원단 3단</option><option value="wondan2">원단 2단</option><option value="wondan4">원단 4단</option><option value="wondan5">원단 5단</option><option value="wondan32">원단 3+2(남3·북2)</option><option value="wondan43">원단 4+3(남4·북3)</option><option value="wondan">원단 2~5단 중 최대</option><option value="wondanmix">원단 남북 조합(3+2·4+3 등) 포함 최대</option><option value="insamflat2">인삼밭 2단 플랫</option><option value="insamflat1">인삼밭 1단 플랫</option><option value="insamflat">인삼밭 플랫 1·2단 중 최대</option><option value="both">모두 비교(최대)</option></select></label>
-            <label>동서지붕 → <select id="maxEW" onchange="saveMaxRule()" style="font-size:11.5px;padding:1px 3px;"><option value="wondan3">원단 3단</option><option value="wondan2">원단 2단</option><option value="wondan4">원단 4단</option><option value="wondan5">원단 5단</option><option value="wondan">원단 2~5단 중 최대</option><option value="insamflat2" selected>인삼밭 2단 플랫</option><option value="insamflat1">인삼밭 1단 플랫</option><option value="insamflat">인삼밭 플랫 1·2단 중 최대</option><option value="both">모두 비교(최대)</option></select></label>
+            <label>동서지붕 → <select id="maxEW" onchange="saveMaxRule()" style="font-size:11.5px;padding:1px 3px;"><option value="wondan3">원단 3단</option><option value="wondan2">원단 2단</option><option value="wondan4">원단 4단</option><option value="wondan5">원단 5단</option><option value="wondan">원단 2~5단 중 최대</option><option value="insamflat2">인삼밭 2단 플랫</option><option value="insamflat1">인삼밭 1단 플랫</option><option value="insamflat" selected>인삼밭 플랫 1·2단 중 최대</option><option value="both">모두 비교(최대)</option></select></label>
           </div>
           <div class="bar-break"></div>
           <span class="grp">토지</span>
@@ -1840,7 +1841,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-22h';
+const APP_VERSION = '2026-12-23a';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2733,7 +2734,7 @@ function csQuickUpdate(){
   try{
     const K = (typeof lastKepcoSummary !== 'undefined') ? lastKepcoSummary : null;
     if(!K) set('csqKepco', '—', '아직 조회 전');
-    else if(K.failed || !K.lines || !K.lines.length) set('csqKepco', '조회 실패', String(K.reason || '한전 용량 칸에서 확인').slice(0, 60), 'bad');
+    else if(K.failed || !K.lines || !K.lines.length) set('csqKepco', K.noData ? '계통정보 없음' : '조회 실패', String(K.reason || '한전 용량 칸에서 확인').slice(0, 60), 'bad');
     else { const a = K.lines[0], okAny = K.lines.some(l => l.ok);
       const nf = v => Number.isFinite(v) ? Math.round(v).toLocaleString('ko-KR') : '-';
       set('csqKepco', okAny ? '여유' : '부족', `${a.subst}변전소 · #${a.mtr} MTR · ${a.dl}DL · 배전선로 여유 ${nf(a.vol3)}kW${K.lines.length > 1 ? ` · 외 ${K.lines.length - 1}개 선로` : ''}${K.jibun ? ` (조회지번 ${K.jibun})` : ''}${K.guides && K.guides.length ? ' · ⚠ 계통 보강 안내 있음(한전 용량 탭)' : ''}`, okAny ? 'ok' : 'bad'); }
@@ -12596,7 +12597,7 @@ function toggleGeomTool(kind){
   geomTool = { kind, pts: [], lat0: null, preview: null, line: null, marks: [], base: kind === 'align2' ? lastAreaPolygonPath.slice() : null, name: currentBoundaryName || '' };
   st.style.color = 'var(--ink-soft)';
   st.textContent = kind === 'rect3'
-    ? '▭ 3점 사각형: ① 지붕 모서리 하나 → ② 같은 변의 다른 모서리 → ③ 반대편 변 위 아무 곳을 클릭하세요. 지도를 최대한 확대하면 더 정확합니다. (취소: Esc 또는 버튼 다시)'
+    ? ((rect3Dims().w || rect3Dims().l) ? `▭ 치수 사각형(가로 ${rect3Dims().w || '클릭'}m × 세로 ${rect3Dims().l || '클릭'}m): ① 지붕 모서리 하나 → ② 가로 변이 뻗는 방향(같은 변 위 아무 곳) → ③ 지붕 안쪽을 클릭하세요. (취소: Esc 또는 버튼 다시)` : '▭ 3점 사각형: ① 지붕 모서리 하나 → ② 같은 변의 다른 모서리 → ③ 반대편 변 위 아무 곳을 클릭하세요. 가로·세로 칸에 치수를 적으면 그 치수 그대로 만듭니다. (취소: Esc 또는 버튼 다시)')
     : '📌 2점 맞춤: ① 분홍 테두리의 꼭짓점(가까운 꼭짓점에 자동으로 붙음) → ② 위성사진에서 그 꼭짓점이 있어야 할 지붕 모서리 → ③ 테두리의 다른 꼭짓점(멀리 떨어진 것일수록 정확) → ④ 위성사진의 그 모서리. 4번 클릭하면 테두리가 이동·회전·크기까지 맞춰집니다. (취소: Esc 또는 버튼 다시)';
 }
 function geomToolCancel(){
@@ -12610,10 +12611,15 @@ function geomMark(ll, color){
   const o = new kakao.maps.CustomOverlay({ position: ll, content: `<div style="width:12px;height:12px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.6);"></div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 60 });
   o.setMap(map); geomTool.marks.push(o);
 }
+function rect3Dims(){ const f = id => { const v = parseFloat((document.getElementById(id) || {}).value); return v > 0 ? v : 0; }; return { w: f('rectW'), l: f('rectL') }; }
 function rect3Corners(A, B, C){
+  /* 2026-12-23: 치수 입력(가로=첫 변, 세로=깊이)이 있으면 그 길이로 고정 — 두 번째 클릭은 방향만, 세 번째 클릭은 어느 쪽인지만 정함 */
+  const d = rect3Dims();
   const ux = B.x - A.x, uy = B.y - A.y, L = Math.hypot(ux, uy) || 1;
+  if(d.w) B = { x: A.x + ux / L * d.w, y: A.y + uy / L * d.w };
   const nx = -uy / L, ny = ux / L;
-  const h = (C.x - A.x) * nx + (C.y - A.y) * ny;
+  let h = (C.x - A.x) * nx + (C.y - A.y) * ny;
+  if(d.l) h = (h < 0 ? -1 : 1) * d.l;
   return [A, B, { x: B.x + nx * h, y: B.y + ny * h }, { x: A.x + nx * h, y: A.y + ny * h }];
 }
 function similarityFrom(P1, Q1, P2, Q2){
@@ -12640,7 +12646,7 @@ function geomToolMove(ll){
   const q = solarToXY(ll, g.lat0);
   const st = document.getElementById('roadviewStatus');
   if(g.kind === 'rect3'){
-    if(g.pts.length === 1){ geomDrawPreview([g.pts[0], q], false); st.textContent = `▭ 첫 변 ${Math.hypot(q.x - g.pts[0].x, q.y - g.pts[0].y).toFixed(2)}m — 같은 변의 다른 모서리를 클릭하세요.`; }
+    if(g.pts.length === 1){ const dW = rect3Dims().w; const qq = dW ? (() => { const dx = q.x - g.pts[0].x, dy = q.y - g.pts[0].y, l = Math.hypot(dx, dy) || 1; return { x: g.pts[0].x + dx / l * dW, y: g.pts[0].y + dy / l * dW }; })() : q; geomDrawPreview([g.pts[0], qq], false); if(dW){ st.textContent = `▭ 가로 ${dW}m 고정 — 가로 변이 뻗는 방향(같은 변 위)을 클릭하세요.`; return; } st.textContent = `▭ 첫 변 ${Math.hypot(q.x - g.pts[0].x, q.y - g.pts[0].y).toFixed(2)}m — 같은 변의 다른 모서리를 클릭하세요.`; }
     else if(g.pts.length === 2){ const R = rect3Corners(g.pts[0], g.pts[1], q); geomDrawPreview(R, true); st.textContent = `▭ ${Math.hypot(R[1].x - R[0].x, R[1].y - R[0].y).toFixed(2)}m × ${Math.hypot(R[2].x - R[1].x, R[2].y - R[1].y).toFixed(2)}m — 반대편 변 위를 클릭하면 확정.`; }
   } else {
     const P = g.base.map(v => solarToXY(v, g.lat0));
@@ -15358,7 +15364,7 @@ const KEPCO_WORKER = 'https://rough-moon-e02c.ruwk66.workers.dev';
 let kepcoExtSeq = 0; const kepcoExtWait = {};
 window.addEventListener('message', ev => { if(ev.source !== window || !ev.data || ev.data.gsKepco !== 'res') return; const w = kepcoExtWait[ev.data.id]; if(w){ delete kepcoExtWait[ev.data.id]; w(ev.data.res); } });
 /* 확장 프로그램 설치 안내(2026-11-30): 웹사이트가 크롬 확장 프로그램을 자동 설치할 수는 없음(크롬 보안 정책) → 없으면 받기·설치 순서 안내, 있으면 사용 중 표시 */
-const KEPCO_EXT_LATEST = '1.2.0';
+const KEPCO_EXT_LATEST = '1.2.1';
 function kepcoExtNoteRender(){
   const el = document.getElementById('kepcoExtNote'); if(!el) return;
   const v = kepcoExtVer(); const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent);
@@ -15545,8 +15551,8 @@ function kepcoGuideText(subst_nm, addr_do, subst_cd, dl_cd){
 
 let kepcoRunning = false, kepcoAgain = false, kepcoAddrRunning = null;
 /* (2026-11-26) 같은 리·동에서 확인하는 지번 수: 평소 120개(40개씩 3묶음), '더 찾기'를 누르면 320개까지. 실측: 구로동 486-55는 320개 모두 자료 없음 → 약 200초 */
-let kepcoSameMax = 120, kepcoNoMemo = false;
-function kepcoScanMore(){ kepcoSameMax = 320; kepcoNoMemo = true; checkKepcoCapacity().finally(() => { kepcoSameMax = 120; kepcoNoMemo = false; }); }
+let kepcoSameMax = 30, kepcoNoMemo = false; /* 2026-12-22i: 120 → 30 — 광주 남구 백운동 1-3(한전ON 목록에 없는 지번)을 조회하면 가까운 지번 120개를 한꺼번에 보내고 그 뒤 이 PC에서 한전ON 접속이 끊겼음(사용자 보고). 요청 수를 줄임 */
+function kepcoScanMore(){ kepcoSameMax = 100; kepcoNoMemo = true; checkKepcoCapacity().finally(() => { kepcoSameMax = 30; kepcoNoMemo = false; }); }
 /* 지난번에 결과가 나온 지번 기억(이 브라우저에만): 주소 → {lidong, li, jibun, level}. 여유용량 값은 기억하지 않고 매번 한전ON에서 새로 받음 */
 const KEPCO_HIT_KEY = 'kepcoHit1';
 function kepcoHitAll(){ try{ return JSON.parse(localStorage.getItem(KEPCO_HIT_KEY) || '{}') || {}; }catch(e){ return {}; } }
@@ -15558,8 +15564,8 @@ function kepcoHitSet(addr, hit){
 }
 function kepcoMoreBtnHtml(){
   const st = kepcoDebug && kepcoDebug.steps && kepcoDebug.steps.find(x => x.cut);
-  if(!st || kepcoSameMax >= 320) return '';
-  return `<p class="hint" style="margin:4px 0 0;">${st.lidong} ${st.li || ''}에 등록된 지번 ${st.listCount}개 중 가까운 ${st.cut}개까지만 확인했습니다. <button type="button" onclick="kepcoScanMore()" style="font-size:11.5px;padding:3px 8px;border:1px solid #c9a23a;border-radius:6px;background:#fff8e1;color:#5a4300;cursor:pointer;">이 ${st.li ? '리' : '동'}에서 더 찾기 (320개까지)</button></p>`;
+  if(!st || kepcoSameMax >= 100) return '';
+  return `<p class="hint" style="margin:4px 0 0;">${st.lidong} ${st.li || ''}에 등록된 지번 ${st.listCount}개 중 가까운 ${st.cut}개까지만 확인했습니다. <button type="button" onclick="kepcoScanMore()" style="font-size:11.5px;padding:3px 8px;border:1px solid #c9a23a;border-radius:6px;background:#fff8e1;color:#5a4300;cursor:pointer;">이 ${st.li ? '리' : '동'}에서 더 찾기 (100개까지)</button></p>`;
 }
 // 한전ON 조회 실패를 결과칸 맨 위에 눈에 띄게 표시하고, 핵심 요약에도 "조회 실패"로 남김
 /* 2026-11-27 실측: 한전ON이 중계 서버(Worker)의 요청을 403 {"error":"WS_BLOCKED"}로 막는 경우가 있음.
@@ -15573,12 +15579,12 @@ async function kepcoBlockedCheck(admin, lidong, li, jibun){
   }catch(e){}
   return '';
 }
-function markKepcoFailed(reason){
-  lastKepcoSummary = { failed: true, reason: reason, lines: [], guides: [], jibun: '', matchLevel: '' };
+function markKepcoFailed(reason, noData){
+  lastKepcoSummary = { failed: true, noData: !!noData, reason: reason, lines: [], guides: [], jibun: '', matchLevel: '' };
   const el = document.getElementById('kepcoResult');
   if(!el) return;
   const box = `<div style="margin:0 0 8px;padding:10px 12px;border-radius:var(--r-sm);background:var(--coral-tint);border:1px solid #EBBFAF;">
-    <b style="color:var(--coral);">⚠ 한전ON 배전선로 조회 실패</b>
+    <b style="color:var(--coral);">${noData ? 'ⓘ 한전ON 계통정보 없음' : '⚠ 한전ON 배전선로 조회 실패'}</b>
     <p style="margin:4px 0 0;font-size:12.5px;">${reason}</p>
     <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
       <a href="https://online.kepco.co.kr/EWM092D00" target="_blank" rel="noopener" class="run" style="width:auto;margin:0;padding:5px 10px;font-size:12px;text-decoration:none;display:inline-block;background:var(--sun);color:#2A1A00;">한전ON에서 직접 조회 ↗</a>
@@ -15725,6 +15731,7 @@ async function checkKepcoCapacityInner(){
         // 정확히 같은 지번이 실제 목록에 있으면 맨 앞으로
         const exactIdx = all.findIndex(a => eqJibun(a.jibun, jibun));
         if(exactIdx > 0){ const [ex] = all.splice(exactIdx, 1); all.unshift(ex); }
+        if(lidong === admin.lidong && li === admin.li) step.hasExact = exactIdx >= 0;
       } else {
         // 지번 목록을 못 받았어도(빈 목록·오류) 입력 지번 그대로 한 번은 직접 조회해 본다
         if(!(lidong === admin.lidong && li === admin.li)) return null;
@@ -15737,8 +15744,9 @@ async function checkKepcoCapacityInner(){
       // 같은 리 안에서는 가까운 순으로 여러 묶음(1묶음 40건 = Worker 한도)을 이어서 조회한 뒤에야 다른 리로 넘어감
       const limit = Math.min(all.length, maxAttempts);
       if(all.length > limit && lidong === admin.lidong && li === admin.li) step.cut = limit;
-      const chunk = 40;
+      const chunk = 10; /* 2026-12-22i: 40 → 10개씩, 묶음 사이 1초 쉼 — 한전ON에 요청이 몰리지 않게 */
       for(let i = 0; i < limit; i += chunk){
+        if(i > 0) await new Promise(r => setTimeout(r, 1000));
         const attempts = all.slice(i, Math.min(i + chunk, limit));
         step.attempts += (step.attempts ? ' / ' : '') + attempts.map(a => a.jibun).join(', ');
         resultEl.innerHTML = `<p class="hint">한전ON 조회 중… ${lidong} ${li || ''} 등록 지번 ${Math.min(i + chunk, limit)}/${limit}개 확인 (가까운 지번 순)</p>`;
@@ -15753,9 +15761,9 @@ async function checkKepcoCapacityInner(){
             signal: ctl.signal
           });
         } finally { clearTimeout(tid); }
-        if(!res.ok){ step.nearest = 'HTTP ' + res.status; throw new Error('HTTP ' + res.status); }
+        if(!res.ok){ step.nearest = 'HTTP ' + res.status; kepcoDebug.netFail = 'HTTP ' + res.status; throw new Error('HTTP ' + res.status); }
         const result = await res.json();
-        if(result.error){ step.nearest = '오류: ' + result.error; return null; }
+        if(result.error){ step.nearest = '오류: ' + result.error; kepcoDebug.netFail = result.error; return null; }
         if(result.matched && result.dlt_resultList && result.dlt_resultList.length){
           step.nearest = '일치: ' + result.matched.jibun + ` (${i + attempts.findIndex(a => a.jibun === result.matched.jibun) + 1}번째 후보)`;
           return result;
@@ -15796,7 +15804,7 @@ async function checkKepcoCapacityInner(){
     if(result) matchLevel = eqJibun(result.matched.jibun, jibun) ? 'exact' : 'sameArea';
     }
     // 1-1) 읍 승격·면 환원 등으로 한전ON 주소 목록이 옛 이름(예: 여주시 "가남읍" → 한전ON "가남면")인 경우: 읍↔면 이름을 바꿔 같은 리에서 다시 시도
-    if(!result && !kepcoDebug.blocked && /[읍면]$/.test(admin.lidong || '')){
+    if(!result && !kepcoDebug.blocked && !kepcoDebug.netFail && /[읍면]$/.test(admin.lidong || '')){
       const alt = admin.lidong.replace(/읍$/, '\u0000').replace(/면$/, '읍').replace('\u0000', '면');
       result = await tryArea(alt, admin.li, kepcoSameMax);
       if(result){
@@ -15806,19 +15814,21 @@ async function checkKepcoCapacityInner(){
     }
 
     // 2) 같은 면 안의 다른 리에서 시도
-    if(!result && !kepcoDebug.blocked){
-      const siblingLis = getSiblingLis(admin).slice(0, 3);
+    if(!result && !kepcoDebug.blocked && !kepcoDebug.netFail){
+      const siblingLis = getSiblingLis(admin).slice(0, 2);
       for(const sib of siblingLis){
-        result = await tryArea(admin.lidong, sib, 20);
+        if(kepcoDebug.netFail) break;
+        result = await tryArea(admin.lidong, sib, 10);
         if(result){ matchLevel = 'siblingLi'; break; }
       }
     }
 
     // 3) 같은 구/시 안의 다른 동·읍·면에서 시도
-    if(!result && !kepcoDebug.blocked){
-      const siblingDongs = getSiblingDongs(admin).slice(0, 3);
+    if(!result && !kepcoDebug.blocked && !kepcoDebug.netFail){
+      const siblingDongs = getSiblingDongs(admin).slice(0, 2);
       for(const sib of siblingDongs){
-        result = await tryArea(sib, '', 20);
+        if(kepcoDebug.netFail) break;
+        result = await tryArea(sib, '', 10);
         if(result){ matchLevel = 'siblingDong'; break; }
       }
     }
@@ -15839,14 +15849,24 @@ async function checkKepcoCapacityInner(){
     if(result && !usedMemo && matchLevel !== 'exact' && result.matched) kepcoHitSet(addr, { lidong: result.matched.lidong, li: result.matched.li || '', jibun: result.matched.jibun, level: matchLevel });
 
     if(!result){
+      /* 2026-12-22j: 한전ON 응답은 오지만 계통정보가 비어 있는 경우(dlt_resultList 빈 배열 — 한전ON 화면에서는 "해당 주소에 대한 계통정보를 조회할 수 없습니다. 인근 주소를 조회하거나 담당사업소에 문의하시기 바랍니다." 안내.
+         2026-12-23 확인: 광주 남구 백운동 1-1 → {"dlt_resultList":[],"rsMsg":{}}). 통신이 끊긴 경우와 구분해 표시 */
+      const st0 = (kepcoDebug.steps || []).find(x => !x.memo && x.lidong === admin.lidong && (x.li || '') === (admin.li || ''));
+      const tried = (kepcoDebug.steps || []).reduce((a, x) => a + (x.attempts ? String(x.attempts).split(/,\s*|\s*\/\s*/).filter(Boolean).length : 0), 0);
+      const netFail = kepcoDebug.netFail;
+      const head = netFail
+        ? `<div style="border:1px solid #F5C2C0;background:#FDECEA;border-radius:8px;padding:9px 11px;margin:6px 0;font-size:13.5px;line-height:1.55;"><b style="color:#B3261E;">⚠ 한전ON 응답이 중간에 끊겨 조회를 마치지 못했습니다</b><br><span style="font-size:12.5px;color:#3A3A3C;">(${escLand(String(netFail))}) 잠시 뒤 다시 조회하거나 한전ON에서 직접 확인하세요.</span></div>`
+        : `<div style="border:1px solid #F0C36D;background:#FFF4DC;border-radius:8px;padding:9px 11px;margin:6px 0;font-size:13.5px;line-height:1.55;"><b style="color:#7A4E05;">ⓘ 한전ON: 해당 주소에 대한 계통정보를 조회할 수 없습니다</b><br><span style="font-size:12.5px;color:#3A3A3C;">인근 주소를 조회하거나 <b>담당 사업소</b>(아래 한전 문의)에 문의하세요.`
+          + (st0 ? ` 한전ON ${escLand([admin.lidong, admin.li].filter(Boolean).join(' '))} 등록 지번 ${st0.listCount}개${st0.hasExact === true ? `(입력 지번 ${escLand(jibun)} 포함)` : (st0.hasExact === false ? `(입력 지번 ${escLand(jibun)}은 목록에 없음)` : '')} 중 가까운 지번과 주변 동까지 ${tried}개를 확인했지만 모두 계통정보가 없었습니다.` : '')
+          + `</span></div>`;
       resultEl.innerHTML = `
         ${kepcoPhoneLine(admin)}
-        <p class="hint" style="color:#b3402a;">❌ ${admin.lidong} 인근과 같은 구·시 안의 다른 동·읍·면까지 찾아봤지만 배전망 정보를 찾지 못했습니다. 한전ON(online.kepco.co.kr)에서 직접 확인해주세요.</p>
+        ${head}
         ${kepcoMoreBtnHtml()}
         ${kepcoDebugHtml()}
         ${deptContactsHtml(admin)}
         ${contactHtml(admin)}`;
-      markKepcoFailed(`${admin.lidong} ${admin.li || ''} 인근과 같은 시·군·구의 다른 읍·면·동까지 찾아봤지만 한전ON에서 배전망 정보가 나오지 않았습니다.`);
+      markKepcoFailed(kepcoDebug.netFail ? `한전ON 응답이 중간에 끊겨 조회를 마치지 못했습니다. 잠시 뒤 다시 조회하세요.` : `한전ON: 해당 주소(${[admin.lidong, admin.li, jibun].filter(Boolean).join(' ')})에 대한 계통정보를 조회할 수 없습니다 — 인근 주소 조회 또는 담당 사업소 문의.`, !kepcoDebug.netFail);
       return;
     }
 
@@ -16445,7 +16465,7 @@ function buildSummaryHtml(r){
   let gridText = '<span class="sum-muted">한전ON 미조회 — 왼쪽 "배전선로 여유용량" 버튼</span>';
   let gridCls = 'muted';
   if(lastKepcoSummary && lastKepcoSummary.failed){
-    gridText = `<b style="color:var(--coral);">⚠ 한전ON 조회 실패</b> — ${lastKepcoSummary.reason} <a href="https://online.kepco.co.kr/EWM092D00" target="_blank" rel="noopener">한전ON에서 직접 확인 ↗</a>`;
+    gridText = `<b style="color:var(--coral);">${lastKepcoSummary.noData ? 'ⓘ 한전ON 계통정보 없음' : '⚠ 한전ON 조회 실패'}</b> — ${lastKepcoSummary.reason} <a href="https://online.kepco.co.kr/EWM092D00" target="_blank" rel="noopener">한전ON에서 직접 확인 ↗</a>`;
     gridCls = 'warn';
   } else if(lastKepcoSummary && lastKepcoSummary.lines.length){
     const L = lastKepcoSummary.lines[0];
