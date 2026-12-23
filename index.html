@@ -1883,7 +1883,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-23m';
+const APP_VERSION = '2026-12-24a';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3229,10 +3229,15 @@ function csResetForNewAddress(){
   try{ const ar = document.getElementById('agArea'); if(ar){ ar.value = ''; ar.dataset.user = ''; } }catch(e){}
   try{ csQuickUpdate(); csTabMarks(); }catch(e){}
 }
+/* 2026-12-24a: 조회한 주소 기록(이 브라우저 localStorage 'gsAddrHist', 최근 10개) — 주소 칸을 누르면 5개, [+ 더 보기]로 10개까지 */
+function addrHistGet(){ try{ const a = JSON.parse(localStorage.getItem('gsAddrHist') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.trim()).slice(0, 10) : []; }catch(e){ return []; } }
+function addrHistAdd(addr){ addr = String(addr || '').trim(); if(addr.length < 2) return; const a = addrHistGet().filter(x => x !== addr); a.unshift(addr); try{ localStorage.setItem('gsAddrHist', JSON.stringify(a.slice(0, 10))); }catch(e){} }
+function addrHistDel(addr){ try{ localStorage.setItem('gsAddrHist', JSON.stringify(addrHistGet().filter(x => x !== addr))); }catch(e){} }
 function lookupAddress(autoOpen){
   const addr = document.getElementById('siteAddress').value.trim();
   if(!addr){ return; }
   csScrollTop();
+  try{ addrHistAdd(addr); }catch(e){}
   try{ csResetForNewAddress(); }catch(e){ console.warn('csReset', e); }
   lastJibunAddress = null; lastRoadAddress = null; // 새 주소 검색 — 이전 주소의 지번이 남아 한전 조회에 쓰이지 않게(2026-11-26)
   const la = document.getElementById('layAddress'); if(la && la.value.trim() !== addr) la.value = addr;
@@ -17144,8 +17149,8 @@ function renderResults(r){
     const cancelAndHide = () => { clearTimeout(timer); seq++; hide(); };
     hiders.push(cancelAndHide);
     const highlight = () => {
-      Array.from(box.children).forEach((el, i) => { el.style.background = (i === active) ? 'var(--forest-dim)' : '#fff'; });
-      if(active >= 0 && box.children[active]) box.children[active].scrollIntoView({ block:'nearest' });
+      const rows = Array.from(box.querySelectorAll('[data-i]')); rows.forEach((el, i) => { el.style.background = (i === active) ? 'var(--forest-dim)' : '#fff'; });
+      if(active >= 0 && rows[active]) rows[active].scrollIntoView({ block:'nearest' });
     };
     const choose = (i) => {
       const it = items[i]; if(!it) return;
@@ -17168,6 +17173,22 @@ function renderResults(r){
         el.addEventListener('mouseenter', () => { active = parseInt(el.dataset.i, 10); highlight(); });
       });
     };
+    /* 조회 기록: 칸이 비어 있을 때(2글자 미만) 누르면 최근 5개, [+ N개 더 보기]로 10개까지 */
+    let histMore = false;
+    const showHist = () => {
+      const all = addrHistGet(); if(!all.length){ hide(); return; }
+      const list = histMore ? all : all.slice(0, 5); items = list.map(a => ({ jibun: a, road: '', hist: true })); active = -1;
+      box.innerHTML = `<div data-head="1" style="padding:5px 10px;font-size:11px;color:var(--ink-soft);border-bottom:1px solid var(--card-line);background:#F6F7F9;">최근 조회한 주소</div>`
+        + items.map((it, i) => `<div data-i="${i}" style="display:flex;align-items:center;gap:6px;padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--card-line);font-size:13px;line-height:1.4;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);">${esc(it.jibun)}</span><button type="button" data-del="${i}" title="이 기록 지우기" aria-label="이 기록 지우기" style="border:none;background:none;color:var(--ink-soft);cursor:pointer;font-size:13px;padding:0 4px;">✕</button></div>`).join('')
+        + (!histMore && all.length > 5 ? `<div data-more="1" style="padding:7px 10px;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--forest);text-align:center;">+ ${all.length - 5}개 더 보기</div>` : '');
+      box.style.display = 'block';
+      box.querySelectorAll('[data-i]').forEach(el => {
+        el.addEventListener('mousedown', e => { e.preventDefault(); if(e.target && e.target.dataset && e.target.dataset.del != null){ addrHistDel(items[parseInt(e.target.dataset.del, 10)].jibun); showHist(); return; } choose(parseInt(el.dataset.i, 10)); });
+      });
+      const more = box.querySelector('[data-more]'); if(more) more.addEventListener('mousedown', e => { e.preventDefault(); histMore = true; showHist(); });
+    };
+    const maybeHist = () => { if(input.value.trim().length < 2){ histMore = false; showHist(); } };
+    input.addEventListener('focus', maybeHist); input.addEventListener('click', maybeHist);
     const search = (q) => {
       if(typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services){ return; }
       const my = ++seq;
@@ -17217,7 +17238,7 @@ function renderResults(r){
     input.addEventListener('input', () => {
       clearTimeout(timer);
       const q = input.value.trim();
-      if(q.length < 2){ seq++; hide(); return; }
+      if(q.length < 2){ seq++; histMore = false; showHist(); return; }
       timer = setTimeout(() => search(q), 300);
     });
     input.addEventListener('keydown', e => {
