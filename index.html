@@ -1883,7 +1883,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-23j';
+const APP_VERSION = '2026-12-23k';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -8440,6 +8440,11 @@ function layCardEditRow(ed){
     const az = Math.round(ed.azRad * 1800 / Math.PI) / 10; const dirTxt = az === 0 ? '정남' : (az > 0 ? `남→동 ${az}°` : `남→서 ${-az}°`);
     html += `<span title="배치 전체를 돌려 다시 배치(정남 기준 ±45° 안). 음영·필지 모양에 맞춰 조정">방위 <b>${dirTxt}</b>${ed.azCmp ? ` <span style="color:${ed.azCmp.diff < 0 ? '#B3261E' : '#0E5A3A'};font-weight:700;">${ed.azCmp.fromN.toLocaleString('ko-KR')}→${ed.modules.filter(m => !m.removed).length.toLocaleString('ko-KR')}장</span>` : ''}</span> <button type="button" ${sb} onclick="layCardAz(${ed.groupId}, 5)" title="반시계로 5° 돌려 다시 배치">⟲5°</button><button type="button" ${sb} onclick="layCardAz(${ed.groupId}, -5)" title="시계로 5° 돌려 다시 배치">⟳5°</button><button type="button" ${sb} onclick="layCardAz(${ed.groupId}, null)" title="정남(0°)으로 다시 배치">정남</button><button type="button" ${sb} onclick="optimizeOneLand(${ed.groupId})" title="이 필지만 방위(−45°~+45°)를 모두 계산해 정렬 배치로 가장 많이 들어가게 다시 배치 — 다른 필지와 방향이 달라질 수 있음">⚡최대</button>${layoutRegistry.filter(e => e.type === 'ground' && e.boundary).length > 1 ? `<button type="button" ${sb} onclick="matchLandAzTo(${ed.groupId})" title="다른 토지 배치를 모두 이 배치와 같은 방위로 다시 배치(이 배치는 그대로)">📐이 방향으로 모두</button>` : ''}${ed.alignMode === 'free' ? ' <span style="color:#7A4E05;">최대 채움</span>' : ''}`;
   }
+  if(ed.type !== 'ground' && typeof ed.azRad === 'number' && (ed.preset || ed.genPreset) && LAYOUT_PRESETS[ed.preset || ed.genPreset]){
+    const f = bldFacing(ed.boundary); let ax = Math.round(ed.azRad * 1800 / Math.PI) / 10; /* 배치 축(줄 방향) — 수학 각도(동 0°, 반시계 +) */
+    let nx = -Math.sin(ed.azRad), ny = Math.cos(ed.azRad); if(ny > 0){ nx = -nx; ny = -ny; } const laz = (Math.atan2(nx, ny) * 180 / Math.PI + 360) % 360, dv = laz - 180;
+    html += `<span title="모듈 줄에 수직이고 남쪽을 향하는 방향(배치가 보는 쪽). 구역을 나눠 배치했을 때 다른 쪽을 보면 [90° 돌리기]로 줄 방향을 바꾸거나 ±1°·±5°로 맞추세요. 같은 경계·같은 유형으로 다시 배치합니다(↶ 가능)${f ? ` · 건물(경계) 방위: ${f.txt}` : ''}">배치 방위 <b>${Math.abs(dv) < 0.5 ? '정남' : `남→${dv < 0 ? '동' : '서'} ${Math.abs(dv).toFixed(0)}°`}</b>${ed.turnCmp ? ` <span style="color:${ed.turnCmp.diff < 0 ? '#B3261E' : '#0E5A3A'};font-weight:700;">${ed.turnCmp.fromN}→${ed.modules.filter(m => !m.removed).length}장</span>` : ''}</span> <button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, 90)" title="모듈 줄 방향을 90° 돌려 다시 배치(용마루 방향이 반대로 잡혔을 때)">↻ 90° 돌리기</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, 5)">⟲5°</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, 1)">⟲1°</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, -1)">⟳1°</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, -5)">⟳5°</button><span style="flex-basis:100%;height:0;"></span>`;
+  }
   if(ed.kind === 'insam_flat' && ed.flatLim && ed.preset && LAYOUT_PRESETS[ed.preset]){ const F = ed.flatLim;
     html += `<span title="인삼밭 플랫 높이 한도: 용마루 위 0.5m + 용마루에서 거리×tan(지붕 경사 ${F.roofDeg}°) + 모듈 들린 높이 ${F.rise.toFixed(2)}m ≤ 한도. 한도를 올리거나 모듈 경사·단수를 낮추면 배치 범위가 넓어집니다">높이 한도 <b>${F.maxH}m</b> <span style="color:var(--ink-soft);">(${F.ref === 'eave' ? `처마에서 ${F.topAtEave.toFixed(2)}m` : (F.cut ? `용마루 양쪽 ${F.dMax.toFixed(1)}m` : '폭 전체')})</span></span> <button type="button" ${sb} onclick="layCardMaxH(${ed.groupId}, -0.5)" title="한도 0.5m 낮춰 다시 배치">−0.5</button><button type="button" ${sb} onclick="layCardMaxH(${ed.groupId}, 0.5)" title="한도 0.5m 높여 다시 배치">+0.5</button><br>`; }
   if(tilt !== null && ed.preset && LAYOUT_PRESETS[ed.preset]){
@@ -9492,6 +9497,20 @@ function layCardRelayout(gid){
 }
 // 토지 배치 방위 돌리기: 배치 전체를 정남 기준 ±45° 안에서 5°씩(또는 정남으로) 다시 배치
 // 토지 배치 방위 회전 — 토지 배치가 여러 개면 모두 같은 각도로 돌림(사용자 2026-11-10: 여러 필지는 반드시 같은 방향)
+/* 2026-12-23k: 건물 배치의 줄 방향을 delta°(+ = 반시계) 돌려 같은 경계·같은 유형으로 다시 배치 */
+function layCardTurn(gid, delta){
+  const ed = layoutByGroup(gid); if(!ed || !ed.boundary || ed.boundary.length < 3 || typeof ed.azRad !== 'number') return; const key = ed.preset || ed.genPreset; if(!key || !LAYOUT_PRESETS[key]) return;
+  const from = ed.azRad * 180 / Math.PI, target = from + delta; const fromN = ed.modules.filter(m => !m.removed).length; const tilt = typeof ed.tilt === 'number' ? ed.tilt : null; const keep = { s4H: ed.s4H, s4Base: ed.s4Base, tsBaseH: ed.tsBaseH, ppEdges: ed.ppEdges, obst: ed.obst, siteGroup: ed.siteGroup };
+  const angOff = (a, b) => { const d = ((a - b) % 180 + 180) % 180; return Math.min(d, 180 - d); };
+  histCheckpoint(`배치 방향 ${delta > 0 ? '+' : ''}${delta}°`); const was = histMuted; histMuted = true; let ne = null;
+  try{ applyLayoutPreset(key); if(tilt != null){ const ti = document.getElementById('panelTilt'); if(ti) ti.value = tilt; } layoutAxisLockDeg = target; try{ layCardRelayoutInner(gid); } finally { layoutAxisLockDeg = null; }
+    ne = layoutRegistry[layoutRegistry.length - 1]; if(ne && sameBoundary(ne.boundary, ed.boundary)){ Object.keys(keep).forEach(k => { if(keep[k] != null && ne[k] == null) ne[k] = keep[k]; }); ne.genPreset = ne.genPreset || key; ne.turnCmp = { fromN, diff: ne.modules.filter(m => !m.removed).length - fromN }; } else ne = null;
+  } finally { histMuted = was; }
+  try{ scheduleLayoutCards(); }catch(e){}
+  const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)';
+    if(!ne) st.textContent = '⚠ 방향을 바꿔 다시 배치하지 못했습니다 — "↶ 이전으로"로 되돌리세요.';
+    else { const got = ne.azRad * 180 / Math.PI; const n2 = ne.modules.filter(m => !m.removed).length; st.textContent = `🧭 배치 방향을 ${Math.abs(delta)}° ${delta > 0 ? '반시계' : '시계'} 방향으로 돌려 다시 배치 — ${fromN.toLocaleString('ko-KR')}장 → ${n2.toLocaleString('ko-KR')}장.` + (angOff(got, target) > 1 ? ` (이 유형이 방향을 다시 정해 요청한 각도와 ${angOff(got, target).toFixed(0)}° 다릅니다)` : '') + ' 되돌리기는 "↶ 이전으로".'; } }
+}
 function layCardAz(gid, delta){
   const ed = layoutByGroup(gid); if(!ed || ed.type !== 'ground' || !ed.boundary || ed.boundary.length < 3) return;
   const from = Math.round((ed.azRad || 0) * 1800 / Math.PI) / 10; const to = delta === null ? 0 : Math.max(-45, Math.min(45, Math.round((from + delta) * 10) / 10));
@@ -12890,7 +12909,7 @@ function drawConfirmedOutline(path, name, extra){ bldPickIdx = -1;
   lab.setMap(map); measureShapes.push(lab); shapes.push(lab);
   bldPickGroupId = registerMeasureGroup(shapes);
   (window.__outlineGroups = window.__outlineGroups || []).push(bldPickGroupId); /* 2026-12-23d: 여러 동·필지를 이어 배치하면 앞 경계 표시(편집 막대)의 번호를 잃어 ⟲ 원상복구 뒤에도 남던 것 — 만든 경계 표시를 모두 기억 */
-  lab.setContent(`<div onmousedown="kakao.maps.event.preventMap();" style="display:flex;align-items:center;gap:6px;background:rgba(194,20,138,.92);color:#fff;padding:3px 8px;border-radius:4px;font-size:11.5px;white-space:nowrap;"><span>🏢 ${name ? escLand(name) + ' ' : ''}${Math.round(area).toLocaleString('ko-KR')}㎡ (${Math.round(area / 3.305785).toLocaleString('ko-KR')}평)${extra || ''}</span><button type="button" onclick="event.stopPropagation();startFitOutline()" style="border:none;background:#FFD23F;color:#5A3A00;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="클릭으로 테두리를 옮기고 회전해 위성사진 건물에 맞추기">✋ 맞추기</button><button type="button" onclick="event.stopPropagation();startBuildingEdit()" style="border:none;background:#fff;color:#C2148A;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="위성사진 건물과 다르면 꼭짓점·변·회전으로 맞추기">↔ 조정</button><button type="button" onclick="event.stopPropagation();startBuildingEdit(true)" style="border:none;background:#fff;color:#7A4E05;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="공장 면적에 들어가지 않는 부분을 선으로 잘라내기">✂ 자르기</button><button type="button" onclick="event.stopPropagation();startShrinkOutline()" style="border:none;background:#fff;color:#1A5FB4;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="건물 모양보다 크면 변마다(또는 전체) 안쪽으로 줄이고, 배치를 바로 다시 만듦">⇲ 줄이기</button>${closeBtnHtml(`histCheckpoint('경계 삭제'); removeMeasureGroup(${bldPickGroupId}); bldPickGroupId=null; lastAreaPolygonPath=null;`)}</div>`);
+  lab.setContent(`<div onmousedown="kakao.maps.event.preventMap();" style="display:flex;align-items:center;gap:6px;background:rgba(194,20,138,.92);color:#fff;padding:3px 8px;border-radius:4px;font-size:11.5px;white-space:nowrap;"><span>🏢 ${name ? escLand(name) + ' ' : ''}${Math.round(area).toLocaleString('ko-KR')}㎡ (${Math.round(area / 3.305785).toLocaleString('ko-KR')}평)${extra || ''}${bldFacingHtml(path)}</span><button type="button" onclick="event.stopPropagation();startFitOutline()" style="border:none;background:#FFD23F;color:#5A3A00;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="클릭으로 테두리를 옮기고 회전해 위성사진 건물에 맞추기">✋ 맞추기</button><button type="button" onclick="event.stopPropagation();startBuildingEdit()" style="border:none;background:#fff;color:#C2148A;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="위성사진 건물과 다르면 꼭짓점·변·회전으로 맞추기">↔ 조정</button><button type="button" onclick="event.stopPropagation();startBuildingEdit(true)" style="border:none;background:#fff;color:#7A4E05;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="공장 면적에 들어가지 않는 부분을 선으로 잘라내기">✂ 자르기</button><button type="button" onclick="event.stopPropagation();startShrinkOutline()" style="border:none;background:#fff;color:#1A5FB4;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="건물 모양보다 크면 변마다(또는 전체) 안쪽으로 줄이고, 배치를 바로 다시 만듦">⇲ 줄이기</button>${closeBtnHtml(`histCheckpoint('경계 삭제'); removeMeasureGroup(${bldPickGroupId}); bldPickGroupId=null; lastAreaPolygonPath=null;`)}</div>`);
   lastAreaPolygonPath = path.slice();
 }
 // ===== ✋ 외곽선 맞추기: 클릭으로 이동(잡기→놓기) + 회전·크기 버튼 + 방향키 =====
@@ -13221,7 +13240,7 @@ function toggleTraceMode(){
   const btn = document.getElementById('traceBtn'); if(btn) btn.classList.add('on');
   trace = { pts: [], lat0: null, labels: [], line: null, preview: null, previewLabel: null };
   const st = document.getElementById('roadviewStatus'); st.style.color = 'var(--ink-soft)';
-  st.textContent = '✏ 지붕 모서리를 차례로 클릭하세요. 두 번째 변부터는 첫 변과 평행·직각으로 자동 보정됩니다(직각 보정 체크 시). 첫 점을 다시 클릭하거나 더블클릭하면 완성. 잘못 찍으면 오른쪽 클릭(또는 Backspace)으로 마지막 점 취소, Esc 또는 버튼을 다시 누르면 전체 취소. 지도를 최대한 확대하면 더 정확합니다.';
+  st.textContent = '✏ 지붕 모서리를 차례로 클릭하세요. 두 번째 변부터는 첫 변과 평행·직각으로 자동 보정됩니다(직각 보정 체크 시). Shift를 누른 채 그으면 첫 변은 가까운 건물선 방향으로, 그다음 변은 평행·직각으로만 그어집니다. 첫 점을 다시 클릭하거나 더블클릭하면 완성. 잘못 찍으면 오른쪽 클릭(또는 Backspace)으로 마지막 점 취소, Esc 또는 버튼을 다시 누르면 전체 취소. 지도를 최대한 확대하면 더 정확합니다.';
 }
 function traceXY(ll){ return solarToXY(ll, trace.lat0); }
 function traceLL(p){ return solarToLatLng(p.x, p.y, trace.lat0); }
@@ -13232,6 +13251,16 @@ function traceSnap(ll){
   const thr = 14 * traceMetersPerPx();
   if(n >= 3 && Math.hypot(q.x - P[0].x, q.y - P[0].y) <= thr) return { p: { x: P[0].x, y: P[0].y }, close: true };
   const ortho = (document.getElementById('traceOrtho') || {}).checked;
+  /* 2026-12-23k: Shift를 누른 채 그으면 각도 제한 없이 기준 방향(0/90/180/270°)으로만 그어짐. 기준 = 첫 변, 첫 변을 그을 때는 가장 가까운 건물 도형(하늘색 점선)·잡힌 경계의 변 방향 → 건물선을 따라 평행·직각으로 그림 */
+  const shift = !!window.__shiftDown; let baseRef = null;
+  if(shift && n >= 1){ if(n >= 2) baseRef = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x); else baseRef = traceNearEdgeAngle(P[0]); }
+  if(shift && baseRef != null){
+    const last = P[n - 1]; const ang = Math.atan2(q.y - last.y, q.x - last.x), len = Math.hypot(q.x - last.x, q.y - last.y); let best = null;
+    for(let k = 0; k < 4; k++){ const a = baseRef + k * Math.PI / 2; const d = Math.abs(((ang - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); if(!best || d < best.d) best = { a, d }; }
+    const proj = len * Math.cos(ang - best.a); q = { x: last.x + proj * Math.cos(best.a), y: last.y + proj * Math.sin(best.a) };
+    if(n >= 3){ const off = (P[0].x - q.x) * Math.cos(best.a) + (P[0].y - q.y) * Math.sin(best.a); if(Math.abs(off) <= thr) q = { x: q.x + off * Math.cos(best.a), y: q.y + off * Math.sin(best.a) }; }
+    return { p: q, close: false, shift: true };
+  }
   if(ortho && n >= 2){
     const base = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x);
     const last = P[n - 1];
@@ -13256,6 +13285,30 @@ function traceSnap(ll){
   }
   return { p: q, close: false };
 }
+/* 점 p(그리기 좌표)에서 가장 가까운 건물 도형·잡힌 경계 변의 방향(rad). 40m 안에 없으면 null */
+function traceNearEdgeAngle(p){
+  let best = null; const polys = []; try{ (parcelBuildings || []).forEach(b => { if(b.path && b.path.length >= 3) polys.push(b.path); }); }catch(e){}
+  try{ if(lastAreaPolygonPath && lastAreaPolygonPath.length >= 3) polys.push(lastAreaPolygonPath); layoutRegistry.forEach(ed => { if(ed.boundary && ed.boundary.length >= 3) polys.push(ed.boundary); }); }catch(e){}
+  polys.forEach(path => { const Q = path.map(traceXY); for(let i = 0; i < Q.length; i++){ const a = Q[i], b = Q[(i + 1) % Q.length]; const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; if(L2 < 4) continue; /* 2m 미만 변은 방향 기준에서 뺌 */
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2)); const d = Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t)); if(!best || d < best.d) best = { d, a: Math.atan2(dy, dx) }; } });
+  return best && best.d <= 40 ? best.a : null;
+}
+window.addEventListener('keydown', e => { if(e.key === 'Shift') window.__shiftDown = true; }, true);
+window.addEventListener('keyup', e => { if(e.key === 'Shift') window.__shiftDown = false; }, true);
+window.addEventListener('blur', () => { window.__shiftDown = false; });
+/* 건물(경계)이 바라보는 방위: 가장 좁은 둘레 사각형의 긴 변에 수직이고 남쪽을 향하는 방향. 방위각은 북 0°·동 90°·남 180°·서 270° */
+function bldFacing(path){
+  try{ if(!path || path.length < 3) return null; const lat0 = path[0].getLat() * Math.PI / 180; const P = path.map(q => solarToXY(q, lat0)); let best = null;
+    for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; const L = Math.hypot(b.x - a.x, b.y - a.y); if(L < 0.5) continue; const th = Math.atan2(b.y - a.y, b.x - a.x), c = Math.cos(th), s2 = Math.sin(th);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; P.forEach(q => { const u = q.x * c + q.y * s2, v = -q.x * s2 + q.y * c; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); });
+      const w = x1 - x0, h = y1 - y0; if(!best || w * h < best.A) best = { A: w * h, th: w >= h ? th : th + Math.PI / 2, long: Math.max(w, h), short: Math.min(w, h) }; }
+    if(!best) return null; let nx = -Math.sin(best.th), ny = Math.cos(best.th); if(ny > 0 || (Math.abs(ny) < 1e-9 && nx < 0)){ nx = -nx; ny = -ny; }
+    const az = (Math.atan2(nx, ny) * 180 / Math.PI + 360) % 360; const dev = az - 180; /* + = 서쪽, − = 동쪽 */
+    const axis = (Math.atan2(Math.cos(best.th), Math.sin(best.th)) * 180 / Math.PI + 360) % 180; /* 긴 변 방향(북 기준 0~180°) */
+    const txt = Math.abs(dev) < 0.5 ? '정남' : `정남에서 ${dev < 0 ? '동' : '서'}쪽 ${Math.abs(dev).toFixed(0)}°`;
+    return { az, dev, axis, txt, long: best.long, short: best.short }; }catch(e){ return null; }
+}
+function bldFacingHtml(path){ const f = bldFacing(path); return f ? ` <span title="이 경계(건물)의 긴 변 ${f.long.toFixed(1)}m에 수직이고 남쪽을 향하는 방향입니다. 방위각 = 북 0°·동 90°·남 180°·서 270°. 긴 변 방향은 북에서 ${f.axis.toFixed(0)}°. 정사각형에 가까우면 기준 변이 바뀔 수 있습니다" style="background:rgba(255,255,255,.2);border-radius:3px;padding:0 5px;">🧭 ${f.txt} (방위각 ${f.az.toFixed(0)}°)</span>` : ''; }
 function traceRedraw(previewPt){
   const map = ensureKakaoMap();
   const P = trace.pts;
