@@ -1867,7 +1867,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-23c';
+const APP_VERSION = '2026-12-23d';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -4158,6 +4158,8 @@ function resetAllLayout(){
     layoutRegistry.slice().forEach(ed => removeSolarLayout(ed.groupId));
     annots.slice().forEach(a => annotRemove(a.id, true));
     if(bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; }
+    (window.__outlineGroups || []).forEach(id => { try{ removeMeasureGroup(id); }catch(e){} }); window.__outlineGroups = [];
+    try{ Object.keys(clickedParcels || {}).forEach(k => { const c = clickedParcels[k]; if(c && c.groupId) removeMeasureGroup(c.groupId); delete clickedParcels[k]; }); }catch(e){}
     if(splitGroupId){ removeMeasureGroup(splitGroupId); splitGroupId = null; }
     splitZones = []; splitBaseName = '';
     lastAreaPolygonPath = null; currentBoundaryName = ''; currentBoundaryOfficial = false;
@@ -12664,6 +12666,7 @@ function drawConfirmedOutline(path, name, extra){ bldPickIdx = -1;
   const lab = new kakao.maps.CustomOverlay({ position: top, content: '', yAnchor: 1.4, clickable: true });
   lab.setMap(map); measureShapes.push(lab); shapes.push(lab);
   bldPickGroupId = registerMeasureGroup(shapes);
+  (window.__outlineGroups = window.__outlineGroups || []).push(bldPickGroupId); /* 2026-12-23d: 여러 동·필지를 이어 배치하면 앞 경계 표시(편집 막대)의 번호를 잃어 ⟲ 원상복구 뒤에도 남던 것 — 만든 경계 표시를 모두 기억 */
   lab.setContent(`<div onmousedown="kakao.maps.event.preventMap();" style="display:flex;align-items:center;gap:6px;background:rgba(194,20,138,.92);color:#fff;padding:3px 8px;border-radius:4px;font-size:11.5px;white-space:nowrap;"><span>🏢 ${name ? escLand(name) + ' ' : ''}${Math.round(area).toLocaleString('ko-KR')}㎡ (${Math.round(area / 3.305785).toLocaleString('ko-KR')}평)${extra || ''}</span><button type="button" onclick="event.stopPropagation();startFitOutline()" style="border:none;background:#FFD23F;color:#5A3A00;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="클릭으로 테두리를 옮기고 회전해 위성사진 건물에 맞추기">✋ 맞추기</button><button type="button" onclick="event.stopPropagation();startBuildingEdit()" style="border:none;background:#fff;color:#C2148A;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="위성사진 건물과 다르면 꼭짓점·변·회전으로 맞추기">↔ 조정</button><button type="button" onclick="event.stopPropagation();startBuildingEdit(true)" style="border:none;background:#fff;color:#7A4E05;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="공장 면적에 들어가지 않는 부분을 선으로 잘라내기">✂ 자르기</button><button type="button" onclick="event.stopPropagation();startShrinkOutline()" style="border:none;background:#fff;color:#1A5FB4;font-weight:700;border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;" title="건물 모양보다 크면 변마다(또는 전체) 안쪽으로 줄이고, 배치를 바로 다시 만듦">⇲ 줄이기</button>${closeBtnHtml(`histCheckpoint('경계 삭제'); removeMeasureGroup(${bldPickGroupId}); bldPickGroupId=null; lastAreaPolygonPath=null;`)}</div>`);
   lastAreaPolygonPath = path.slice();
 }
