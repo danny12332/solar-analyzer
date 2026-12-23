@@ -1695,6 +1695,8 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
             <button type="button" class="run" id="cadBtn" style="background:var(--forest-dim);color:var(--forest);" onclick="toggleCadastral()">🗺 지적편집도</button>
             <button type="button" class="run" id="rvRoadBtn" style="background:var(--forest-dim);color:var(--forest);" onclick="toggleRoadviewRoads()">🛣 로드뷰 가능 도로</button>
             <button type="button" class="run" id="roadviewBtn" style="background:var(--forest-dim);color:var(--forest);" onclick="toggleRoadview()">🚶 로드뷰</button>
+            <button type="button" class="run" style="background:var(--forest-dim);color:var(--forest);" onclick="kakaoPastOpen('rv')" title="카카오맵을 새 창으로 열어 이 위치의 로드뷰를 띄웁니다. 카카오맵 화면 위쪽의 날짜(예: 2021년 04월 ▾)를 눌러 과거 사진을 고르고 [분할]로 지금 사진과 나란히 볼 수 있습니다. (과거 로드뷰는 카카오가 지도 API로 제공하지 않아 분석기 안에는 띄울 수 없습니다)">🕘 과거 로드뷰</button>
+            <button type="button" class="run" style="background:var(--forest-dim);color:var(--forest);" onclick="kakaoPastOpen('sky')" title="카카오맵을 새 창으로 열어 이 위치를 띄웁니다. 오른쪽 위 지도 종류(겹친 네모) → 스카이뷰 → 연도(2008~)를 고르면 과거 항공사진의 그림자·건물 변화를 볼 수 있습니다. (연도별 항공사진은 카카오가 지도 API로 제공하지 않습니다)">🕘 과거 위성사진</button>
             <button type="button" class="run" id="distanceBtn" style="background:var(--forest-dim);color:var(--forest);" onclick="toggleDistanceMode()">📏 거리재기</button>
             <button type="button" class="run" id="areaBtn" style="background:var(--forest-dim);color:var(--forest);" onclick="toggleAreaMode()">📐 면적재기</button>
             <button type="button" class="run" id="radiusBtn" style="background:var(--forest-dim);color:var(--forest);" onclick="toggleRadiusMode()">📍 반경재기</button>
@@ -1871,7 +1873,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-23f';
+const APP_VERSION = '2026-12-23g';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2956,6 +2958,15 @@ function cadOpen(reuse){
   d.__setBlob = setBlob; d.__pts = () => pts;
 }
 function cadStartMap(pts){ CAD.G0 = CAD.G; CAD.I0 = CAD.I; CAD.I = pts.map(p => ({ x: p.x, y: p.y })); CAD.w = CAD.nw; CAD.h = CAD.nh; CAD.G = null; CAD.Gn = []; CAD.stage = 'map'; try{ setMode('normal'); }catch(e){} cadRender(); cadBarRender(); s4Say('🖼 ① 그림의 1번 점과 같은 곳을 지도에서 클릭하세요. (지도를 끌어 옮기거나 확대한 뒤 클릭해도 됩니다 · Esc = 취소)'); }
+/* 2026-12-23g: 과거 로드뷰·연도별 스카이뷰는 카카오 지도 API에 없음(연도별 스카이뷰 미제공 — 카카오 devtalk 122754 답변, 과거 로드뷰는 API 문서·답변에서 확인 안 됨) → 카카오맵 사이트를 같은 위치로 새 창에 엶 */
+function kakaoPastOpen(kind){
+  let ll = null; try{ ll = (roadviewOn && lastPosition) ? lastPosition : (kakaoMarker && kakaoMarker.getPosition ? kakaoMarker.getPosition() : null); }catch(e){} try{ if(!ll) ll = ensureKakaoMap().getCenter(); }catch(e){}
+  if(!ll){ s4Say('❌ 먼저 주소를 조회하세요.'); return; }
+  const la = ll.getLat().toFixed(6), ln = ll.getLng().toFixed(6); const nm = encodeURIComponent(String(lastJibunAddress || (document.getElementById('siteAddress') || {}).value || '현장').replace(/[,\/]/g, ' ').trim() || '현장');
+  const url = kind === 'rv' ? `https://map.kakao.com/link/roadview/${la},${ln}` : `https://map.kakao.com/link/map/${nm},${la},${ln}`;
+  const w = window.open(url, '_blank'); try{ if(w) w.opener = null; }catch(e){}
+  s4Say(kind === 'rv' ? '🕘 카카오맵 로드뷰를 새 창으로 열었습니다 — 화면 위쪽 날짜(▾)에서 과거 사진을 고르고 [분할]로 지금 사진과 비교하세요. 본 높이·그늘은 ☀ 음영 분석의 [건물·숲 놓기]·주변 건물 높이에 직접 넣으면 계산에 반영됩니다.' : '🕘 카카오맵을 새 창으로 열었습니다 — 오른쪽 위 지도 종류에서 스카이뷰 → 연도를 고르세요. 과거 사진에서 본 그늘은 ☀ 음영 분석의 [건물·숲 놓기]·주변 건물 높이에 직접 넣으면 계산에 반영됩니다.' + (w ? '' : ' (팝업이 막혔으면 허용해 주세요)'));
+}
 function roofDims(ed){
   try{ const lat0 = ed.boundary.reduce((a, q) => a + q.getLat(), 0) / ed.boundary.length * Math.PI / 180; const P = ed.boundary.map(q => solarToXY(q, lat0));
     let az = typeof ed.azRad === 'number' ? ed.azRad : null; if(az == null){ az = normAxis(principalAxes(P)) * Math.PI / 180; }
