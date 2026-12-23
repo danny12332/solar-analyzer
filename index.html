@@ -1883,7 +1883,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-24b';
+const APP_VERSION = '2026-12-24c';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -17187,7 +17187,8 @@ function renderResults(r){
       });
       const more = box.querySelector('[data-more]'); if(more) more.addEventListener('mousedown', e => { e.preventDefault(); histMore = true; showHist(); });
     };
-    const maybeHist = () => { if(input.value.trim().length < 2){ histMore = false; showHist(); } };
+    /* 2026-12-24c: 칸에 주소가 들어 있어도(조회 뒤·다른 탭에 다녀온 뒤) 누르면 항상 최근 주소 — 입력 중이라 카카오 추천 목록이 떠 있을 때만 그대로 둠 */
+    const maybeHist = () => { if(box.style.display !== 'none' && items.length && !items[0].hist) return; clearTimeout(timer); seq++; histMore = false; showHist(); };
     input.addEventListener('focus', maybeHist); input.addEventListener('click', maybeHist);
     const search = (q) => {
       if(typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services){ return; }
