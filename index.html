@@ -1334,7 +1334,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           </div>
           <div id="maxfillRule" style="flex-basis:100%;font-size:11.5px;color:#7A4E05;background:#FFF4DC;border:1px solid #F0C36D;border-radius:6px;padding:5px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;" title="최대 배치 규칙: 건물 축(용마루) 방위각이 동서(90°)에서 ±45° 안이면 남북지붕(면이 남·북을 봄), 아니면 동서지붕. 각 지붕에 쓸 유형군을 고르면 그 군 안에서 설치기준(틀·열 간격·이격)대로 가장 많이 들어가는 단 수를 고릅니다">
             <b>최대 배치 규칙</b>
-            <label>남북지붕 → <select id="maxNS" onchange="saveMaxRule()" style="font-size:11.5px;padding:1px 3px;"><option value="wondan3">원단 3단</option><option value="wondan2">원단 2단</option><option value="wondan4">원단 4단</option><option value="wondan5">원단 5단</option><option value="wondan32">원단 3+2(남3·북2)</option><option value="wondan43">원단 4+3(남4·북3)</option><option value="wondan">원단 2~5단 중 최대</option><option value="wondanmix">원단 남북 조합(3+2·4+3 등) 포함 최대</option><option value="insamflat2">인삼밭 2단 플랫</option><option value="insamflat1">인삼밭 1단 플랫</option><option value="insamflat">인삼밭 플랫 1·2단 중 최대</option><option value="both">모두 비교(최대)</option></select></label>
+            <label>남북지붕 → <select id="maxNS" onchange="saveMaxRule()" style="font-size:11.5px;padding:1px 3px;"><option value="wondan3">원단 3단</option><option value="wondan2">원단 2단</option><option value="wondan4">원단 4단</option><option value="wondan5">원단 5단</option><option value="wondan32">원단 3+2(남3·북2)</option><option value="wondan43">원단 4+3(남4·북3)</option><option value="wondan">원단 2~5단 중 최대</option><option value="wondanmix" selected>원단 2~5단·조합 모두 비교(최대)</option><option value="insamflat2">인삼밭 2단 플랫</option><option value="insamflat1">인삼밭 1단 플랫</option><option value="insamflat">인삼밭 플랫 1·2단 중 최대</option><option value="both">모두 비교(최대)</option></select></label>
             <label>동서지붕 → <select id="maxEW" onchange="saveMaxRule()" style="font-size:11.5px;padding:1px 3px;"><option value="wondan3">원단 3단</option><option value="wondan2">원단 2단</option><option value="wondan4">원단 4단</option><option value="wondan5">원단 5단</option><option value="wondan">원단 2~5단 중 최대</option><option value="insamflat2">인삼밭 2단 플랫</option><option value="insamflat1">인삼밭 1단 플랫</option><option value="insamflat" selected>인삼밭 플랫 1·2단 중 최대</option><option value="both">모두 비교(최대)</option></select></label>
           </div>
           <div class="bar-break"></div>
@@ -1883,7 +1883,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-24a';
+const APP_VERSION = '2026-12-24b';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -11334,7 +11334,7 @@ function roofOrientation(path){
 function generateBestStd(){
   const st = document.getElementById('roadviewStatus');
   const ori = roofOrientation(lastAreaPolygonPath);
-  const rule = ((document.getElementById(ori.ns ? 'maxNS' : 'maxEW') || {}).value) || (ori.ns ? 'wondan3' : 'insamflat2');
+  const rule = ((document.getElementById(ori.ns ? 'maxNS' : 'maxEW') || {}).value) || (ori.ns ? 'wondanmix' : 'insamflat');
   const fam = { wondan: ['wondan5', 'wondan4', 'wondan3', 'wondan2'], wondanmix: ['wondan5', 'wondan54', 'wondan4', 'wondan43', 'wondan42', 'wondan3', 'wondan32', 'wondan2'], insamflat: ['insamflat2', 'insamflat1', 'insam'] }; // 2026-11-12: 플랫은 높이 한도(기본 3.5m) 때문에 긴 동서건물에서 범위가 줄어듦 → 지붕에 붙이는 인삼밭(면별, 지붕 끝 0.7m)도 함께 비교해 많은 쪽 // 장수가 같으면 앞(단 수 많은 쪽)을 선택
   let cands = rule === 'both' ? fam.wondan.concat(fam.insamflat) : (fam[rule] || (LAYOUT_PRESETS[rule] ? [rule] : fam.wondan));
   if(cands.some(c => /^insamflat/.test(c)) && !cands.includes('insam')) cands = cands.concat(['insam']); // 플랫은 높이 한도로 범위가 줄 수 있어 지붕 부착형 인삼밭(면별)도 함께 비교
@@ -13697,7 +13697,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && mapMode ===
 function updateAllDongBtn(){ const b = document.getElementById('allDongBtn'); if(b) b.style.display = parcelBuildings.length ? '' : 'none'; scheduleLayoutCards(); }
 // ⚡ 주소 검색 시 건물 자동 배치: 선택한 유형(기본 평슬라브)으로 필지 안 건물 전부에 바로 배치
 function saveMaxRule(){ try{ localStorage.setItem('solarMaxRule', JSON.stringify({ ns: (document.getElementById('maxNS') || {}).value, ew: (document.getElementById('maxEW') || {}).value })); }catch(e){} }
-function loadMaxRule(){ try{ const v = JSON.parse(localStorage.getItem('solarMaxRule') || 'null'); if(!v) return; const a = document.getElementById('maxNS'), b = document.getElementById('maxEW'); if(a && v.ns && [...a.options].some(o => o.value === v.ns)) a.value = v.ns; if(b && v.ew && [...b.options].some(o => o.value === v.ew)) b.value = v.ew; }catch(e){} }
+function loadMaxRule(){ try{ let v = JSON.parse(localStorage.getItem('solarMaxRule') || 'null'); /* 2026-12-24b: 남북지붕 기본을 '원단 2~5단·조합 모두 비교'로(06-0504 CAD: 40×22m 지붕 원단 4단 258장인데 3단·3+2 고정 규칙은 194장) — 예전에 저장된 한 가지 유형 규칙은 한 번만 새 기본으로 바꿈 */ if(v && !localStorage.getItem('solarMaxRuleV2')){ if(/^wondan(2|3|4|5|32|43)?$/.test(v.ns || '')) v.ns = 'wondanmix'; localStorage.setItem('solarMaxRule', JSON.stringify(v)); } localStorage.setItem('solarMaxRuleV2', '1'); if(!v) return; const a = document.getElementById('maxNS'), b = document.getElementById('maxEW'); if(a && v.ns && [...a.options].some(o => o.value === v.ns)) a.value = v.ns; if(b && v.ew && [...b.options].some(o => o.value === v.ew)) b.value = v.ew; }catch(e){} }
 function saveAutoLayoutPreset(){ try{ localStorage.setItem('solarAutoLayout2', (document.getElementById('autoLayoutPreset') || {}).value || ''); localStorage.setItem('solarAutoLand2', (document.getElementById('autoLandPreset') || {}).value || ''); }catch(e){} }
 function loadAutoLayoutPreset(){ loadMaxRule(); try{ const ae = localStorage.getItem('solarAutoEnter'); const cb = document.getElementById('autoOnEnter'); if(cb && ae !== null) cb.checked = ae === '1'; }catch(e){} try{ const v = localStorage.getItem('solarAutoLayout2'); const el = document.getElementById('autoLayoutPreset'); if(el && v !== null && [...el.options].some(o => o.value === v)) el.value = v; const v2 = localStorage.getItem('solarAutoLand2'); const el2 = document.getElementById('autoLandPreset'); if(el2 && v2 !== null && [...el2.options].some(o => o.value === v2)) el2.value = v2; }catch(e){} }
 let autoLayoutPending = false; // 컨설팅 탭에서 검색했으면 배치도 탭으로 넘어갈 때 실행
