@@ -307,6 +307,8 @@
   .type-cards > *{min-width:0;overflow-wrap:anywhere;}
   .type-cards > label.preset-btn{grid-column:1 / -1;justify-content:center;} /* 원단 경사 선택 등 입력이 든 칸은 한 줄 전체 */
   /* 2026-12-23j: 비교·자동 제외 도구는 카드 격자 밖 한 줄(넘치면 줄바꿈) — 격자 칸이 내용 폭만큼 늘어나 오른쪽이 잘리던 것 */
+  /* 2026-12-24d: 주소 목록 상자는 입력 칸보다 넓게(옆 [위치 확인] 버튼 폭까지) — 긴 주소가 잘리지 않게 줄바꿈 */
+  #addrSuggest, #layAddrSuggest{right:auto !important;width:max(100%, min(310px, calc(100vw - 48px)));}
   .type-tools{display:flex;flex-wrap:wrap;gap:5px;flex-basis:100%;min-width:0;}
   .type-tools > *{flex:1 1 auto;min-width:0;justify-content:center;white-space:normal;}
   #presetBar{min-width:0;} #presetBar > *{max-width:100%;}
@@ -1883,7 +1885,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-24c';
+const APP_VERSION = '2026-12-24d';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -17179,7 +17181,7 @@ function renderResults(r){
       const all = addrHistGet(); if(!all.length){ hide(); return; }
       const list = histMore ? all : all.slice(0, 5); items = list.map(a => ({ jibun: a, road: '', hist: true })); active = -1;
       box.innerHTML = `<div data-head="1" style="padding:5px 10px;font-size:11px;color:var(--ink-soft);border-bottom:1px solid var(--card-line);background:#F6F7F9;">최근 조회한 주소</div>`
-        + items.map((it, i) => `<div data-i="${i}" style="display:flex;align-items:center;gap:6px;padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--card-line);font-size:13px;line-height:1.4;"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);">${esc(it.jibun)}</span><button type="button" data-del="${i}" title="이 기록 지우기" aria-label="이 기록 지우기" style="border:none;background:none;color:var(--ink-soft);cursor:pointer;font-size:13px;padding:0 4px;">✕</button></div>`).join('')
+        + items.map((it, i) => `<div data-i="${i}" style="display:flex;align-items:center;gap:6px;padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--card-line);font-size:13px;line-height:1.4;"><span style="flex:1;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);">${esc(it.jibun)}</span><button type="button" data-del="${i}" title="이 기록 지우기" aria-label="이 기록 지우기" style="border:none;background:none;color:var(--ink-soft);cursor:pointer;font-size:13px;padding:0 4px;">✕</button></div>`).join('')
         + (!histMore && all.length > 5 ? `<div data-more="1" style="padding:7px 10px;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--forest);text-align:center;">+ ${all.length - 5}개 더 보기</div>` : '');
       box.style.display = 'block';
       box.querySelectorAll('[data-i]').forEach(el => {
