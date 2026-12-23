@@ -1873,7 +1873,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-23g';
+const APP_VERSION = '2026-12-23h';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2153,7 +2153,12 @@ async function fetchLandInfo(pnu){
     fetchPrice(),
     nedJsonp('getLandUseAttr', common).then(d => { j.landUse = d; }).catch(e => { j.errors.landUse = e.message; })
   ]);
-  if(!j.ladfrl && !j.landPrice && !j.landUse) throw new Error('브이월드 국가중점데이터 응답 없음: ' + JSON.stringify(j.errors));
+  if(!j.ladfrl && !j.landPrice && !j.landUse){
+    /* 2026-12-23h: 국가중점데이터(ned)가 셋 다 실패하면 연속지적도·용도지역도(브이월드 data API)로 대신 읽음 */
+    let fb = null; try{ fb = await fetchLandInfoFallback(pnu, j.errors); }catch(e){ console.warn('land fallback', e); }
+    if(fb) return fb;
+    throw new Error('브이월드 국가중점데이터 응답 없음: ' + JSON.stringify(j.errors));
+  }
   const ladfrl = findItemsWithKey(j.ladfrl, 'lndcgrCodeNm') || [];
   const prices = findItemsWithKey(j.landPrice, 'pblntfPclnd') || [];
   const uses = findItemsWithKey(j.landUse, 'prposAreaDstrcCodeNm') || [];
@@ -2166,6 +2171,25 @@ async function fetchLandInfo(pnu){
     uses: uses.map(u => ({ name: String(u.prposAreaDstrcCodeNm || ''), rel: String(u.cnflcAtNm || ''), code: String(u.prposAreaDstrcCode || '') })),
     errors: j.errors || {}
   };
+}
+async function fetchLandInfoFallback(pnu, nedErrors){
+  const base = { service: 'data', version: '2.0', request: 'GetFeature', format: 'json', errorformat: 'json', size: '5', page: '1', attribute: 'true', crs: 'EPSG:4326', domain: VWORLD_DOMAIN, key: VWORLD_KEY };
+  const d = await vworldJsonp({ ...base, data: 'LP_PA_CBND_BUBUN', attrFilter: 'pnu:=:' + pnu, geometry: 'true' }, 8000);
+  const f = d && d.response && d.response.status === 'OK' ? (((d.response.result || {}).featureCollection || {}).features || [])[0] : null; if(!f) return null;
+  const pr = f.properties || {}; const m = String(pr.jibun || '').trim().match(/([가-힣])\s*$/); const jimok = m ? (JIMOK_ABBR[m[1]] || '') : '';
+  /* 면적 = 지적도 도형 면적(바깥 고리 − 구멍) */
+  const g = f.geometry || {}; const polys = g.type === 'MultiPolygon' ? g.coordinates : (g.type === 'Polygon' ? [g.coordinates] : []); let area = 0, big = null, bigA = 0;
+  polys.forEach(rings => { rings.forEach((r, ri) => { const lat0 = r[0][1] * Math.PI / 180, R = 6378137; const P = r.map(q => ({ x: q[0] * Math.PI / 180 * R * Math.cos(lat0), y: q[1] * Math.PI / 180 * R })); let a = 0; for(let i = 0; i < P.length; i++){ const k = (i + 1) % P.length; a += P[i].x * P[k].y - P[k].x * P[i].y; } a = Math.abs(a) / 2; area += ri === 0 ? a : -a; if(ri === 0 && a > bigA){ bigA = a; big = r; } }); });
+  /* 용도지역·농업진흥지역: 필지 안쪽 한 점에서 조회 */
+  const uses = [];
+  if(big){ const inside = (x, y) => { let c = false; for(let i = 0, k = big.length - 1; i < big.length; k = i++){ const a = big[i], b = big[k]; if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    const cx = big.reduce((a, q) => a + q[0], 0) / big.length, cy = big.reduce((a, q) => a + q[1], 0) / big.length; let pt = [cx, cy];
+    if(!inside(cx, cy)){ for(let i = 0; i < big.length; i++){ const a = big[i], b = big[(i + 2) % big.length]; const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if(inside(mx, my)){ pt = [mx, my]; break; } } }
+    await Promise.all(USEZONE_LAYERS.concat([{ id: 'LT_C_AGRIXUE101', label: '농업진흥지역' }]).map(async L => { try{ const r = await vworldJsonp({ ...base, data: L.id, geomFilter: `POINT(${pt[0]} ${pt[1]})`, geometry: 'false' }, 8000);
+      const fs = r && r.response && r.response.status === 'OK' ? (((r.response.result || {}).featureCollection || {}).features || []) : [];
+      fs.forEach(x => { const nm = pickZoneName(x.properties) || String((x.properties || {}).uname || ''); if(nm && !uses.some(u => u.name === nm)) uses.push({ name: nm, rel: '포함(필지 안 한 점 기준)', code: String((x.properties || {}).ucode || '') }); }); }catch(e){} })); }
+  const jiga = parseFloat(String(pr.jiga || '').replace(/,/g, '')) || 0;
+  return { jimok, area: Math.round(area * 10) / 10, price: jiga > 0 ? { year: parseInt(pr.gosi_year, 10) || 0, price: jiga } : null, uses, errors: nedErrors || {}, fallback: true };
 }
 const JIMOK_NAME_TO_CAT = { '전':'farm','답':'farm','과수원':'farm','목장용지':'farm','임야':'forest','대':'misc','공장용지':'misc','창고용지':'misc','잡종지':'misc','주차장':'misc','주유소용지':'misc','학교용지':'misc' };
 const JIMOK_NAME_NOT_DEV = ['도로','철도용지','제방','하천','구거','유지','양어장','수도용지','공원','체육용지','유원지','종교용지','사적지','묘지'];
@@ -2274,6 +2298,11 @@ function applyLandInfoToForm(info){
     priceEl.value = info.price.price;
     if(priceNote) priceNote.textContent = `✅ 개별공시지가 ${info.price.price.toLocaleString('ko-KR')}원/㎡ (${info.price.year}년) 자동 입력`;
   } else if(priceNote){ priceNote.className = 'auto-note warn'; priceNote.textContent = '⚠ 개별공시지가가 조회되지 않았습니다' + (info.errors && info.errors.landPrice ? ' (' + info.errors.landPrice + ')' : '') + '. 토지이음 값을 입력하세요.'; allSet = false; }
+  if(info.fallback){ /* 국가중점데이터 실패 → 연속지적도 값 */
+    if(info.jimok && jimokNote) jimokNote.textContent = jimokNote.textContent.replace('토지대장 지목', '연속지적도 지목');
+    if(info.area > 0 && areaNote){ areaNote.className = 'auto-note warn'; areaNote.textContent = `⚠ 지적도 도형으로 계산한 면적 ${info.area.toLocaleString('ko-KR')}㎡ — 토지대장 공부면적과 조금 다를 수 있습니다(국가중점데이터 응답 오류로 대신 읽음).`; }
+    if(info.price && priceNote) priceNote.textContent = `✅ 개별공시지가 ${info.price.price.toLocaleString('ko-KR')}원/㎡ (${info.price.year}년, 연속지적도 값) 자동 입력`;
+  }
   // 용도지역 (토지이용계획 항목 중 분석기 용도지역과 맞는 것)
   // 저촉여부: "포함"(필지 전체가 그 용도지역) → 채택, "저촉"(일부 걸침) → 포함이 없을 때만 채택, "접함"(경계만 닿음) → 제외
   // 판정은 "포함"만 사용(저촉·접함 제외 — 사용자 요청 2026-10-20)
@@ -2581,7 +2610,7 @@ async function autoAnalyzeFromParcel(){
       renderLandInfoPanel(info, lastParcelPnu);
       const allSet = applyLandInfoToForm(info);
       runAnalysis();
-      showAutoResultNote(allSet
+      showAutoResultNote(info.fallback ? '자동 분석 결과입니다 — 브이월드 국가중점데이터(토지대장·공시지가·토지이용계획)가 응답 오류라 연속지적도(지목·공시지가·도형 면적)와 용도지역도·농업진흥지역도로 대신 읽었습니다. 면적은 토지대장과 조금 다를 수 있고, 보전산지 등 다른 법령 구역은 확인되지 않았습니다 — 토지이음에서 확인하세요.' : allSet
         ? '자동 분석 결과입니다 — 지목·공부면적·개별공시지가·용도지역을 국가중점데이터(브이월드)에서 읽어 계산했습니다. 토지이음과 기준일이 다를 수 있으니 최종 확인하세요.'
         : '자동 분석 결과입니다 — 일부 항목(⚠ 표시된 지목·용도지역·공시지가)은 자동으로 읽지 못해 왼쪽의 현재 선택값으로 계산했습니다. 해당 항목을 고친 뒤 "부지 분석 실행"을 다시 눌러주세요.');
       return; // 한전ON은 위에서 이미 시작(끝나면 핵심 요약 '계통' 줄 갱신)
@@ -14958,7 +14987,7 @@ async function multiRun(){
       multiSetStatus(`(${i + 1}/${qs.length}) ${row.addr} — 토지대장·공시지가·토지이용계획 조회 중…`);
       let info; try{ info = await fetchLandInfo(row.pnu); }catch(e){ const em = String(e && e.message ? e.message : e); row.err = '토지 공부정보 조회 실패: ' + (/응답 없음/.test(em) ? '브이월드가 토지대장·공시지가·토지이용계획 모두 응답하지 않음(없는 지번이거나 브이월드 장애)' : em); continue; }
       row.jimok = info.jimok || ''; row.area = info.area || 0; row.price = info.price || null;
-      row.uses = info.uses || []; row.infoErr = info.errors || {};
+      row.uses = info.uses || []; row.infoErr = info.errors || {}; row.fallback = !!info.fallback;
       const zoneIn = row.uses.filter(u => useZoneKeyFromName(u.name) && /포함/.test(u.rel || '')); row.zoneNames = [...new Set(zoneIn.map(u => u.name))];
       /* 한 필지 분석과 같은 계산: 입력 양식에 넣고 runAnalysis 결과만 받아 옴(화면은 그리지 않음) */
       let allSet = false; try{ allSet = applyLandInfoToForm(info); }catch(e){ row.calcErr = '양식 반영 오류: ' + e.message; }
@@ -15142,7 +15171,7 @@ function multiRender(noScroll){
       <tr style="background:var(--surface-2);font-weight:700;"><td style="${td}">#</td><td style="${td}">지번</td><td style="${td}">지목</td><td style="${td}">면적</td><td style="${td}">용도지역(포함)</td><td style="${td}">공시지가</td><td style="${td}">불허·확인 필요</td><td style="${td}">판정</td><td style="${td}">부담금</td><td style="${td}">예상 용량</td></tr>${body}</table></div>
     ${multiFeasHtml(R)}
     ${detail}
-    <p class="hint" style="margin:10px 0 0;">필지별 값은 한 필지 분석과 같은 방식(토지대장·개별공시지가·토지이용계획, 왼쪽 "부지 조건"의 조례·토목 단가 설정)으로 계산했습니다. 경사도·이격거리·진입로·건축물대장은 여러 필지 분석에 포함하지 않았습니다. 용량·비용은 개략치이며 인허가·계통은 관할 기관·한전 확인이 필요합니다.</p></div>`;
+    <p class="hint" style="margin:10px 0 0;">필지별 값은 한 필지 분석과 같은 방식(토지대장·개별공시지가·토지이용계획, 왼쪽 "부지 조건"의 조례·토목 단가 설정)으로 계산했습니다. 경사도·이격거리·진입로·건축물대장은 여러 필지 분석에 포함하지 않았습니다. 용량·비용은 개략치이며 인허가·계통은 관할 기관·한전 확인이 필요합니다.</p>${(multiReport && multiReport.rows || []).some(r => r.fallback) ? `<p class="hint" style="margin:6px 0 0;color:#8A5A00;">⚠ 브이월드 국가중점데이터(토지대장·공시지가·토지이용계획)가 응답 오류라, 지목·공시지가는 연속지적도 값, 면적은 지적도 도형으로 계산한 값(토지대장과 조금 다를 수 있음), 용도지역은 용도지역도·농업진흥지역도(필지 안 한 점 기준)로 대신 읽었습니다. 보전산지 등 다른 법령 구역은 확인되지 않았습니다 — 토지이음에서 확인하세요.</p>` : ''}</div>`;
   if(!noScroll) try{ wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){}
 }
 function multiExportPdf(){
