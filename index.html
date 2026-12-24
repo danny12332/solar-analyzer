@@ -1890,7 +1890,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-24e';
+const APP_VERSION = '2026-12-24g';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -8535,6 +8535,9 @@ function layCardEditRow(ed){
     let nx = -Math.sin(ed.azRad), ny = Math.cos(ed.azRad); if(ny > 0){ nx = -nx; ny = -ny; } const laz = (Math.atan2(nx, ny) * 180 / Math.PI + 360) % 360, dv = laz - 180;
     html += `<span title="모듈 줄에 수직이고 남쪽을 향하는 방향(배치가 보는 쪽). 구역을 나눠 배치했을 때 다른 쪽을 보면 [90° 돌리기]로 줄 방향을 바꾸거나 ±1°·±5°로 맞추세요. 같은 경계·같은 유형으로 다시 배치합니다(↶ 가능)${f ? ` · 건물(경계) 방위: ${f.txt}` : ''}">배치 방위 <b>${Math.abs(dv) < 0.5 ? '정남' : `남→${dv < 0 ? '동' : '서'} ${Math.abs(dv).toFixed(0)}°`}</b>${ed.turnCmp ? ` <span style="color:${ed.turnCmp.diff < 0 ? '#B3261E' : '#0E5A3A'};font-weight:700;">${ed.turnCmp.fromN}→${ed.modules.filter(m => !m.removed).length}장</span>` : ''}</span> <button type="button" onclick="layCardTurn(${ed.groupId}, 90)" title="용마루(모듈 줄) 방향이 반대로 잡혔을 때: 90° 돌려 같은 경계·같은 유형으로 다시 배치합니다(남북지붕 ↔ 동서지붕)" style="font-size:11px;padding:1px 7px;border:1px solid #1E2B4F;border-radius:4px;background:#1E2B4F;color:#fff;font-weight:700;cursor:pointer;">↻ 용마루 방향 바꾸기(90°)</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, 5)">⟲5°</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, 1)">⟲1°</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, -1)">⟳1°</button><button type="button" ${sb} onclick="layCardTurn(${ed.groupId}, -5)">⟳5°</button><span style="flex-basis:100%;height:0;"></span>`;
   }
+  if(ed.type !== 'ground' && (ed.kind === 'wondan' || ed.kind === 'wondan_barn' || /^(wondan|maxfill)/.test(ed.preset || ed.genPreset || ''))){
+    html += `<button type="button" onclick="frameSeqOpen(${ed.groupId})" title="이 지붕에 원단 틀 구성(2·3·4·5단, 3+2, 4+3, 2+2+2 …)을 모두 넣어 보고 장수를 비교해 고릅니다. 직접 3+2+2처럼 적을 수도 있습니다" style="font-size:11px;padding:1px 7px;border:1px solid #0B5A2A;border-radius:4px;background:#E3F3E8;color:#0B5A2A;font-weight:700;cursor:pointer;">🧱 틀 구성 고르기${ed.frameSeq ? ' (' + ed.frameSeq + '단)' : ''}</button><span style="flex-basis:100%;height:0;"></span>`;
+  }
   if(ed.kind === 'insam_flat' && ed.flatLim && ed.preset && LAYOUT_PRESETS[ed.preset]){ const F = ed.flatLim;
     html += `<span title="인삼밭 플랫 높이 한도: 용마루 위 0.5m + 용마루에서 거리×tan(지붕 경사 ${F.roofDeg}°) + 모듈 들린 높이 ${F.rise.toFixed(2)}m ≤ 한도. 한도를 올리거나 모듈 경사·단수를 낮추면 배치 범위가 넓어집니다">높이 한도 <b>${F.maxH}m</b> <span style="color:var(--ink-soft);">(${F.ref === 'eave' ? `처마에서 ${F.topAtEave.toFixed(2)}m` : (F.cut ? `용마루 양쪽 ${F.dMax.toFixed(1)}m` : '폭 전체')})</span></span> <button type="button" ${sb} onclick="layCardMaxH(${ed.groupId}, -0.5)" title="한도 0.5m 낮춰 다시 배치">−0.5</button><button type="button" ${sb} onclick="layCardMaxH(${ed.groupId}, 0.5)" title="한도 0.5m 높여 다시 배치">+0.5</button><br>`; }
   if(tilt !== null && ed.preset && LAYOUT_PRESETS[ed.preset]){
@@ -9587,6 +9590,50 @@ function layCardRelayout(gid){
 }
 // 토지 배치 방위 돌리기: 배치 전체를 정남 기준 ±45° 안에서 5°씩(또는 정남으로) 다시 배치
 // 토지 배치 방위 회전 — 토지 배치가 여러 개면 모두 같은 각도로 돌림(사용자 2026-11-10: 여러 필지는 반드시 같은 방향)
+/* ===== 2026-12-24g: 틀 구성 고르기 — 원단 배치의 단 구성(2·3·4·5단, 3+2, 4+3, 2+2+2 …)을 장수와 함께 비교하고 골라 다시 배치 =====
+   한 가지 숫자(예 3) = 용마루 양쪽 면에 3단 틀씩(기존 원단 N단). 여러 숫자(예 3+2, 2+2+2) = 용마루를 넘어 한 면에 남쪽부터 그 순서로 틀을 놓음(깊이에 안 들어가는 뒤쪽 틀은 빠짐) */
+const FRAME_SEQS = ['2', '3', '4', '5', '2+2', '3+2', '2+3', '3+3', '4+2', '4+3', '4+4', '5+3', '5+4', '2+2+2', '3+2+2', '3+3+2', '3+3+3', '4+2+2', '4+3+2', '2+2+2+2', '3+3+2+2'];
+function frameSeqParse(v){ const a = String(v || '').split(/[^0-9]+/).filter(Boolean).map(Number); return a.length && a.length <= 8 && a.every(k => k >= 1 && k <= 6) ? a : null; }
+function frameSeqSetup(ed, seq){ /* 배치 직전 UI 값 세팅 */
+  applyLayoutPreset('wondan3'); const g = id => document.getElementById(id);
+  if(typeof ed.tilt === 'number' && g('panelTilt')) g('panelTilt').value = ed.tilt;
+  if(g('stdFrameRows')){ const sel = g('stdFrameRows'); const v = String(seq[0]); if(![...sel.options].some(o => o.value === v)){ const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); } sel.value = v; }
+  if(g('stdFrameRowsN')){ const sel = g('stdFrameRowsN'); if(seq.length > 1){ const v = String(seq[1]); if(![...sel.options].some(o => o.value === v)){ const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); } sel.value = v; } else sel.value = ''; }
+  window.__wondanSeq = seq.length > 1 ? seq.slice() : null;
+}
+async function frameSeqOpen(gid){
+  const ed = layoutByGroup(gid); if(!ed || !ed.boundary || ed.boundary.length < 3) return; const st = document.getElementById('roadviewStatus');
+  const bnd = ed.boundary.slice(), nm = ed.bldName || '', az = typeof ed.azRad === 'number' ? ed.azRad * 180 / Math.PI : null, watt = ed.wattPerPanel || 645, nowN = ed.modules.filter(m => !m.removed).length, tilt0 = ed.tilt;
+  if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '🧱 틀 구성별 장수 계산 중…'; } await new Promise(r => setTimeout(r, 30));
+  histCheckpoint('틀 구성 비교'); const was = histMuted; histMuted = true; const rows = [];
+  try{ FRAME_SEQS.forEach(str => { const seq = frameSeqParse(str); let n = 0, info = '';
+      try{ lastAreaPolygonPath = bnd.slice(); currentBoundaryName = nm; frameSeqSetup({ tilt: tilt0 }, seq); layoutAxisLockDeg = az; try{ generateStdLayout('wondan'); } finally { layoutAxisLockDeg = null; window.__wondanSeq = null; }
+        const e2 = layoutRegistry[layoutRegistry.length - 1]; if(e2 && sameBoundary(e2.boundary, bnd)){ n = e2.modules.filter(m => !m.removed).length; const mm = String(e2.summary || '').match(/틀 구성 [^,(]*/); info = mm ? mm[0].replace('틀 구성 ', '') : ''; } }catch(e){ console.warn('frame seq', str, e); window.__wondanSeq = null; layoutAxisLockDeg = null; }
+      rows.push({ str, n, info }); });
+  } finally { histMuted = was; window.__wondanSeq = null; }
+  histUndo();
+  /* 같은 결과(장수·실제 구성)가 겹치면 먼저 나온 것만 */
+  const seen = new Set(); const uniq = rows.filter(r => r.n > 0).sort((a, b) => b.n - a.n).filter(r => { const k = r.n + '|' + r.info; if(seen.has(k)) return false; seen.add(k); return true; });
+  const max = uniq.length ? uniq[0].n : 0; const td = 'padding:4px 6px;';
+  const tb = uniq.map(r => `<tr style="${r.n === max ? 'background:#E8F5E9;font-weight:700;' : ''}"><td style="${td}">${r.str.indexOf('+') < 0 ? r.str + '단(용마루 양쪽)' : r.str + '단'}</td><td style="${td}text-align:right;">${r.n.toLocaleString('ko-KR')}장</td><td style="${td}text-align:right;">${(r.n * watt / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}kW</td><td style="${td}color:#515154;font-size:12px;">${escLand(r.info)}</td></tr>`).join('');
+  const pick = await gsChoice('🧱 틀 구성 고르기 — ' + escLand(nm || '이 지붕'), `<p style="margin:0 0 6px;color:#515154;">지금 ${nowN.toLocaleString('ko-KR')}장. 같은 경계·같은 방향·경사 ${typeof tilt0 === 'number' ? tilt0 + '°' : '기본'}로 틀 구성만 바꿔 넣어 본 결과입니다(많은 순, 결과가 같은 구성은 하나만). 숫자 하나 = 용마루 양쪽 면에 그 단수 틀, 여러 숫자 = 용마루를 넘어 남쪽부터 그 순서. '실제 구성'이 다르면 깊이에 안 들어가 줄어든 것입니다.</p><div style="max-height:46vh;overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="border-bottom:1px solid #D0D5DD;text-align:left;"><th style="${td}">틀 구성</th><th style="${td}text-align:right;">장수</th><th style="${td}text-align:right;">용량</th><th style="${td}">실제 구성</th></tr>${tb}</table></div><p style="margin:8px 0 0;font-size:12.5px;">직접 적기: <input id="frameSeqCustom" placeholder="예: 3+2+2" style="width:110px;padding:2px 5px;"> <span style="color:#515154;">(남쪽부터, 1~6단) 적고 [직접 적은 구성으로]</span></p>`,
+    uniq.slice(0, 6).map((r, i) => ({ label: `${r.str}단 ${r.n}장`, value: r.str, primary: i === 0 })).concat([{ label: '직접 적은 구성으로', value: '__custom' }, { label: '닫기', value: null }]));
+  let chosen = pick; if(pick === '__custom'){ chosen = (window.__frameSeqCustomVal || '').trim(); }
+  if(!chosen){ if(st) st.textContent = '🧱 틀 구성 고르기를 닫았습니다 — 배치는 그대로입니다.'; return rows; }
+  layCardFrameSeq(gid, chosen); return rows;
+}
+document.addEventListener('input', e => { if(e.target && e.target.id === 'frameSeqCustom') window.__frameSeqCustomVal = e.target.value; }, true);
+function layCardFrameSeq(gid, str){
+  const ed = layoutByGroup(gid); const st = document.getElementById('roadviewStatus'); const seq = frameSeqParse(str);
+  if(!ed || !ed.boundary) return; if(!seq){ if(st){ st.style.color = '#b3402a'; st.textContent = '❌ 틀 구성은 3+2+2처럼 1~6 사이 숫자를 +로 이어 적으세요.'; } return; }
+  const fromN = ed.modules.filter(m => !m.removed).length, az = typeof ed.azRad === 'number' ? ed.azRad * 180 / Math.PI : null; const keep = { s4H: ed.s4H, s4Base: ed.s4Base, tsBaseH: ed.tsBaseH, ppEdges: ed.ppEdges, obst: ed.obst, siteGroup: ed.siteGroup };
+  histCheckpoint('틀 구성 ' + seq.join('+')); const was = histMuted; histMuted = true; let ne = null;
+  try{ frameSeqSetup(ed, seq); layoutAxisLockDeg = az; try{ layCardRelayoutInner(gid); } finally { layoutAxisLockDeg = null; window.__wondanSeq = null; }
+    ne = layoutRegistry[layoutRegistry.length - 1]; if(ne && sameBoundary(ne.boundary, ed.boundary)){ Object.keys(keep).forEach(k => { if(keep[k] != null && ne[k] == null) ne[k] = keep[k]; }); ne.frameSeq = seq.join('+'); ne.genPreset = ne.genPreset || 'wondan3'; } else ne = null;
+  } finally { histMuted = was; window.__wondanSeq = null; }
+  try{ scheduleLayoutCards(); }catch(e){}
+  if(st){ st.style.color = 'var(--ink-soft)'; const mm = ne ? String(ne.summary || '').match(/틀 구성 [^,(]*/) : null; st.textContent = ne ? `🧱 틀 구성 ${seq.join('+')}단으로 다시 배치 — ${fromN.toLocaleString('ko-KR')}장 → ${ne.modules.filter(m => !m.removed).length.toLocaleString('ko-KR')}장${mm ? ' (' + mm[0] + ')' : ''}. 되돌리기는 "↶ 이전으로". ※ 이 뒤에 경사·방향을 바꿔 다시 배치하면 2개 넘는 구성(예 2+2+2)은 앞의 두 값만 유지됩니다.` : '⚠ 이 구성으로는 배치하지 못했습니다 — "↶ 이전으로"로 되돌리세요.'; }
+}
 /* 2026-12-23k: 건물 배치의 줄 방향을 delta°(+ = 반시계) 돌려 같은 경계·같은 유형으로 다시 배치 */
 function layCardTurn(gid, delta){
   const ed = layoutByGroup(gid); if(!ed || !ed.boundary || ed.boundary.length < 3 || typeof ed.azRad !== 'number') return; const key = ed.preset || ed.genPreset; if(!key || !LAYOUT_PRESETS[key]) return;
@@ -11130,7 +11177,7 @@ function generateStdLayout(kind){
       if(combo && face === 'f'){
         // 2026-12-21: 12-1705 CAD(25×14m, 3단+2단 103장) — 3단 틀이 용마루를 넘어 배치. 남쪽 처마부터 frameN, frameN2, frameN … 순으로 들어가는 만큼, 남는 깊이에 2단 이상 틀이 들어가면 추가
         const stackOf = arr => arr.reduce((a, k) => a + frameW(k), 0) + Math.max(arr.length - 1, 0) * frameGap;
-        const seq = []; for(let i = 0; ; i++){ const k = i % 2 === 0 ? frameNMain : frameN2; if(stackOf(seq.concat([k])) <= D + 1e-6) seq.push(k); else { let r = k - 1; while(r >= 2 && stackOf(seq.concat([r])) > D + 1e-6) r--; if(r >= 2) seq.push(r); break; } }
+        const seq = []; const fx = window.__wondanSeq; /* 2026-12-24g: 직접 고른 틀 구성(남→북, 예 2+2+2) — 깊이에 안 들어가는 뒤쪽 틀은 뺌 */ if(fx && fx.length){ const s2 = fx.slice(); while(s2.length && stackOf(s2) > D + 1e-6) s2.pop(); seq.push(...s2); } else for(let i = 0; ; i++){ const k = i % 2 === 0 ? frameNMain : frameN2; if(stackOf(seq.concat([k])) <= D + 1e-6) seq.push(k); else { let r = k - 1; while(r >= 2 && stackOf(seq.concat([r])) > D + 1e-6) r--; if(r >= 2) seq.push(r); break; } }
         if(!seq.length) return;
         sizes = southFace === 'a' ? seq : seq.slice().reverse(); // 낮은 y 쪽부터
         m = seq.reduce((a, k) => a + k, 0);
@@ -11217,13 +11264,13 @@ function generateStdLayout(kind){
         altNote = picked ? ` · 용마루 남북 분할(${tilt}°)은 ${nA}장뿐이라 용마루 넘어 플랫 ${B.t}°(${B.n}장)로 전환 (플랫 ${tilt}° ${nB1}장 / 5° ${nB2}장 비교)` : ` · 비교: 용마루 넘어 플랫 ${tilt}° ${nB1}장 / 5° ${nB2}장 — 15% 이상 차이 없어 남북 분할 유지`;
       }
       // 2026-12-21: 남북 조합(3+2·4+3 등) — 용마루를 넘어 한 면에 남 frameN·북 frameN2 틀, 모듈 경사를 입력값부터 5°까지 1°씩 낮춰 가장 많이 들어가는 각도(같으면 높은 각도). 용마루 분할보다 많거나 같으면 채택
-      if(Math.round(num('stdFrameRowsN', 0)) > 0){
+      if(Math.round(num('stdFrameRowsN', 0)) > 0 || (window.__wondanSeq && window.__wondanSeq.length)){
         const curBest = picked ? picked.n : nA; let C = null; const tried = [];
         for(let t = Math.round(tilt); t >= Math.min(5, Math.round(tilt)); t--){
           const r = runWondan(true, t, true); const cs = cands.splice(0, cands.length); const n = cs.filter(c => !c.vent).length; tried.push(t + '° ' + n + '장');
           if(!C || n > C.n) C = { res: r, cands: cs, n, t };
         }
-        if(C && C.n >= curBest){ picked = C; altNote = ` · 남북 조합: 용마루 넘어 한 면 배치(${C.t}°, ${C.n}장) — 용마루 분할 ${nA}장 · 각도별 ${tried.join(' / ')}`; }
+        if(C && (C.n >= curBest || (window.__wondanSeq && window.__wondanSeq.length && C.n > 0))){ picked = C; altNote = ` · 남북 조합: 용마루 넘어 한 면 배치(${C.t}°, ${C.n}장) — 용마루 분할 ${nA}장 · 각도별 ${tried.join(' / ')}`; }
         else if(C) altNote += ` · 용마루 넘어 조합 배치 최대 ${C.n}장(${C.t}°) < 용마루 분할 ${nA}장`;
       }
       if(picked){ cands.push(...picked.cands); res = picked.res; flat = true; autoFlat = true; tiltUsed = picked.t; }
@@ -17263,7 +17310,7 @@ function renderResults(r){
     const showHist = () => {
       const all = addrHistGet(); if(!all.length){ hide(); return; }
       const list = histMore ? all : all.slice(0, 5); items = list.map(a => ({ jibun: a, road: '', hist: true })); active = -1;
-      box.innerHTML = `<div data-head="1" style="padding:5px 10px;font-size:11px;color:var(--ink-soft);border-bottom:1px solid var(--card-line);background:#F6F7F9;">최근 조회한 주소</div>`
+      box.innerHTML = `<div data-head="1" style="display:flex;align-items:center;padding:4px 6px 4px 10px;font-size:11px;color:var(--ink-soft);border-bottom:1px solid var(--card-line);background:#F6F7F9;"><span style="flex:1;">최근 조회한 주소</span><button type="button" data-close="1" title="목록 닫기(Esc · 주소 칸을 한 번 더 눌러도 닫힘)" style="border:1px solid var(--card-line);background:#fff;color:var(--ink);border-radius:5px;font-size:11.5px;font-weight:700;padding:1px 8px;cursor:pointer;">닫기 ✕</button></div>`
         + items.map((it, i) => `<div data-i="${i}" style="display:flex;align-items:center;gap:6px;padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--card-line);font-size:13px;line-height:1.4;"><span style="flex:1;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);">${esc(it.jibun)}</span><button type="button" data-del="${i}" title="이 기록 지우기" aria-label="이 기록 지우기" style="border:none;background:none;color:var(--ink-soft);cursor:pointer;font-size:13px;padding:0 4px;">✕</button></div>`).join('')
         + (!histMore && all.length > 5 ? `<div data-more="1" style="padding:7px 10px;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--forest);text-align:center;">+ ${all.length - 5}개 더 보기</div>` : '');
       box.style.display = 'block';
@@ -17271,10 +17318,14 @@ function renderResults(r){
         el.addEventListener('mousedown', e => { e.preventDefault(); if(e.target && e.target.dataset && e.target.dataset.del != null){ addrHistDel(items[parseInt(e.target.dataset.del, 10)].jibun); showHist(); return; } choose(parseInt(el.dataset.i, 10)); });
       });
       const more = box.querySelector('[data-more]'); if(more) more.addEventListener('mousedown', e => { e.preventDefault(); histMore = true; showHist(); });
+      const cls = box.querySelector('[data-close]'); if(cls) cls.addEventListener('mousedown', e => { e.preventDefault(); hide(); });
     };
     /* 2026-12-24c: 칸에 주소가 들어 있어도(조회 뒤·다른 탭에 다녀온 뒤) 누르면 항상 최근 주소 — 입력 중이라 카카오 추천 목록이 떠 있을 때만 그대로 둠 */
     const maybeHist = () => { if(box.style.display !== 'none' && items.length && !items[0].hist) return; clearTimeout(timer); seq++; histMore = false; showHist(); };
-    input.addEventListener('focus', maybeHist); input.addEventListener('click', maybeHist);
+    /* 2026-12-24f: 목록이 떠 있을 때 칸을 한 번 더 누르면 접힘(다시 누르면 펼침) + 목록 머리줄 [닫기 ✕] */
+    let histShownAt = 0; const histOpen = () => box.style.display !== 'none' && items.length && items[0].hist;
+    input.addEventListener('focus', () => { maybeHist(); histShownAt = Date.now(); });
+    input.addEventListener('click', () => { if(histOpen() && Date.now() - histShownAt > 300){ hide(); return; } if(!histOpen()){ maybeHist(); histShownAt = Date.now(); } });
     const search = (q) => {
       if(typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.services){ return; }
       const my = ++seq;
