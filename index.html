@@ -1321,6 +1321,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <button type="button" class="preset-btn" onclick="layoutCompare()" title="지금 잡은 경계에 건물 유형(원단 2~5단·3+2·4+3·인삼밭·플랫 1·2단·제로솔루션)을 모두 넣어 보고 장수·kW를 표로 비교합니다. 표에서 고르면 그 유형으로 배치합니다" style="background:#EEF2F8;">📊 유형 비교표</button>
           <button type="button" class="preset-btn" onclick="tiltCompare()" title="지금 경계·지금 고른 유형에 모듈 경사를 5~15°(토지 10~30°)로 바꿔 넣어 보고 장수·kW·동지 10·12·14·16시 그늘 모듈 수를 표로 비교합니다. 고르면 그 각도로 배치" style="background:#EEF2F8;border-color:#1E2B4F;color:#1E2B4F;font-weight:700;">📐 각도·음영 비교</button>
           <label class="preset-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;" title="켜 두면 ③ 배치 생성 직후, 동지에 고른 시간대(30분 간격)에 그늘이 걸리는 모듈을 자동으로 뺍니다(앞줄·건물 높이·주변 건물·놓은 건물·파라펫 기준). ↶ 이전으로 되돌릴 수 있고, 뺀 모듈은 지도에서 다시 살릴 수 있습니다"><input type="checkbox" id="autoShadeChk" style="margin:0;" onchange="try{ localStorage.setItem('autoShade', this.checked ? '1' : '0'); }catch(e){}">☀ 그늘 모듈 자동 제외 <select id="autoShadeWin" style="font-size:11.5px;padding:0 2px;" onclick="event.preventDefault()" onchange="try{ localStorage.setItem('autoShadeWin', this.value); }catch(e){}"><option value="10-14">동지 10~14시</option><option value="9-15">동지 9~15시</option><option value="11-13">동지 11~13시</option><option value="10-16">동지 10~16시</option></select></label>
+          <button type="button" class="preset-btn" onclick="autoShadeAllNow()" title="지금 지도에 있는 모든 동을 한꺼번에 계산해, 고른 시간대(동지)에 다른 동의 모듈·건물·앞줄 그늘이 걸리는 모듈을 뺍니다(↶ 가능)">☀ 전체 동 그늘 모듈 제외</button>
           </div>
           <div class="type-cards" id="typeCardsBld">
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('maxfill')" title="건물 축(용마루) 방위각으로 남북지붕/동서지붕을 나누고, 아래 규칙의 유형(원단 2~5단 또는 인삼밭 1·2단 플랫) 중 설치기준대로 가장 많이 들어가는 것을 골라 배치">최대 배치</button>
@@ -1332,6 +1333,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('wondan43')" title="남쪽 면 4단 · 북쪽 면 3단 틀">원단 4+3</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('wondan_barn')" title="축사 지붕 · 지붕 끝 1,000mm 이격">원단(축사)</button>
           <label class="preset-btn" style="cursor:default;display:inline-flex;align-items:center;gap:4px;" title="기본 규칙 시트 '1. 원단' 15도·10도 예시 — 원단 유형(2~5단·3+2·4+3·축사)을 고를 때 모듈 경사로 넣음. 3+2·4+3은 이 값부터 5°까지 낮춰 보며 가장 많이 들어가는 각도를 고름">원단 경사 <select id="wondanTiltSel" onchange="wondanTiltPick(this.value)" style="font-size:11.5px;padding:0 2px;"><option value="10">10°</option><option value="15">15°</option></select></label>
+          <label class="preset-btn" style="cursor:default;display:inline-flex;align-items:center;gap:4px;" title="원단 3단 이상 틀의 통풍로(바람구멍) 개수: 틀 모듈 20장마다 몇 자리를 비울지. 가운데 단에 좌우 균형으로 놓습니다. 바꾼 뒤 다시 배치하면 반영됩니다">통풍로 20장마다 <select id="ventPer20" style="font-size:11.5px;padding:0 2px;" onchange="try{ localStorage.setItem('ventPer20', this.value); }catch(e){}"><option value="2">2개</option><option value="1">1개</option></select></label>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('insam')" title="인삼밭 (기본도면 '인삼밭 측면도 15도~8도': 모듈 10° 세로배치 · 모듈간격 3,500mm · 용마루 300mm · 지붕 끝 700mm)">인삼밭</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('insamflat1')" title="인삼밭 1단 플랫 · 용마루 넘어 열 배치 · 세로 · 10° · 지붕 끝 500 · 높이 한도 3.5m · 열 간격 3,500mm">인삼밭 1단 플랫</button>
           <button type="button" class="preset-btn" onclick="applyLayoutPreset('insamflat2')" title="인삼밭 2단 플랫 · 용마루 넘어 열 배치 · 지붕 끝 500 · 높이 한도 3.5m · 열 간격 7,000mm (10-0617 가동 46.44kW 실측)">인삼밭 2단 플랫</button>
@@ -1890,7 +1892,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-24g';
+const APP_VERSION = '2026-12-24i';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2859,7 +2861,7 @@ function siteLoad(rec){
   s4Say(`📂 "${rec.name}" 불러옴 — 지붕 ${made}/${rec.roofs.length}개 · ${total}장` + (total !== was0 ? ` (저장 때 ${was0}장 — 모듈 개별 편집·버전 차이로 다를 수 있음)` : '') + '. 되돌리려면 "↶ 이전으로".');
 }
 /* ===== 2026-12-23f: ① 📐 각도·음영 비교 ② ☀ 배치할 때 그늘 모듈 자동 제외 ③ 📏 변 길이 맞추기 + 대장 건축면적 대비 ④ 🖼 CAD 그림 깔기 ===== */
-document.addEventListener('DOMContentLoaded', () => { try{ const c = document.getElementById('autoShadeChk'), w = document.getElementById('autoShadeWin'); if(c) c.checked = localStorage.getItem('autoShade') === '1'; const v = localStorage.getItem('autoShadeWin'); if(w && v) w.value = v; }catch(e){} });
+document.addEventListener('DOMContentLoaded', () => { try{ const vp = document.getElementById('ventPer20'), vv = localStorage.getItem('ventPer20'); if(vp && vv) vp.value = vv; }catch(e){} try{ const c = document.getElementById('autoShadeChk'), w = document.getElementById('autoShadeWin'); if(c) c.checked = localStorage.getItem('autoShade') === '1'; const v = localStorage.getItem('autoShadeWin'); if(w && v) w.value = v; }catch(e){} });
 function shadeWinGet(){ const v = (document.getElementById('autoShadeWin') || {}).value || '10-14'; const p = v.split('-').map(Number); const t = []; for(let m = p[0] * 60; m <= p[1] * 60; m += 30) t.push(m); return { a: p[0], b: p[1], t }; }
 /* eds의 모듈마다 times(분) 중 그늘진 횟수. 음영 분석 칸과 같은 계산(s4Data·s4Model·s4ShadeAt, 모듈당 5점), 날짜 md */
 function shadeHitsFor(eds, times, md){
@@ -2872,12 +2874,21 @@ function shadeHitsFor(eds, times, md){
 function autoShadeApply(added){
   const cb = document.getElementById('autoShadeChk'); if(!cb || !cb.checked || !added || !added.length) return;
   if((typeof bldEdit !== 'undefined' && bldEdit) || (typeof shrinkEdit !== 'undefined' && shrinkEdit)) return;
-  const w = shadeWinGet(); const r = shadeHitsFor(added, w.t, { m: 12, d: 21 }); if(!r) return;
+  const w = shadeWinGet(); /* 2026-12-24i: 새로 만든 동뿐 아니라 지금 있는 모든 동의 모듈을 함께 봄(새 동·건물이 기존 동에 드리우는 그늘 포함) */ const r = shadeHitsFor(layoutRegistry.slice(), w.t, { m: 12, d: 21 }); if(!r) return;
   let n = 0; r.hit.forEach((c, m) => { if(c > 0 && !m.removed){ setModuleRemoved(m, true); m.autoShaded = true; n++; } });
-  added.forEach(ed => { ed.autoShade = { win: w.a + '~' + w.b, n: ed.modules.filter(m => m.autoShaded && m.removed).length }; try{ if(ed.type === 'std') updateStdLabel(ed); else applyBadge(ed); }catch(e){} });
+  layoutRegistry.forEach(ed => { const k = ed.modules.filter(m => m.autoShaded && m.removed).length; if(k || ed.autoShade) ed.autoShade = { win: w.a + '~' + w.b, n: k }; try{ if(ed.type === 'std') updateStdLabel(ed); else applyBadge(ed); }catch(e){} });
   try{ scheduleLayoutCards(); }catch(e){}
-  const live = added.reduce((a, ed) => a + ed.modules.filter(m => !m.removed).length, 0);
+  const live = layoutRegistry.reduce((a, ed) => a + ed.modules.filter(m => !m.removed).length, 0);
   window.__autoShadeMsg = ` ☀ 동지 ${w.a}~${w.b}시(30분 간격)에 그늘지는 모듈 ${n.toLocaleString('ko-KR')}장 자동 제외 → ${live.toLocaleString('ko-KR')}장.` + (n ? ' (앞줄·주변 건물·놓은 건물·파라펫 기준, 지형·나무는 놓은 것만)' : '');
+}
+function autoShadeAllNow(){
+  const st = document.getElementById('roadviewStatus'); if(!layoutRegistry.length){ if(st) st.textContent = '❌ 배치가 없습니다.'; return 0; }
+  const w = shadeWinGet(); histCheckpoint('그늘 모듈 제외(전체 동)'); const r = shadeHitsFor(layoutRegistry.slice(), w.t, { m: 12, d: 21 }); if(!r) return 0;
+  let n = 0; r.hit.forEach((c, m) => { if(c > 0 && !m.removed){ setModuleRemoved(m, true); m.autoShaded = true; n++; } });
+  layoutRegistry.forEach(ed => { const k = ed.modules.filter(m => m.autoShaded && m.removed).length; if(k) ed.autoShade = { win: w.a + '~' + w.b, n: k }; try{ refreshLayoutLabel(ed); applyBadge(ed); }catch(e){} }); try{ scheduleLayoutCards(); }catch(e){}
+  const live = layoutRegistry.reduce((a, ed) => a + ed.modules.filter(m => !m.removed).length, 0);
+  if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `☀ 전체 ${layoutRegistry.length}개 동 — 동지 ${w.a}~${w.b}시(30분 간격)에 다른 동 모듈·건물·앞줄 그늘이 걸리는 모듈 ${n.toLocaleString('ko-KR')}장을 뺐습니다 → ${live.toLocaleString('ko-KR')}장. 되돌리기는 "↶ 이전으로".`; }
+  return n;
 }
 async function tiltCompare(){
   const st = document.getElementById('roadviewStatus'); const say = (t, bad) => { if(st){ st.style.color = bad ? '#b3402a' : 'var(--ink-soft)'; st.textContent = t; } };
@@ -3113,7 +3124,7 @@ function roofTableRender(){
   const key = rows.map(r => [r.name, r.n, r.type, r.d && Math.round(r.d.area), r.reg && Math.round(r.reg.a), r.ash && r.ash.n].join(':')).join('|'); if(el.__k === key) return; el.__k = key;
   if(!rows.length){ el.innerHTML = ''; return; }
   const f = (v, d) => v.toLocaleString('ko-KR', { maximumFractionDigits: d == null ? 1 : d }); const tn = rows.reduce((a, r) => a + r.n, 0), tk = rows.reduce((a, r) => a + r.kw, 0), ta = rows.reduce((a, r) => a + (r.d ? r.d.area : 0), 0);
-  el.innerHTML = `<table style="width:100%;border-collapse:collapse;margin:2px 0 8px;background:#fff;border:1px solid #D0D5DD;border-radius:8px;overflow:hidden;">
+  el.innerHTML = mePaletteHtml() + `<table style="width:100%;border-collapse:collapse;margin:2px 0 8px;background:#fff;border:1px solid #D0D5DD;border-radius:8px;overflow:hidden;">
     <tr style="background:#EEF2F8;text-align:left;"><th style="padding:4px 6px;">지붕</th><th style="padding:4px 6px;">치수(m)·면적</th><th style="padding:4px 6px;">유형</th><th style="padding:4px 6px;text-align:right;">장수</th><th style="padding:4px 6px;text-align:right;">kW</th></tr>
     ${rows.map(r => `<tr style="border-top:1px solid #E6EAF0;cursor:pointer;" onclick="roofGo(${r.i})" title="누르면 지도에서 이 지붕으로 이동"><td style="padding:4px 6px;font-weight:700;">${r.i + 1}. ${escLand(r.name)}</td><td style="padding:4px 6px;">${r.d ? `${f(r.d.w)}×${f(r.d.l)} · ${f(r.d.area, 0)}㎡` : '-'}${r.reg ? `<br><span style="font-size:11px;color:${Math.abs(r.reg.diff) > 5 ? '#B3261E' : '#0B5A2A'};" title="건축물대장 건축면적과 지금 경계 면적의 차이. 5% 넘으면 빨강 — ① 경계의 [📏 변 길이 맞추기]·[↔ 꼭짓점 조정]으로 맞추세요">대장 ${f(r.reg.a, 0)}㎡ 대비 ${r.reg.diff >= 0 ? '+' : ''}${r.reg.diff.toFixed(1)}%</span>` : ''}${r.ash ? `<br><span style="font-size:11px;color:#8A5A00;">☀ 동지 ${r.ash.win}시 그늘 ${r.ash.n}장 제외</span>` : ''}</td><td style="padding:4px 6px;">${escLand(r.type)}</td><td style="padding:4px 6px;text-align:right;">${f(r.n, 0)}</td><td style="padding:4px 6px;text-align:right;">${f(r.kw, 2)}</td></tr>`).join('')}
     <tr style="border-top:2px solid #1E2B4F;font-weight:800;"><td style="padding:4px 6px;">합계 ${rows.length}개</td><td style="padding:4px 6px;">${f(ta, 0)}㎡ (${f(ta / 3.3058, 0)}평)</td><td></td><td style="padding:4px 6px;text-align:right;">${f(tn, 0)}</td><td style="padding:4px 6px;text-align:right;">${f(tk, 2)}</td></tr></table>
@@ -9590,6 +9601,67 @@ function layCardRelayout(gid){
 }
 // 토지 배치 방위 돌리기: 배치 전체를 정남 기준 ±45° 안에서 5°씩(또는 정남으로) 다시 배치
 // 토지 배치 방위 회전 — 토지 배치가 여러 개면 모두 같은 각도로 돌림(사용자 2026-11-10: 여러 필지는 반드시 같은 방향)
+/* ===== 2026-12-24i: 모듈 편집 팔레트 — 삭제/생성 × 한 장·행·열·전체. 한 장·행은 기존 도구(모듈 삭제·줄 삭제·모듈 추가·줄 추가), 열·전체는 새 모드(modcol·modall): 모듈을 누르면 그 열(같은 세로줄) 또는 그 동 전체를 빼거나 되살림 ===== */
+const ME = { act: null, scope: null };
+function meSet(act, scope){
+  const st = document.getElementById('roadviewStatus'); const same = ME.act === act && ME.scope === scope;
+  try{ if(mapMode !== 'normal') setMode('normal'); }catch(e){} ME.act = ME.scope = null; meSync(); if(same){ if(st) st.textContent = ''; return; }
+  if(!layoutRegistry.length){ if(st){ st.style.color = '#b3402a'; st.textContent = '❌ 먼저 배치를 만드세요.'; } return; }
+  ME.act = act; ME.scope = scope;
+  if(scope === 'one'){ if(act === 'del') toggleDeleteModuleMode(); else toggleAddModuleMode(); }
+  else if(scope === 'row'){ if(act === 'del') toggleDelRowMode(); else toggleAddRowMode(); }
+  else { setMode(scope === 'col' ? 'modcol' : 'modall'); const el = document.getElementById('kakaoMap'); if(el) el.classList.add('measuring');
+    if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = scope === 'col' ? (act === 'del' ? '🗑 열 삭제: 지울 열(세로줄)의 모듈 하나를 클릭하세요 — 그 동에서 같은 세로줄의 모듈을 모두 뺍니다.' : '➕ 열 생성: 되살릴 열의 모듈(회색으로 빠진 것 포함) 하나를 클릭하세요 — 그 세로줄에서 빠진 모듈을 모두 되살립니다. 빈 자리에 새 줄은 [행]·[한 장] 생성을 쓰세요.') : (act === 'del' ? '🗑 전체 삭제: 비울 동의 모듈 하나를 클릭하세요 — 그 동의 모듈을 모두 뺍니다(경계는 남음).' : '➕ 전체 생성: 되살릴 동의 모듈 하나를 클릭하세요 — 그 동에서 빠진 모듈을 모두 되살립니다(통풍로 자리 제외).') + ' Esc·같은 버튼 = 끝.'; } }
+  meSync();
+}
+function meSync(){ if(ME.act && ((ME.scope === 'col' && mapMode !== 'modcol') || (ME.scope === 'all' && mapMode !== 'modall') || (ME.scope === 'one' && mapMode !== (ME.act === 'del' ? 'delmod' : 'addmod')) || (ME.scope === 'row' && mapMode !== (ME.act === 'del' ? 'delrow' : 'addrow')))){ ME.act = ME.scope = null; }
+  document.querySelectorAll('[data-me]').forEach(b => b.classList.toggle('on', b.dataset.me === ME.act + ':' + ME.scope)); }
+setInterval(() => { try{ meSync(); }catch(e){} }, 700);
+function modColKey(ed, m){ const P = m.poly.getPath(); const c = solarToXY(new kakao.maps.LatLng(P.reduce((a, q) => a + q.getLat(), 0) / P.length, P.reduce((a, q) => a + q.getLng(), 0) / P.length), ed.lat0Rad); return rotateXY(c.x, c.y, -(ed.azRad || 0)).x; }
+function modScopeClick(ed, m){
+  const st = document.getElementById('roadviewStatus'); const del = ME.act === 'del'; let set = [];
+  if(mapMode === 'modall') set = ed.modules.filter(x => !x.vent);
+  else { const x0 = modColKey(ed, m); const tol = Math.max(0.3, (parseFloat((document.getElementById('panelW') || {}).value) || 1.134) * 0.35); set = ed.modules.filter(x => !x.vent && Math.abs(modColKey(ed, x) - x0) <= tol); }
+  const tgt = set.filter(x => del ? !x.removed : x.removed); if(!tgt.length){ if(st) st.textContent = del ? 'ℹ 이 범위에 지울 모듈이 없습니다.' : 'ℹ 이 범위에 되살릴(빠진) 모듈이 없습니다.'; return 0; }
+  histCheckpoint((mapMode === 'modall' ? '전체 ' : '열 ') + (del ? '삭제' : '생성')); tgt.forEach(x => { setModuleRemoved(x, del); if(!del){ x.autoShaded = false; x.shaded = false; } });
+  refreshLayoutLabel(ed); try{ applyBadge(ed); scheduleLayoutCards(); }catch(e){}
+  if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `${del ? '🗑' : '➕'} ${mapMode === 'modall' ? '이 동 전체' : '이 열'} ${tgt.length}장 ${del ? '삭제' : '생성(되살림)'} → ${ed.modules.filter(x => !x.removed).length.toLocaleString('ko-KR')}장. 계속 클릭하거나 Esc로 끝 · 되돌리기 "↶ 이전으로".`; }
+  return tgt.length;
+}
+function mePaletteHtml(){ const b = (act, sc, t, tip) => `<button type="button" class="preset-btn" data-me="${act}:${sc}" onclick="meSet('${act}','${sc}')" title="${tip}" style="padding:2px 8px;font-size:11.5px;">${t}</button>`;
+  return `<div id="mePalette" style="margin:2px 0 8px;padding:6px 8px;background:#fff;border:1px solid #D0D5DD;border-radius:8px;font-size:12px;">
+    <div style="font-weight:800;margin-bottom:4px;">모듈 편집 <span style="font-weight:400;color:#515154;">— 버튼을 켜고 지도에서 클릭 · Esc = 끝</span></div>
+    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:3px;"><b style="color:#B3261E;width:34px;">삭제</b>${b('del', 'one', '한 장', '모듈을 클릭하면 한 장씩 삭제')}${b('del', 'row', '행(줄)', '모듈을 클릭하면 그 줄 전체 삭제(묶음/단 단위는 아래 도구 막대의 N단 묶음)')}${b('del', 'col', '열', '모듈을 클릭하면 같은 세로줄 전체를 뺌')}${b('del', 'all', '전체', '모듈을 클릭하면 그 동의 모듈을 모두 뺌')}</div>
+    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;"><b style="color:#0B5A2A;width:34px;">생성</b>${b('add', 'one', '한 장', '빈 자리를 클릭하면 같은 줄 간격으로 모듈 한 장 추가')}${b('add', 'row', '행(줄)', '빈 자리를 클릭하면 가까운 배치의 줄 간격으로 한 줄 추가')}${b('add', 'col', '열', '그 세로줄에서 빠진 모듈을 모두 되살림')}${b('add', 'all', '전체', '그 동에서 빠진 모듈을 모두 되살림(통풍로 제외)')}</div></div>`; }
+/* ===== 2026-12-24h: ① 지도 라벨 [🔄 유형 바꾸기] — 그 건물 경계로 유형 비교표(layoutCompare)를 열어 고르면 그 유형으로 다시 배치 ② 배치도 탭에서 지도 건물을 더블클릭하면 그 건물 외곽선(도로명주소 건물도형)을 잡아 바로 배치 ===== */
+function layTypeQuick(gid){ const ed = layoutByGroup(gid); if(!ed || !ed.boundary || ed.boundary.length < 3) return; try{ if(mapMode !== 'normal') setMode('normal'); }catch(e){}
+  lastAreaPolygonPath = ed.boundary.slice(); currentBoundaryName = ed.bldName || ''; return layoutCompare(); }
+async function dblPickLayout(ll){
+  const st = document.getElementById('roadviewStatus'); const la = ll.getLat() * Math.PI / 180; const pt = solarToXY(ll, la);
+  const inLay = layoutRegistry.find(ed => ed.boundary && ed.boundary.length >= 3 && pointInPolygonXY(pt, ed.boundary.map(q => solarToXY(q, la))));
+  if(inLay){ if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `ℹ 이 건물은 이미 배치가 있습니다(${inLay.bldName || '이름 없음'}) — 유형을 바꾸려면 라벨의 [🔄 유형 바꾸기].`; } return null; }
+  const before = lastAreaPolygonPath; const key0 = activePreset;
+  await pickBuildingAt(ll);
+  const got = lastAreaPolygonPath && lastAreaPolygonPath !== before && lastAreaPolygonPath.length >= 3 && pointInPolygonXY(pt, lastAreaPolygonPath.map(q => solarToXY(q, la)));
+  if(!got) return null; /* 건물 도형이 없으면 pickBuildingAt이 안내문을 띄움 */
+  const key = 'maxfill'; /* 2026-12-24i: 더블클릭 배치는 항상 자동 구분 — 남북지붕 = 원단(2~5단·조합 중 최대), 동서지붕 = 인삼밭 플랫(1·2단 중 최대) */
+  const n0 = layoutRegistry.length; try{ applyLayoutPreset(key); onGenerateLayoutClick(); }catch(e){ console.warn('dbl layout', e); }
+  return layoutRegistry.length > n0 ? layoutRegistry[layoutRegistry.length - 1] : null;
+}
+(function(){ const arm = () => { const el = document.getElementById('kakaoMap'); if(!el || el.__dblArm) return; el.__dblArm = true;
+    el.addEventListener('dblclick', e => {
+      if(document.body.getAttribute('data-rail') !== 'railPaneLayout' || mapMode !== 'normal' || bldEdit || shrinkEdit || (typeof DIM !== 'undefined' && DIM.kind) || (typeof CAD !== 'undefined' && CAD.stage === 'map') || (typeof roadviewOn !== 'undefined' && roadviewOn)) return;
+      if(e.target && e.target.closest && e.target.closest('.cap-badge,button,a,input,select,textarea,label,[onclick]')) return;
+      let map = null; try{ map = ensureKakaoMap(); }catch(x){ return; }
+      e.stopPropagation(); e.preventDefault();
+      try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const ll = map.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
+        /* 카카오 지도의 더블클릭 확대가 그래도 일어나면 원래 배율·위치로 되돌림 */
+        let lv = null, c = null; try{ lv = map.getLevel(); c = map.getCenter(); }catch(x){}
+        setTimeout(() => { try{ if(lv != null && map.getLevel() !== lv){ map.setLevel(lv); if(c) map.setCenter(c); } }catch(x){} }, 380);
+        window.__cadClickAt = Date.now(); dblPickLayout(ll); }catch(x){ console.warn('dblclick', x); }
+    }, true); };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(arm, 600)); else setTimeout(arm, 600); setInterval(arm, 3000);
+})();
 /* ===== 2026-12-24g: 틀 구성 고르기 — 원단 배치의 단 구성(2·3·4·5단, 3+2, 4+3, 2+2+2 …)을 장수와 함께 비교하고 골라 다시 배치 =====
    한 가지 숫자(예 3) = 용마루 양쪽 면에 3단 틀씩(기존 원단 N단). 여러 숫자(예 3+2, 2+2+2) = 용마루를 넘어 한 면에 남쪽부터 그 순서로 틀을 놓음(깊이에 안 들어가는 뒤쪽 틀은 빠짐) */
 const FRAME_SEQS = ['2', '3', '4', '5', '2+2', '3+2', '2+3', '3+3', '4+2', '4+3', '4+4', '5+3', '5+4', '2+2+2', '3+2+2', '3+3+2', '3+3+3', '4+2+2', '4+3+2', '2+2+2+2', '3+3+2+2'];
@@ -10206,6 +10278,7 @@ function applyBadge(ed){
     ${(grpMembers && grpMembers.length > 1) ? `<div style="font-size:10.5px;color:#0E5A3A;font-weight:700;font-family:inherit;">🔗 ${escLand(ed.siteGroup)} (${grpMembers.length}필지)</div>` : (ed.bldName ? `<div onmousedown="event.stopPropagation()" onclick="event.stopPropagation();layCardSetName(${ed.groupId})" title="눌러서 주소·이름 고치기" style="font-size:10.5px;color:#444;font-family:inherit;cursor:pointer;">${escLand(ed.bldName)} ✏</div>` : '')}${(ed.addrFailed ? `<div onmousedown="event.stopPropagation()" onclick="event.stopPropagation();layCardSetName(${ed.groupId})" style="font-size:10.5px;color:#B3261E;font-weight:700;cursor:pointer;text-decoration:underline;font-family:inherit;" title="주소를 자동으로 찾지 못했습니다 — 눌러서 직접 입력">✏ 주소 입력</div>` : '')}
     <div style="font-size:17px;font-weight:800;color:#D62020;line-height:1.15;">${kw.toLocaleString('ko-KR', {maximumFractionDigits: 2})}kW</div>
     <div style="font-size:11px;color:#222;">${ed.wattPerPanel}W × ${n.toLocaleString('ko-KR')}EA</div>
+    ${ed.type !== 'ground' && !(grpMembers && grpMembers.length > 1) ? `<div onmousedown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="event.stopPropagation();layTypeQuick(${ed.groupId})" title="이 건물에 원단 2~5단·3+2·4+3·인삼밭·인삼밭 플랫 1·2단·제로솔루션을 모두 넣어 본 장수 표를 보고 유형을 바꿉니다" style="margin-top:3px;font-size:10.5px;font-weight:700;color:#fff;background:#2048B8;border-radius:4px;padding:1px 6px;text-align:center;cursor:pointer;font-family:inherit;">🔄 유형 바꾸기</div>${(ed.kind === 'wondan' || ed.kind === 'wondan_barn') ? `<div onmousedown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="event.stopPropagation();frameSeqOpen(${ed.groupId})" title="원단 틀 구성(2·3·4·5단, 3+2, 4+3, 2+2+2 …)을 장수와 함께 비교해 고릅니다" style="margin-top:2px;font-size:10.5px;font-weight:700;color:#0B5A2A;background:#E3F3E8;border:1px solid #0B5A2A;border-radius:4px;padding:0 6px;text-align:center;cursor:pointer;font-family:inherit;">🧱 틀 구성</div>` : ''}` : ''}
     <span onclick="event.stopPropagation();removeSolarLayout(${ed.groupId})" title="이 배치 삭제" style="position:absolute;top:-8px;right:-8px;width:16px;height:16px;line-height:15px;text-align:center;border-radius:50%;background:#2048B8;color:#fff;font-size:10px;cursor:pointer;">✕</span></div>`;
   if(!ed.badge){
     ed.badge = new kakao.maps.CustomOverlay({ position: pos, content: html, xAnchor: 0, yAnchor: 0.5, clickable: true, zIndex: 25 });
@@ -10414,6 +10487,7 @@ function moduleClicked(m){
   if(!ed) return;
   window.__shapeClickAt = Date.now(); // 모듈 클릭이 지도 클릭(주소 표시·필지 선택)으로 이어지지 않게
   if(mapMode === 'movelayout'){ if(!(moveSel && moveSel.ed === ed)) selectLayoutForMove(ed); return; }
+  if(mapMode === 'modcol' || mapMode === 'modall'){ modScopeClick(ed, m); return; }
   if(mapMode === 'delmod'){ deleteModule(ed, m); return; }
   if(mapMode === 'fitoutline'){ const P = m.poly.getPath(); fitClick(new kakao.maps.LatLng(P.reduce((a, q) => a + q.getLat(), 0) / P.length, P.reduce((a, q) => a + q.getLng(), 0) / P.length)); return; }
   if(mapMode === 'delrow'){ const P = m.poly.getPath(); delRowClick(new kakao.maps.LatLng(P.reduce((a, q) => a + q.getLat(), 0) / P.length, P.reduce((a, q) => a + q.getLng(), 0) / P.length), m); return; }
@@ -11070,6 +11144,8 @@ function stdPitchFromTable(tilt, landscape, rows){
   return { pitch: base * rows, exact: tilt === 10 || tilt === 15, base };
 }
 // 통풍로 열 위치(2026-12-21 사용자 기준): 줄 n칸에 통풍로 vc개 — 남는 모듈을 vc+1 묶음으로 고르게 나누고, 나머지는 가운데 묶음부터 좌우 번갈아 1장씩 더해 좌우 대칭(가능한 만큼). 예: 21칸 2개 → 6|7|6 (12-1705 CAD와 같은 자리), 21칸 3개 → 4|5|5|4
+/* 2026-12-24i: 통풍로 개수 — 3단 이상 틀에서 모듈 20장마다 N개(기본 2, ② 유형 칸에서 1·2 선택, localStorage ventPer20) */
+function ventPer20(){ const v = parseInt((document.getElementById('ventPer20') || {}).value, 10); return v === 1 ? 1 : 2; }
 function wondanVentCols(n, vc){
   if(!(vc > 0) || n < 2) return [];
   const segs = vc + 1, r = n - vc, base = Math.floor(r / segs); let extra = r - base * segs;
@@ -11217,7 +11293,7 @@ function generateStdLayout(kind){
           // 블록마다 통풍로 2개 — 가운데 통로가 있으면 04-0801 실측(22장: 왼쪽 7·16번째, 오른쪽은 좌우 대칭 5·14번째)
           // 통풍로(바람구멍): 3단 이상 틀에서 모듈 20장마다 1개(사용자 기준 2026-11-03) — 틀마다 (단 수 × 이 블록 열 수) ÷ 20개를 가운데 단에 고르게
           const contV = !aisleOn && Math.max(bG, gap) <= gap + 1e-9; const nV = contV ? nX : n, offV = contV ? done : 0; // 블록 사이 빈 공간이 없으면(기본) 줄 전체를 한 줄로 보고 통풍로 자리를 정함
-          const ventByFrame = {}; sizes.forEach((k, fi) => { const vc = k >= 3 ? Math.min(Math.floor(k * nV / 20), Math.max(nV - 1, 0)) : 0; const set = new Set(); wondanVentCols(nV, vc).forEach(c0 => { let col = c0; if(aisleOn && bN < nX && bi % 2 === 1) col = n - 1 - col; set.add(col); }); ventByFrame[fi] = set; }); // 2026-12-21 사용자 기준: 20장마다 1개 · 가운데 단 · 가운데에 맞춰 좌우 균형
+          const ventByFrame = {}; sizes.forEach((k, fi) => { const vc = k >= 3 ? Math.min(Math.floor(k * nV / 20) * ventPer20(), Math.max(nV - 1, 0)) : 0; const set = new Set(); wondanVentCols(nV, vc).forEach(c0 => { let col = c0; if(aisleOn && bN < nX && bi % 2 === 1) col = n - 1 - col; set.add(col); }); ventByFrame[fi] = set; }); // 2026-12-21 사용자 기준: 20장마다 1개 · 가운데 단 · 가운데에 맞춰 좌우 균형
           for(let i = 0; i < n; i++){
             for(let j = 0; j < nY; j++){
               const cr = rect(x, yAt(j) + sgn * ys, dX, dY);
@@ -13306,7 +13382,12 @@ function outlineDragEnd(){
   try{ ensureKakaoMap().setDraggable(true); }catch(x){}
   const d = outlineDrag; outlineDrag = null;
   if(!d) return;
-  if(Math.hypot(d.dx, d.dy) < 0.05){ d.poly.setPath(d.path); return; }
+  if(Math.hypot(d.dx, d.dy) < 0.05){ d.poly.setPath(d.path);
+    /* 2026-12-24i: 끌지 않고 테두리 선(10px 안)을 누른 것이면 바로 ↔ 조정(변·꼭짓점 손잡이를 끌어 늘리고 줄임, 놓을 때마다 다시 배치). 테두리 안쪽을 누르면 예전처럼 선택 해제 */
+    try{ const pr = ensureKakaoMap().getProjection(); const c = pr.containerPointFromCoords(solarToLatLng(d.start.x, d.start.y, d.lat0)); const P = d.path.map(q => pr.containerPointFromCoords(q)); let md = Infinity;
+      for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length]; const ex = b.x - a.x, ey = b.y - a.y, L2 = ex * ex + ey * ey || 1; const t = Math.max(0, Math.min(1, ((c.x - a.x) * ex + (c.y - a.y) * ey) / L2)); md = Math.min(md, Math.hypot(c.x - (a.x + ex * t), c.y - (a.y + ey * t))); }
+      if(md <= 10 && mapMode === 'normal' && !bldEdit && !shrinkEdit){ window.__shapeClickAt = Date.now(); window.__cadClickAt = Date.now(); setTimeout(() => { try{ startBuildingEdit(); }catch(e){ console.warn(e); } }, 0); } }catch(e){}
+    return; }
   window.__shapeClickAt = Date.now();
   histCheckpoint('테두리 이동');
   const newPath = shiftPath(d.path, d.dx, d.dy, d.lat0);
