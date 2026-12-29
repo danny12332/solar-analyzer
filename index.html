@@ -1898,7 +1898,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-29e';
+const APP_VERSION = '2026-12-29f';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -4029,7 +4029,11 @@ function renderAddressLabel(pos, jibun, road){
     addressOverlay.setPosition(pos);
     addressOverlay.setContent(content);
   }
+  addrOverlaySync();
 }
+/* 2026-12-29f: 배치도 탭에서는 주소 팻말(도로명·지번 복사 창)을 지도에 띄우지 않음(사용자 요청) — 주소 값은 그대로 기억하고, 다른 탭으로 가면 다시 보임 */
+function addrOverlaySync(){ if(!addressOverlay) return; try{ const hide = document.body.getAttribute('data-rail') === 'railPaneLayout'; if(addressOverlay.__hid === hide) return; addressOverlay.__hid = hide; addressOverlay.setMap(hide ? null : ensureKakaoMap()); }catch(e){} }
+setInterval(() => { try{ addrOverlaySync(); }catch(e){} }, 800);
 
 // 주소 팻말 드래그(버튼·✕ 위에서는 동작 안 함)
 let addrDrag = null;
