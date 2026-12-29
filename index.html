@@ -1898,7 +1898,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-29f';
+const APP_VERSION = '2026-12-29g';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3114,7 +3114,7 @@ document.addEventListener('keydown', e => {
     if(e.key === 'Escape'){ recStop(); } else if(e.key === 'Enter'){ recEnter(); } else if(REC.place){ return; } else if(e.key === 'Backspace'){ REC.buf = REC.buf.slice(0, -1); recSay(); } else if(/^[0-9.]$/.test(e.key)){ if(REC.buf.length < 16) REC.buf += e.key; recSay(); } else if(/^[,xX* ]$/.test(e.key)){ if(REC.buf && !/,/.test(REC.buf)) REC.buf += ','; recSay(); } else return;
     e.preventDefault(); e.stopImmediatePropagation(); return; }
   if(typeof RO !== 'undefined' && RO.on){ /* RO 회전 중: 숫자·부호·점 = 각도 입력, Enter = 적용, Backspace, Esc = 취소 */
-    if(e.key === 'Escape'){ roStop(); } else if(e.key === 'Enter'){ if(RO.buf && isFinite(parseFloat(RO.buf))) roCommit(parseFloat(RO.buf)); else roCommit(RO.deg); } else if(e.key === 'Backspace'){ RO.buf = RO.buf.slice(0, -1); if(!RO.buf) roPreview(0); else if(isFinite(parseFloat(RO.buf))) roPreview(parseFloat(RO.buf)); roSay(); } else if(/^[0-9.\-]$/.test(e.key)){ if(RO.buf.length < 7) RO.buf += e.key; if(isFinite(parseFloat(RO.buf))) roPreview(parseFloat(RO.buf)); roSay(); } else return;
+    if(e.key === 'Escape'){ roStop(); } else if((e.key === 'Enter' || e.key === ' ') && RO.stage === 'base' && !RO.buf){ roBase(RO.cCenter, false); } else if(e.key === 'Enter'){ if(RO.buf && isFinite(parseFloat(RO.buf))) roCommit(parseFloat(RO.buf)); else roCommit(RO.deg); } else if(e.key === 'Backspace'){ RO.buf = RO.buf.slice(0, -1); if(!RO.buf) roPreview(0); else if(isFinite(parseFloat(RO.buf))) roPreview(parseFloat(RO.buf)); roSay(); } else if(/^[0-9.\-]$/.test(e.key)){ if(RO.stage === 'base'){ RO.stage = 'angle'; RO.custom = false; RO.c = RO.cCenter; roMark(); } if(RO.buf.length < 7) RO.buf += e.key; if(isFinite(parseFloat(RO.buf))) roPreview(parseFloat(RO.buf)); roSay(); } else return;
     e.preventDefault(); e.stopImmediatePropagation(); return; }
   if(e.key === 'F8'){ e.preventDefault(); e.stopImmediatePropagation(); orthoToggle(); return; }
   if(e.key === 'Escape'){ if(typeof ZN !== 'undefined' && ZN.on){ if(ZN.first){ ZN.first = null; zoneDraw(); } else zoneCancel(); e.preventDefault(); e.stopImmediatePropagation(); return; } if(cmdBuf){ cmdBuf = ''; cmdShow(); e.preventDefault(); e.stopImmediatePropagation(); return; } if(DIM.kind){ dimStop(); e.preventDefault(); e.stopImmediatePropagation(); } return; }
@@ -8626,29 +8626,36 @@ function recArm(){ if(REC.armed) return; const el = document.getElementById('kak
     const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `▭ ${mmTxt(P0.W)} × ${mmTxt(P0.H)}mm 사각형 경계를 ${R0.snap ? '"' + (R0.name || '건물') + '" 건물 도형에 맞춰' : '클릭한 자리에'} 놓았습니다 — 오른쪽 카드에서 설치 형태를 고르면 배치합니다. 방향은 RO, 위치는 안쪽을 끌어서.`; } try{ scheduleLayoutCards(); }catch(x){} }, true);
 }
 /* ===== RO(ROTATE): 선택한 건물(외곽선+모듈) 또는 배치 전 경계를 원하는 각도로 돌림 — 키보드로 RO 입력 후 Enter. 마우스를 움직이면 건물 중심을 축으로 외곽선 미리보기가 돌고 클릭하면 확정(Shift = 5° 단위), 또는 각도(°, 반시계 +)를 숫자로 치고 Enter. Esc = 취소 ===== */
-const RO = { on: false, armed: false, path: null, c: null, lat0: 0, a0: null, deg: 0, buf: '', poly: null };
+const RO = { on: false, armed: false, stage: 'base', path: null, c: null, lat0: 0, a0: null, deg: 0, buf: '', poly: null, mk: null, custom: false };
+/* 2026-12-29g: RO는 CAD처럼 ① 기준점 → ② 각도. 기준점은 지도에서 클릭(건물 모서리 14px 안이면 그 모서리에 붙음), Enter·Space = 건물 중심. 숫자를 바로 치면 중심 기준 각도 입력 */
 function roSay(){ let el = document.getElementById('cmdLine'); const host = document.getElementById('kakaoMap'); if(!RO.on){ if(el && !cmdBuf && !REC.on) el.style.display = 'none'; return; }
   if(!el && host && host.parentNode){ el = document.createElement('div'); el.id = 'cmdLine'; el.style.cssText = 'position:absolute;left:10px;bottom:64px;z-index:40;background:#1E2B4F;color:#fff;font:700 13px/1.4 "IBM Plex Mono",monospace;padding:4px 10px;border-radius:6px;pointer-events:none;'; host.parentNode.appendChild(el); }
-  if(el){ el.style.display = 'block'; el.textContent = `RO 회전: ${RO.buf ? '각도 ' + RO.buf + '▌° — Enter = 적용' : '마우스로 방향을 잡고 클릭(Shift = 5° 단위) 또는 각도(°) 입력 후 Enter'} · 지금 ${RO.deg >= 0 ? '반시계' : '시계'} ${Math.abs(RO.deg).toFixed(1)}° · Esc = 취소`; } }
+  if(el){ el.style.display = 'block'; el.textContent = (RO.stage === 'base' && !RO.buf) ? 'RO 회전 ①: 기준점을 클릭(모서리 가까이 = 그 모서리) · Enter = 건물 중심 · 숫자 = 중심 기준 각도 · Esc = 취소' : `RO 회전 ②(${RO.custom ? '찍은 기준점' : '건물 중심'}): ${RO.buf ? '각도 ' + RO.buf + '▌° — Enter = 적용' : '마우스로 방향을 잡고 클릭(Shift = 5° 단위) 또는 각도(°) 입력 후 Enter'} · 지금 ${RO.deg >= 0 ? '반시계' : '시계'} ${Math.abs(RO.deg).toFixed(1)}° · Esc = 취소`; } }
+function roMark(){ try{ if(RO.mk){ RO.mk.setMap(null); RO.mk = null; } if(RO.on && RO.c) { RO.mk = new kakao.maps.CustomOverlay({ position: solarToLatLng(RO.c.x, RO.c.y, RO.lat0), content: `<div style="pointer-events:none;width:12px;height:12px;border-radius:50%;background:${RO.custom ? '#D7261E' : '#FFE500'};box-shadow:0 0 0 2px #fff, 0 0 0 3.5px #1D1D1F;"></div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 45 }); RO.mk.setMap(ensureKakaoMap()); } }catch(e){} }
 function roStart(){ const st = document.getElementById('roadviewStatus'); const T = edgeTargetPath(); if(!T){ if(st){ st.style.color = '#b3402a'; st.textContent = '❌ RO(회전): 먼저 돌릴 건물을 지도에서 눌러 선택하세요.'; } return; }
   try{ if(mapMode !== 'normal') setMode('normal'); }catch(e){} if(RO.on) roStop(true); if(REC.on) recStop(true); const lat0 = T.path[0].getLat() * Math.PI / 180; const P = T.path.map(q => solarToXY(q, lat0)); let c = { x: P.reduce((a, q) => a + q.x, 0) / P.length, y: P.reduce((a, q) => a + q.y, 0) / P.length };
-  const ed = T.fresh ? null : selEd(); if(ed){ try{ c = solarToXY(layoutCenter(ed), ed.lat0Rad); }catch(e){} } RO.path = T.path.slice(); RO.P = (ed ? T.path.map(q => solarToXY(q, ed.lat0Rad)) : P); RO.lat0 = ed ? ed.lat0Rad : lat0; RO.c = c; RO.a0 = null; RO.deg = 0; RO.buf = ''; RO.on = true;
+  const ed = T.fresh ? null : selEd(); if(ed){ try{ c = solarToXY(layoutCenter(ed), ed.lat0Rad); }catch(e){} } RO.path = T.path.slice(); RO.P = (ed ? T.path.map(q => solarToXY(q, ed.lat0Rad)) : P); RO.lat0 = ed ? ed.lat0Rad : lat0; RO.c = c; RO.cCenter = c; RO.custom = false; RO.stage = 'base'; RO.a0 = null; RO.deg = 0; RO.buf = ''; RO.on = true;
   try{ RO.poly = new kakao.maps.Polygon({ map: ensureKakaoMap(), path: T.path, strokeWeight: 3, strokeColor: '#FFE500', strokeOpacity: 1, strokeStyle: 'shortdash', fillColor: '#FFE500', fillOpacity: 0.12, zIndex: 30 }); }catch(e){}
-  roArm(); try{ edgeHandlesClear(); selBarSync(); }catch(e){} roSay(); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '⟳ RO 회전 — 마우스를 움직이면 노란 점선이 건물 중심을 축으로 돕니다. 클릭하면 그 각도로 돌리고(Shift = 5° 단위), 숫자를 치고 Enter 하면 그 각도(°, 반시계 +)만큼 돌립니다. Esc = 취소.'; } }
+  roArm(); roMark(); try{ edgeHandlesClear(); selBarSync(); }catch(e){} roSay(); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '⟳ RO 회전 — ① 기준점을 지도에서 클릭하세요(건물 모서리 가까이 누르면 그 모서리에 붙습니다, Enter = 건물 중심). ② 마우스를 움직이면 노란 점선이 기준점을 축으로 돌고, 클릭하면 그 각도로 돌립니다(Shift = 5° 단위). 숫자를 치고 Enter 하면 그 각도(°, 반시계 +). Esc = 취소.'; } }
+function roBase(p, custom){ RO.c = p; RO.custom = !!custom; RO.stage = 'angle'; RO.a0 = null; RO.deg = 0; roMark(); roPreview(0); const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `⟳ RO — 기준점: ${custom ? (custom === 'v' ? '건물 모서리' : '찍은 자리') : '건물 중심'}. 마우스로 방향을 잡고 클릭하거나, 각도(°)를 치고 Enter 하세요.`; } }
 function roPreview(deg){ RO.deg = deg; try{ const ang = deg * Math.PI / 180; if(RO.poly) RO.poly.setPath(RO.P.map(q => { const r = rotateXY(q.x - RO.c.x, q.y - RO.c.y, ang); return solarToLatLng(RO.c.x + r.x, RO.c.y + r.y, RO.lat0); })); }catch(e){} roSay(); }
-function roStop(silent){ RO.on = false; try{ if(RO.poly) RO.poly.setMap(null); }catch(e){} RO.poly = null; RO.buf = ''; roSay(); try{ selBarSync(); edgeHandlesSync(); }catch(e){} if(!silent){ const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = 'RO 회전을 취소했습니다.'; } } }
-function roCommit(deg){ roStop(true); if(!(Math.abs(deg) >= 0.05)){ const st = document.getElementById('roadviewStatus'); if(st) st.textContent = 'RO: 각도가 0°라 그대로 두었습니다.'; return; } selBarRot('bld', Math.round(deg * 10) / 10); }
+function roStop(silent){ RO.on = false; try{ if(RO.poly) RO.poly.setMap(null); }catch(e){} RO.poly = null; RO.buf = ''; roMark(); roSay(); try{ selBarSync(); edgeHandlesSync(); }catch(e){} if(!silent){ const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = 'RO 회전을 취소했습니다.'; } } }
+function roCommit(deg){ const pv = RO.custom ? { x: RO.c.x, y: RO.c.y, lat0: RO.lat0 } : null; roStop(true); if(!(Math.abs(deg) >= 0.05)){ const st = document.getElementById('roadviewStatus'); if(st) st.textContent = 'RO: 각도가 0°라 그대로 두었습니다.'; return; } selBarRot('bld', Math.round(deg * 10) / 10, pv); }
 function roArm(){ if(RO.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; RO.armed = true; let down = null;
-  const xyOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return solarToXY(ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)), RO.lat0); };
-  const degAt = e => { const p = xyOf(e); const a = Math.atan2(p.y - RO.c.y, p.x - RO.c.x) * 180 / Math.PI; if(RO.a0 == null) RO.a0 = a; let d = a - RO.a0; d = ((d + 180) % 360 + 360) % 360 - 180; if(e.shiftKey) d = Math.round(d / 5) * 5; else d = Math.round(d * 10) / 10; return d; };
-  el.addEventListener('pointermove', e => { if(!RO.on || RO.buf) return; try{ roPreview(degAt(e)); }catch(x){} }, true);
+  const llOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
+  const pxFromBase = e => { try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const cp = ensureKakaoMap().getProjection().containerPointFromCoords(solarToLatLng(RO.c.x, RO.c.y, RO.lat0)); return Math.hypot((e.clientX - r.left) / k - cp.x, (e.clientY - r.top) / k - cp.y); }catch(x){ return 99; } };
+  const degAt = e => { const p = solarToXY(llOf(e), RO.lat0); const a = Math.atan2(p.y - RO.c.y, p.x - RO.c.x) * 180 / Math.PI; if(RO.a0 == null){ if(pxFromBase(e) < 15) return 0; /* 기준점에서 15px 넘게 벌어진 첫 방향이 0° 기준 */ RO.a0 = a; } let d = a - RO.a0; d = ((d + 180) % 360 + 360) % 360 - 180; if(e.shiftKey) d = Math.round(d / 5) * 5; else d = Math.round(d * 10) / 10; return d; };
+  const snapBase = e => { const ll = llOf(e); const pr = ensureKakaoMap().getProjection(); const c = pr.containerPointFromCoords(ll); let best = null, bd = 14; RO.path.forEach((q, i) => { const s2 = pr.containerPointFromCoords(q); const dd = Math.hypot(s2.x - c.x, s2.y - c.y); if(dd <= bd){ bd = dd; best = i; } }); return best != null ? { p: RO.P[best], kind: 'v' } : { p: solarToXY(ll, RO.lat0), kind: 'p' }; };
+  el.addEventListener('pointermove', e => { if(!RO.on || RO.buf || RO.stage !== 'angle') return; try{ roPreview(degAt(e)); }catch(x){} }, true);
   el.addEventListener('pointerdown', e => { if(!RO.on) return; down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null; }, true);
-  el.addEventListener('pointerup', e => { if(!RO.on) return; const d0 = down; down = null; if(!d0 || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 5) return; if(e.target && e.target.closest && e.target.closest('button,a,input,select')) return; window.__cadClickAt = Date.now(); window.__shapeClickAt = Date.now(); e.stopPropagation(); let d = RO.deg; try{ d = degAt(e); }catch(x){} roCommit(d); }, true);
+  el.addEventListener('pointerup', e => { if(!RO.on) return; const d0 = down; down = null; if(!d0 || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 5) return; if(e.target && e.target.closest && e.target.closest('button,a,input,select')) return; window.__cadClickAt = Date.now(); window.__shapeClickAt = Date.now(); e.stopPropagation();
+    if(RO.stage === 'base'){ let b = null; try{ b = snapBase(e); }catch(x){} if(b) roBase({ x: b.p.x, y: b.p.y }, b.kind); return; }
+    let d = RO.deg; try{ if(RO.a0 != null) d = degAt(e); }catch(x){} roCommit(d); }, true);
 }
 /* 배치를 외곽선과 함께(같은 중심·같은 각도) 돌림 — 외곽선이 돌았으면 true */
-function rotateLayoutAndOutline(ed, deg){
-  const c0 = (() => { try{ return solarToXY(layoutCenter(ed), ed.lat0Rad); }catch(e){ return null; } })(); const oldB = (ed.boundary && ed.boundary.length >= 3) ? ed.boundary.slice() : null;
-  rotateLayoutBy(ed, deg); if(!oldB || !c0) return false;
+function rotateLayoutAndOutline(ed, deg, pivot){
+  const c0 = pivot || (() => { try{ return solarToXY(layoutCenter(ed), ed.lat0Rad); }catch(e){ return null; } })(); const oldB = (ed.boundary && ed.boundary.length >= 3) ? ed.boundary.slice() : null;
+  rotateLayoutBy(ed, deg, pivot || undefined); if(!oldB || !c0) return false;
   try{ const ang = deg * Math.PI / 180, lat0 = ed.lat0Rad; const rp = q => { const xy = solarToXY(q, lat0); const r = rotateXY(xy.x - c0.x, xy.y - c0.y, ang); return solarToLatLng(c0.x + r.x, c0.y + r.y, lat0); }; const newB = oldB.map(rp);
     const isCur = !!(lastAreaPolygonPath && sameBoundary(lastAreaPolygonPath, oldB)); const nm = isCur ? currentBoundaryName : (ed.bldName || currentBoundaryName || ''); const off = isCur ? currentBoundaryOfficial : false;
     const op = outlinePolyOf(oldB); if(op) outlineDropPoly(op); else if(isCur && bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; }
@@ -8656,10 +8663,10 @@ function rotateLayoutAndOutline(ed, deg){
     drawConfirmedOutline(newB.slice(), nm); currentBoundaryOfficial = off; try{ TS.b = null; TS.isNew = false; }catch(e){} try{ refreshAlignEdgeOptions(); updateBoundaryInfo(); }catch(e){} return true; }catch(e){ console.warn('rotate outline', e); return false; }
 }
 function selRotInput(){ const v = parseFloat((document.getElementById('selRotDeg') || {}).value); if(!(Math.abs(v) >= 0.05 && Math.abs(v) <= 360)){ const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = '#b3402a'; st.textContent = '⚠ 돌릴 각도(°)를 넣어 주세요 — 반시계가 +, 시계가 −.'; } return; } selBarRot('bld', v); }
-function selBarRot(kind, deg){ const st = document.getElementById('roadviewStatus'); const say = t => { if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = t; } }; const ed = typeStripFresh() ? null : selEd();
+function selBarRot(kind, deg, pivot){ const st = document.getElementById('roadviewStatus'); const say = t => { if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = t; } }; const ed = typeStripFresh() ? null : selEd();
   if(kind === 'bld'){
-    if(ed && ed.type !== 'ground'){ histCheckpoint('건물 회전'); rotateLayoutAndOutline(ed, deg); try{ applyBadge(ed); }catch(e){} const f = bldFacing(ed.boundary); say(`⟳ ${ed.bldName || '이 건물'}을(를) 외곽선과 모듈을 함께 ${deg > 0 ? '반시계' : '시계'} ${Math.abs(deg)}° 돌렸습니다${f ? ' — 건물 방위 ' + azShort(f) : ''}. 되돌리기는 "↶ 이전으로".`); }
-    else if(typeStripFresh()){ const oldB = TS.b.slice(); const lat0 = oldB[0].getLat() * Math.PI / 180; const P = oldB.map(q => solarToXY(q, lat0)); const c = { x: P.reduce((a, q) => a + q.x, 0) / P.length, y: P.reduce((a, q) => a + q.y, 0) / P.length }; const ang = deg * Math.PI / 180; const newB = P.map(q => { const r = rotateXY(q.x - c.x, q.y - c.y, ang); return solarToLatLng(c.x + r.x, c.y + r.y, lat0); });
+    if(ed && ed.type !== 'ground'){ histCheckpoint('건물 회전'); rotateLayoutAndOutline(ed, deg, pivot || undefined); try{ applyBadge(ed); }catch(e){} const f = bldFacing(ed.boundary); say(`⟳ ${ed.bldName || '이 건물'}을(를) 외곽선과 모듈을 함께 ${deg > 0 ? '반시계' : '시계'} ${Math.abs(deg)}° 돌렸습니다${f ? ' — 건물 방위 ' + azShort(f) : ''}. 되돌리기는 "↶ 이전으로".`); }
+    else if(typeStripFresh()){ const oldB = TS.b.slice(); const lat0 = oldB[0].getLat() * Math.PI / 180; const P = oldB.map(q => solarToXY(q, lat0)); const c = pivot ? solarToXY(solarToLatLng(pivot.x, pivot.y, pivot.lat0 != null ? pivot.lat0 : lat0), lat0) : { x: P.reduce((a, q) => a + q.x, 0) / P.length, y: P.reduce((a, q) => a + q.y, 0) / P.length }; const ang = deg * Math.PI / 180; const newB = P.map(q => { const r = rotateXY(q.x - c.x, q.y - c.y, ang); return solarToLatLng(c.x + r.x, c.y + r.y, lat0); });
       histCheckpoint('경계 회전'); const nm = TS.name || currentBoundaryName || ''; const op = outlinePolyOf(oldB); if(op) outlineDropPoly(op); else if(bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; } drawConfirmedOutline(newB, nm); const f = bldFacing(newB); say(`⟳ 경계를 ${deg > 0 ? '반시계' : '시계'} ${Math.abs(deg)}° 돌렸습니다${f ? ' — 건물 방위 ' + azShort(f) : ''}.`); }
   } else if(kind === 'mod' && ed && ed.type !== 'ground'){ SEL.b = ed.boundary.slice(); try{ layCardTurn(ed.groupId, deg); }catch(e){ console.warn('mod rot', e); } }
   try{ selSync(); scheduleLayoutCards(); }catch(e){} }
@@ -10057,9 +10064,9 @@ function edgeHlSet(h){ const key = h ? (h.i + ':' + h.path.length + ':' + h.path
 function edgeGrabArm(){ if(EG.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; EG.armed = true;
   const ok = e => document.body.getAttribute('data-rail') === 'railPaneLayout' && mapMode === 'normal' && !bldEdit && !shrinkEdit && !ZN.on && !(typeof fitEdit !== 'undefined' && fitEdit) && !(e.target && e.target.closest && e.target.closest('button,a,input,select,label,.cap-badge,.edge-handle,.dim-label,[onclick],[onmousedown]'));
   const llOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
-  el.addEventListener('pointerdown', e => { if(e.button !== 0 || outlineDrag || !ok(e)) return; let h = null, ll = null; try{ ll = llOf(e); h = edgeNearSel(ll, 14); }catch(x){} if(!h) return; if(startEdgeDrag(h.path, h.name, h.i, ll)){ EG.t = Date.now(); window.__shapeClickAt = Date.now(); e.stopPropagation(); } }, true);
+  el.addEventListener('pointerdown', e => { if(e.button !== 0 || outlineDrag || !ok(e)) return; let h = null, ll = null; try{ ll = llOf(e); h = edgeNearSel(ll, 10); }catch(x){} if(!h) return; if(startEdgeDrag(h.path, h.name, h.i, ll)){ EG.t = Date.now(); window.__shapeClickAt = Date.now(); e.stopPropagation(); } }, true);
   el.addEventListener('mousedown', e => { if(outlineDrag && Date.now() - EG.t < 500){ e.stopPropagation(); e.preventDefault(); } }, true);
-  el.addEventListener('pointermove', e => { if(outlineDrag || e.buttons || !ok(e)){ edgeHlSet(null); return; } if(EG.raf) return; const ev = { clientX: e.clientX, clientY: e.clientY }; EG.raf = requestAnimationFrame(() => { EG.raf = 0; let h = null; try{ h = edgeNearSel(llOf(ev), 14); }catch(x){} edgeHlSet(h); }); }, true);
+  el.addEventListener('pointermove', e => { if(outlineDrag || e.buttons || !ok(e)){ edgeHlSet(null); return; } if(EG.raf) return; const ev = { clientX: e.clientX, clientY: e.clientY }; EG.raf = requestAnimationFrame(() => { EG.raf = 0; let h = null; try{ h = edgeNearSel(llOf(ev), 10); }catch(x){} edgeHlSet(h); }); }, true);
   el.addEventListener('pointerleave', () => { try{ edgeHlSet(null); }catch(e){} });
 }
 function typeStripFresh(){ return !!(TS.isNew && TS.b && !typeStripEd() && lastAreaPolygonPath && sameBoundary(lastAreaPolygonPath, TS.b)); }
@@ -11109,9 +11116,9 @@ function selectLayoutForMove(ed){
   ed.modules.forEach(m => { if(!m.removed) m.poly.setOptions({ strokeColor: '#FFD23F', strokeWeight: 2 }); });
 }
 // 배치 회전: 배치 중심을 기준으로 모듈·테이블·라벨을 deg만큼 돌림 (경계는 그대로)
-function rotateLayoutBy(ed, deg){
+function rotateLayoutBy(ed, deg, pivot){ /* pivot = 회전 기준점(XY, ed.lat0Rad 기준) — 없으면 배치 중심 */
   const ang = deg * Math.PI / 180, lat0 = ed.lat0Rad;
-  const c = solarToXY(layoutCenter(ed), lat0);
+  const c = pivot || solarToXY(layoutCenter(ed), lat0);
   const rotPt = q => { const xy = solarToXY(q, lat0); const r = rotateXY(xy.x - c.x, xy.y - c.y, ang); return solarToLatLng(c.x + r.x, c.y + r.y, lat0); };
   ed.azRad = (ed.azRad || 0) + ang;
   ed.modules.forEach(m => {
@@ -13946,12 +13953,26 @@ function beginOutlineDrag(poly, path, name, extra, ll, byHandle){
 }
 function outlineDragUpdate(ll){
   const d = outlineDrag; if(!d) return;
-  if(d.edge != null){ const c0 = solarToXY(ll, d.lat0); d.dn = (c0.x - d.start.x) * d.nrm.x + (c0.y - d.start.y) * d.nrm.y; const n = d.P.length, j = (d.edge + 1) % n; d.Q = d.P.map((q, k) => (k === d.edge || k === j) ? { x: q.x + d.nrm.x * d.dn, y: q.y + d.nrm.y * d.dn } : q);
+  if(d.edge != null){ const c0 = solarToXY(ll, d.lat0); const dnTry = (c0.x - d.start.x) * d.nrm.x + (c0.y - d.start.y) * d.nrm.y; const Qt = edgeSlide(d.P, d.edge, d.nrm, dnTry); if(Qt){ d.dn = dnTry; d.Q = Qt; } else if(!d.Q){ d.dn = 0; d.Q = d.P.slice(); } /* 모양이 뒤집히는 위치에서는 마지막으로 괜찮았던 모양에서 멈춤 */
     const qll = d.Q.map(q => solarToLatLng(q.x, q.y, d.lat0)); try{ d.poly.setPath(qll); }catch(e){} try{ if(d.dim === undefined) d.dim = dimOfPoly(d.poly); if(d.dim) dimUpdate(d.dim, qll, true); }catch(e){} const st0 = document.getElementById('roadviewStatus'); if(st0){ st0.style.color = 'var(--ink-soft)'; let dm = ''; try{ const f1 = bldFacing(d.Q.map(q => solarToLatLng(q.x, q.y, d.lat0))); if(f1) dm = ` → 가로 ${mmTxt(f1.long)} × 세로 ${mmTxt(f1.short)}mm`; }catch(e){} st0.textContent = `↔ 변 ${d.edge + 1} 이동 중 — ${mmTxt(Math.abs(d.dn))}mm${dm} (손을 떼면 그 모양으로 다시 배치)`; } return; }
   const c = solarToXY(ll, d.lat0); d.dx = c.x - d.start.x; d.dy = c.y - d.start.y;
   { const sp = shiftPath(d.path, d.dx, d.dy, d.lat0); d.poly.setPath(sp); try{ if(d.dim === undefined) d.dim = dimOfPoly(d.poly); if(d.dim) dimUpdate(d.dim, sp, true); }catch(e){} }
   const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `✥ 테두리 이동 중 — 동 ${d.dx.toFixed(2)}m · 북 ${d.dy.toFixed(2)}m (손을 떼면 확정)`; }
 }
+/* 2026-12-29g: 변 하나를 평행 이동 — 양 끝 꼭짓점을 '이웃 변이 뻗은 방향'을 따라 미끄러뜨려 이웃 변의 방향(건물 각)을 그대로 지킴.
+   (예전: 두 꼭짓점을 변에 수직으로만 옮겨서, 이웃 변이 직각이 아니면 이웃 변이 기울어 건물 모양이 흐트러졌음)
+   이웃 변이 이 변과 거의 나란하면(12° 안) 그 끝은 수직 이동. 변이 뒤집히거나 0.3m보다 짧아지면 null */
+function edgeSlide(P, i, nrm, dn){ const n = P.length, j = (i + 1) % n, h = (i - 1 + n) % n, k = (j + 1) % n; const A = P[i], B = P[j]; const dir = { x: B.x - A.x, y: B.y - A.y }, L = Math.hypot(dir.x, dir.y); if(!(L > 0.01)) return null;
+  const A1 = { x: A.x + nrm.x * dn, y: A.y + nrm.y * dn }, B1 = { x: B.x + nrm.x * dn, y: B.y + nrm.y * dn };
+  const hit = (q, s) => { const sl = Math.hypot(s.x, s.y); if(!(sl > 0.01)) return null; const den = dir.x * s.y - dir.y * s.x; if(Math.abs(den) / (L * sl) < 0.2) return null; const t = ((q.x - A1.x) * s.y - (q.y - A1.y) * s.x) / den; return { x: A1.x + t * dir.x, y: A1.y + t * dir.y }; };
+  const pe = { x: A.x - P[h].x, y: A.y - P[h].y }, ne = { x: P[k].x - B.x, y: P[k].y - B.y }; const nA = (n > 3 ? hit(P[h], pe) : null) || A1, nB = (n > 3 ? hit(B, ne) : null) || B1;
+  if(((nB.x - nA.x) * dir.x + (nB.y - nA.y) * dir.y) / L < 0.3) return null; /* 변이 뒤집히거나 너무 짧음 */
+  if(n > 3){ if(nA !== A1 && ((nA.x - P[h].x) * pe.x + (nA.y - P[h].y) * pe.y) <= 0) return null; if(nB !== B1 && ((P[k].x - nB.x) * ne.x + (P[k].y - nB.y) * ne.y) <= 0) return null; } /* 이웃 변이 뒤집힘 */
+  return P.map((q, m) => m === i ? nA : (m === j ? nB : q)); }
+/* 끄는 도중 Esc = 취소(원래 모양으로) */
+function outlineDragCancel(){ const d = outlineDrag; if(!d) return false; outlineDrag = null; document.removeEventListener('mousemove', outlineDragMove); document.removeEventListener('mouseup', outlineDragEnd); try{ ensureKakaoMap().setDraggable(true); }catch(e){}
+  try{ d.poly.setPath(d.path); if(d.dim) dimUpdate(d.dim, d.path, true); if(d.poly.__tmp) d.poly.setMap(null); }catch(e){} window.__shapeClickAt = Date.now(); const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '끌기를 취소했습니다 — 건물 모양은 그대로입니다.'; } try{ selSync(); edgeHandlesSync(); selBarSync(); }catch(e){} return true; }
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && outlineDrag){ if(outlineDragCancel()){ e.preventDefault(); e.stopImmediatePropagation(); } } }, true);
 function outlineDragMove(e){ if(!outlineDrag) return; /* 2026-12-29a: 변 끌기는 화면에서 4px 넘게 움직인 뒤부터 — 누르기만 했는데 손 떨림으로 변이 옮겨지는 것 방지 */ if(outlineDrag.edge != null && !outlineDrag.armed){ if(!outlineDrag.c0) outlineDrag.c0 = { x: e.clientX, y: e.clientY }; if(Math.hypot(e.clientX - outlineDrag.c0.x, e.clientY - outlineDrag.c0.y) < 4) return; outlineDrag.armed = true; } try{ outlineDragUpdate(mapLatLngFromClient(e.clientX, e.clientY)); }catch(x){} }
 function outlineDragEnd(){
   document.removeEventListener('mousemove', outlineDragMove);
@@ -14204,7 +14225,7 @@ function setTracedBoundary(path, name){
 /* 2026-12-29a: 지도 위 건물 치수 칸을 더블클릭하면 그 자리에서 치수(mm)를 직접 입력 — Enter = 적용(중심은 그대로 두고 그 방향만 늘리거나 줄여 다시 배치), Esc = 취소 */
 const DIMP = new Map(); let DIMSEQ = 0;
 function dimEdit(ev, el){ try{ ev.stopPropagation(); ev.preventDefault(); }catch(e){} if(!el || el.querySelector('input')) return; const dk = +el.getAttribute('data-dk'), dir = el.getAttribute('data-dir'); const rec = DIMP.get(dk); if(!rec) return;
-  const old = el.textContent; const cur = parseInt(String(old).replace(/[^0-9]/g, ''), 10) || 0; el.innerHTML = `<input type="number" step="10" min="1000" value="${cur}" style="width:84px;font:700 11.5px 'IBM Plex Mono',monospace;padding:0 2px;border:none;outline:none;color:#C2148A;">`;
+  const old = el.textContent; const cur = parseInt(String(old).replace(/[^0-9]/g, ''), 10) || 0; el.innerHTML = `<input type="number" step="10" min="1000" value="${cur}" style="width:88px;font:800 12.5px 'IBM Plex Mono',monospace;padding:0 2px;border:none;outline:none;color:#1E2B4F;background:#fff;border-radius:2px;">`;
   const inp = el.querySelector('input'); let done = false; const Dd = dimAll().find(D => D.dk === dk) || null; if(Dd) Dd.editing = true; const back = () => { if(Dd) Dd.editing = false; if(done) return; done = true; el.textContent = old; };
   inp.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter'){ e.preventDefault(); if(done) return; done = true; if(Dd) Dd.editing = false; const v = parseFloat(inp.value); el.textContent = old; dimApply(dk, dir, v); } else if(e.key === 'Escape'){ e.preventDefault(); back(); } });
   inp.addEventListener('blur', () => setTimeout(back, 120)); ['mousedown', 'click', 'dblclick'].forEach(t => inp.addEventListener(t, e => e.stopPropagation()));
@@ -14234,7 +14255,7 @@ function dimGeom(path){
   return { lines: [[LL(u0, pa.v), LL(u0, vd - ext)], [LL(u1, pb.v), LL(u1, vd - ext)], [LL(um, vd), LL(u0, vd)], [LL(um, vd), LL(u1, vd)], [LL(pc.u, v0), LL(ud + ext, v0)], [LL(pd.u, v1), LL(ud + ext, v1)], [LL(ud, vm), LL(ud, v0)], [LL(ud, vm), LL(ud, v1)]], arrows: [false, false, true, true, false, false, true, true],
     labels: [{ pos: LL(um, vd), txt: mmTxt(W), dir: 'u', tip: '건물 끝에서 끝까지(벽 방향) 거리 mm' }, { pos: LL(ud, vm), txt: mmTxt(H), dir: 'v', tip: '건물 끝에서 끝까지(벽에 수직) 거리 mm' }] };
 }
-function dimLabelHtml(dk, L){ return `<div class="dim-label" data-dk="${dk}" data-dir="${L.dir}" onmousedown="try{kakao.maps.event.preventMap();}catch(e){}" ondblclick="dimEdit(event, this)" title="${L.tip} — 더블클릭하면 치수를 직접 넣습니다" style="cursor:text;background:#fff;color:#C2148A;border:1.5px solid #C2148A;padding:0 5px;border-radius:3px;font-size:11.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;white-space:nowrap;">${L.txt}</div>`; }
+function dimLabelHtml(dk, L){ return `<div class="dim-label" data-dk="${dk}" data-dir="${L.dir}" onmousedown="try{kakao.maps.event.preventMap();}catch(e){}" ondblclick="dimEdit(event, this)" title="${L.tip} — 더블클릭하면 치수를 직접 넣습니다" style="cursor:text;background:#1E2B4F;color:#fff;border:2px solid #FF6D00;padding:0 6px;border-radius:4px;font-size:12.5px;font-weight:800;font-family:'IBM Plex Mono',monospace;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.45);">${L.txt}</div>`; }
 /* 이미 그려 둔 치수선 묶음 D = { dk, path, lines[8], labels[2] }를 새 경계(path)에 맞게 고쳐 그림. live = 끄는 중(경계 기록은 그대로) */
 function dimUpdate(D, path, live){ if(!D) return; const G = dimGeom(path); if(!G) return; if(D.editing) return; try{ G.lines.forEach((pp, k) => { if(D.lines[k]) D.lines[k].setPath(pp); }); G.labels.forEach((L, k) => { const o = D.labels[k]; if(!o) return; o.setPosition(L.pos); if(o.__txt !== L.txt){ o.__txt = L.txt; o.setContent(dimLabelHtml(D.dk, L)); } }); }catch(e){} if(!live){ D.path = path.slice(); } }
 function dimOfPoly(poly){ return (poly && poly.__dim) || null; }
@@ -14248,7 +14269,7 @@ function addOutlineEdgeLabels(path){
   const dk = ++DIMSEQ; DIMP.set(dk, { path: path.slice() }); if(DIMP.size > 200){ const k0 = DIMP.keys().next().value; DIMP.delete(k0); }
   const keep = o => { o.__dimPath = path; try{ o.setMap(null); }catch(e){} measureShapes.push(o); g.shapes.push(o); return o; };
   const D = { dk, path: path.slice(), lines: [], labels: [], vis: false };
-  G.lines.forEach((pp, k) => D.lines.push(keep(new kakao.maps.Polyline({ path: pp, strokeWeight: G.arrows[k] ? 2 : 1.5, strokeColor: '#C2148A', strokeOpacity: 1, strokeStyle: 'solid', endArrow: G.arrows[k], zIndex: 14 }))));
+  G.lines.forEach((pp, k) => D.lines.push(keep(new kakao.maps.Polyline({ path: pp, strokeWeight: G.arrows[k] ? 3 : 2, strokeColor: '#FF6D00', strokeOpacity: 1, strokeStyle: G.arrows[k] ? 'solid' : 'shortdash', endArrow: G.arrows[k], zIndex: 14 })))); /* 2026-12-29g: 치수선은 주황(테두리 분홍·필지선과 구분), 보조선은 짧은 점선 */
   G.labels.forEach(L => { const o = keep(new kakao.maps.CustomOverlay({ position: L.pos, clickable: true, content: dimLabelHtml(dk, L), xAnchor: 0.5, yAnchor: 0.5, zIndex: 15 })); o.__txt = L.txt; D.labels.push(o); });
   pl.__dim = D; setTimeout(() => { try{ dimVisSync(); }catch(e){} }, 0);
 }
