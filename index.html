@@ -420,6 +420,8 @@
   #geFab{top:54px;display:none;} body[data-rail="railPaneConsult"] #geFab{display:block;} body[data-rail="railPaneConsult"] .map-stage.rv-split #geFab{display:none;}
   #milNote{position:absolute;top:50px;left:10px;max-width:calc(100% - 150px);z-index:5;align-items:center;gap:8px;background:#FFF4D6;color:#4A3300;border:1px solid #E0B84A;border-radius:10px;padding:6px 10px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.25);}
   body:not([data-rail="railPaneConsult"]) #milNote{display:none !important;}
+  #gmFrame{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:3;background:#dfe3e8;display:none;}
+  body.gm-on[data-rail="railPaneConsult"] #gmFrame{display:block;}
   .map-stage.rv-split .map-fab{display:none;}
   .layout-tools{position:absolute;left:10px;bottom:34px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:calc(100% - 20px);background:rgba(255,255,255,.95);padding:5px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.25);}
   .layout-tools select, .layout-tools input{font-size:11.5px;}
@@ -1373,6 +1375,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <div class="bar-break"></div>
           <button type="button" class="run" id="mainGenBtn" style="background:var(--sun);color:#2A1A00;font-size:13px;padding:7px 16px;" onclick="onGenerateLayoutClick()">③ 배치 생성 (선택한 건물)</button>
           <button type="button" class="run" id="allDongBtn" style="display:none;background:var(--sky-deep);color:#fff;font-size:13px;padding:7px 16px;width:100%;margin-top:4px;" onclick="generateAllDongs()" title="주소 검색으로 불러온 필지 안 건물(하늘색 점선) 전부에 ②에서 고른 유형으로 한꺼번에 배치">🏢 필지 안 건물 전체 자동 배치</button>
+          <div style="width:100%;margin-top:4px;padding:5px 8px;background:#F3F7FD;border:1px solid #C9D8EE;border-radius:8px;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;" title="건물 하나를 배치한 뒤, 배치 없는 다른 건물을 지도에서 한 번 클릭하면 그 건물에 바로 배치합니다. 끄면 예전처럼 형태를 골라야 배치합니다"><label style="display:inline-flex;align-items:center;gap:4px;font-weight:700;"><input type="checkbox" id="clickAutoChk" checked onchange="caSave()" style="margin:0;"> 다른 건물 클릭 = 자동 배치</label><select id="clickAutoType" onchange="caSave()" aria-label="자동 배치 형태" style="font-size:12px;padding:1px 3px;"><option value="same" selected>선택한 건물과 같은 형태</option><option value="auto">자동(방향별 최대)</option></select></div>
           <div id="layAllBox" style="display:none;width:100%;margin-top:6px;padding:6px 8px;background:#fff;border:1px solid #D0D5DD;border-radius:8px;"></div>
           <span class="hist-row">
           <button type="button" class="preset-btn hist-undo" onclick="undoAny()" title="마지막 작업 1개를 취소 (배치 생성·모듈 삭제·이동·추가·경계·구역 나누기) · Ctrl+Z" disabled>↶ 이전으로</button>
@@ -1735,7 +1738,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
         <div class="map-stage" id="mapStage">
           <div id="kakaoMap"></div>
           <button type="button" class="map-fab" id="rvFab" onclick="toggleRoadview()" title="지도에서 지점을 클릭한 뒤 누르면 그 위치의 로드뷰가 열립니다">🚶 로드뷰</button>
-          <button type="button" class="map-fab" id="geFab" onclick="gearthOpen()" title="위성사진이 가려지거나 안 나오는 곳을 구글어스(새 창)로 봅니다 — 검색한 주소에 핀이 찍힙니다">🌍 구글어스</button>
+          <button type="button" class="map-fab" id="geFab" onclick="gmToggle()" title="카카오 위성사진이 가려지거나 안 나오는 곳을 이 자리에서 구글 위성으로 바꿔 봅니다 — 다시 누르면 카카오 지도">🌍 구글 위성</button>
           <div id="milNote" role="status" style="display:none;"></div>
           <div class="layout-tools" id="layoutTools" style="display:none;">
             <button type="button" class="hist-undo" onclick="undoAny()" title="마지막 작업 1개 취소 (Ctrl+Z)" style="font-weight:700;" disabled>↶ 이전으로</button>
@@ -1903,7 +1906,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-29i';
+const APP_VERSION = '2026-12-29k';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3044,9 +3047,24 @@ function gearthOpen(){ let ll = null; try{ ll = kakaoMarker && kakaoMarker.getPo
   if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = w ? '🌍 구글어스를 새 창으로 열었습니다 — 빨간 핀이 이 주소입니다. 구글어스도 군사·보안시설은 가려져 있을 수 있습니다.' : '⚠ 팝업이 차단되어 구글어스를 열지 못했습니다 — 주소창 오른쪽의 팝업 차단을 허용한 뒤 다시 누르세요.'; } }
 /* 토지이용계획에 군사 관련 구역이 있으면(포함·저촉·접함 모두) 지도 위에 안내 줄. 위성사진이 실제로 가려졌는지는 지도 타일을 읽을 수 없어 자동 판별하지 않음 */
 function milZoneNames(){ try{ return (lastLandInfo && Array.isArray(lastLandInfo.uses) ? lastLandInfo.uses : []).filter(u => /군사|비행안전구역|통제보호구역|제한보호구역|대공방어협조구역/.test(u.name || '')).map(u => u.name + (u.rel ? '(' + u.rel + ')' : '')).filter((x, i, a) => a.indexOf(x) === i); }catch(e){ return []; } }
+/* 2026-12-29j: 지도 자리에서 구글 위성으로 전환(사용자: 링크보다 전환). 군사 관련 구역이 '포함'인 주소는 자동 전환, 그 밖에는 지도 오른쪽 위 [🌍 구글 위성] 버튼.
+   GMAP_EMBED_KEY 가 비어 있으면 키 없는 삽입 주소(output=embed — 구글 공식 문서에 없는 형식, 2026-12-29 실제 크롬에서 표시 확인), 키를 넣으면 공식 Maps Embed API(place, maptype=satellite) */
+const GMAP_EMBED_KEY = '';
+const GM = { on: false, auto: true, src: '', key: '' };
+function gmPos(){ let ll = null; try{ ll = kakaoMarker && kakaoMarker.getPosition ? kakaoMarker.getPosition() : null; }catch(e){} try{ if(!ll) ll = ensureKakaoMap().getCenter(); }catch(e){} return ll; }
+function gmZoom(){ try{ const P = lastParcelPath; if(!P || P.length < 3) return 18; const la = P.map(q => q.getLat()), ln = P.map(q => q.getLng()); const h = (Math.max(...la) - Math.min(...la)) * 111000, w = (Math.max(...ln) - Math.min(...ln)) * 111000 * Math.cos(la[0] * Math.PI / 180); const st = document.getElementById('mapStage'); const vh = (st && st.clientHeight) || 460, vw = (st && st.clientWidth) || 800; for(let z = 19; z > 14; z--){ const mpp = 156543.03 * Math.cos(la[0] * Math.PI / 180) / Math.pow(2, z); if(h <= vh * mpp * 0.5 && w <= vw * mpp * 0.5) return z; } return 14; }catch(e){ return 18; } }
+function gmUrl(ll){ const q = ll.getLat().toFixed(6) + ',' + ll.getLng().toFixed(6), z = gmZoom(); return GMAP_EMBED_KEY ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(GMAP_EMBED_KEY)}&q=${q}&center=${q}&zoom=${z}&maptype=satellite&language=ko` : `https://maps.google.com/maps?q=${q}&t=k&z=${z}&hl=ko&output=embed`; }
+function gmShow(){ const st = document.getElementById('mapStage'), ll = gmPos(); if(!st || !ll) return false; try{ if(roadviewOn) toggleRoadview(); }catch(e){} let f = document.getElementById('gmFrame'); if(!f){ f = document.createElement('iframe'); f.id = 'gmFrame'; f.title = '구글 위성 지도'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.setAttribute('allowfullscreen', ''); st.appendChild(f); } const u = gmUrl(ll); if(GM.src !== u){ GM.src = u; f.src = u; } GM.on = true; gmSync(); return true; }
+function gmHide(byUser){ GM.on = false; if(byUser) GM.auto = false; /* 직접 카카오로 돌아오면 다음 주소 검색 전까지 자동 전환 안 함 */ gmSync(); }
+function gmToggle(){ if(GM.on) gmHide(true); else gmShow(); milNoteSync(true); }
+function gmSync(){ document.body.classList.toggle('gm-on', GM.on); const b = document.getElementById('geFab'); if(b) b.textContent = GM.on ? '🗺 카카오 지도로' : '🌍 구글 위성'; }
+/* 구글 위성은 보기 전용 — 지적편집도·로드뷰·거리/면적/반경재기 등 지도 도구를 누르면 카카오 지도로 먼저 돌아감 */
+document.addEventListener('click', e => { if(!GM.on || !e.target || !e.target.closest) return; const b = e.target.closest('#mapEmbedWrap .map-tools button, #rvFab'); if(!b || /kakaoPastOpen/.test(b.getAttribute('onclick') || '')) return; gmHide(true); milNoteSync(true); if(b.id === 'satBtn' && satelliteOn){ e.preventDefault(); e.stopPropagation(); } }, true);
 let milNoteOff = '';
-function milNoteSync(){ const el = document.getElementById('milNote'); if(!el) return; const n = milZoneNames(); const key = n.join('|') + '@' + (lastParcelPnu || ''); if(!n.length || milNoteOff === key){ el.style.display = 'none'; el.dataset.key = ''; return; } if(el.dataset.key === key) return; el.dataset.key = key; el.style.display = 'flex';
-  el.innerHTML = `<span style="min-width:0;">🪖 <b>${escLand(n[0])}</b>${n.length > 1 ? ` 외 ${n.length - 1}건` : ''} — 위성사진이 가려져 있으면</span><button type="button" onclick="gearthOpen()" style="flex:none;border:none;border-radius:999px;padding:4px 11px;background:#1E2B4F;color:#fff;font:inherit;font-weight:700;cursor:pointer;">🌍 구글어스로 보기</button><button type="button" onclick="milNoteOff=document.getElementById('milNote').dataset.key;milNoteSync()" aria-label="안내 닫기" style="flex:none;border:none;background:none;font-size:13px;cursor:pointer;color:inherit;">✕</button>`; }
+function milNoteSync(force){ const el = document.getElementById('milNote'); if(!el || (typeof multiCapture !== 'undefined' && multiCapture)) return; const n = milZoneNames(); const key = n.join('|') + '@' + (lastParcelPnu || '');
+  if(n.length && GM.key !== key){ GM.key = key; if(GM.auto && n.some(x => /포함/.test(x)) && document.body.getAttribute('data-rail') === 'railPaneConsult' && !(typeof multiReport !== 'undefined' && multiReport)) gmShow(); }
+  if(!n.length || milNoteOff === key){ el.style.display = 'none'; el.dataset.key = ''; return; } const k2 = key + (GM.on ? '#g' : '#k'); if(!force && el.dataset.key === k2) return; el.dataset.key = k2; el.style.display = 'flex';
+  el.innerHTML = `<span style="min-width:0;">🪖 <b>${escLand(n[0])}</b>${n.length > 1 ? ` 외 ${n.length - 1}건` : ''} — ${GM.on ? '구글 위성으로 표시 중' : '위성사진이 가려져 있으면'}</span><button type="button" onclick="gmToggle()" style="flex:none;border:none;border-radius:999px;padding:4px 11px;background:#1E2B4F;color:#fff;font:inherit;font-weight:700;cursor:pointer;">${GM.on ? '🗺 카카오 지도로' : '🌍 구글 위성으로'}</button><button type="button" onclick="milNoteOff=GM.key;milNoteSync(true)" aria-label="안내 닫기" style="flex:none;border:none;background:none;font-size:13px;cursor:pointer;color:inherit;">✕</button>`; }
 function kakaoPastOpen(kind){
   let ll = null; try{ ll = (roadviewOn && lastPosition) ? lastPosition : (kakaoMarker && kakaoMarker.getPosition ? kakaoMarker.getPosition() : null); }catch(e){} try{ if(!ll) ll = ensureKakaoMap().getCenter(); }catch(e){}
   if(!ll){ s4Say('❌ 먼저 주소를 조회하세요.'); return; }
@@ -3344,6 +3362,7 @@ function csScrollTop(){ try{ ['#csRight', '.rail', '.main-col', '#resultsWrap', 
 const CS_INIT_HTML = {};
 window.addEventListener('DOMContentLoaded', () => { ['resultsWrap', 'kepcoResult', 'bldrgstResult', 'landInfoPanel', 'eumStatus', 'multiStatus', 'contactPanel'].forEach(id => { const el = document.getElementById(id); if(el) CS_INIT_HTML[id] = el.innerHTML; }); });
 function csResetForNewAddress(){
+  try{ GM.auto = true; GM.key = ''; milNoteOff = ''; gmHide(); }catch(e){} /* 새 주소 = 카카오 지도부터, 군사 구역이면 다시 자동 전환 */
   /* 2026-12-23e: 같은 주소로 다시 [위치 확인]해도 배치·경계·고른 필지·구역·음영용 건물까지 모두 처음 상태로(사용자 요청) */
   try{ if(typeof S4 !== 'undefined' && S4.active) s4Leave(); }catch(e){}
   try{ resetAllLayout(true); }catch(e){ console.warn('layout reset', e); }
@@ -3936,6 +3955,8 @@ function ensureKakaoMap(){
       if(rvEatClick()) return; // 로드뷰 이동은 위(pointerup)에서 이미 처리
       // 로드뷰가 열려있는 상태라면 새로 클릭한 지점으로 로드뷰만 옮김(주소·핀·필지 선택은 그대로 — 2026-12-21b)
       if(roadviewOn){ window.__rvFollow = true; lastPosition = mouseEvent.latLng; showRoadviewStage(); return; }
+      const ll0 = mouseEvent.latLng; const plain = () => { setMarkerPosition(ll0); try{ toggleClickedParcel(ll0); }catch(e){ console.warn('clicked parcel', e); } };
+      if(CA.busy) return; if(caReady() && !caLayoutAt(ll0)){ if(!caCancel()) caLater(async () => { const r = await caPlace(ll0, null); if(r === null && document.body.getAttribute('data-rail') === 'railPaneLayout'){ const st = document.getElementById('roadviewStatus'); if(st) st.textContent = ''; plain(); } }); return; } /* 2026-12-29k: 건물이면 자동 배치, 건물이 없으면 예전처럼 필지 표시 */
       setMarkerPosition(mouseEvent.latLng);
       // 클릭한 필지의 경계와 면적(㎡·평)을 표시 (여러 필지를 차례로 클릭해 비교 가능, 같은 필지를 다시 클릭하면 숨김)
       try{ toggleClickedParcel(mouseEvent.latLng); }catch(e){ console.warn('clicked parcel', e); }
@@ -10181,6 +10202,28 @@ function mePaletteHtml(){ const b = (act, sc, t, tip) => `<button type="button" 
 function zoomToEd(ed){ try{ const b = new kakao.maps.LatLngBounds(); ed.boundary.forEach(q => b.extend(q)); ensureKakaoMap().setBounds(b, 60, 300, 80, 40); }catch(e){} }
 function layTypeQuick(gid){ const ed = layoutByGroup(gid); if(!ed || !ed.boundary || ed.boundary.length < 3) return; try{ if(mapMode !== 'normal') setMode('normal'); }catch(e){} zoomToEd(ed); window.__gsSide = true;
   lastAreaPolygonPath = ed.boundary.slice(); currentBoundaryName = ed.bldName || ''; return layoutCompare(); }
+/* ===== 2026-12-29k: 건물 클릭 = 자동 배치 — 건물 배치가 하나라도 있으면, 배치 없는 다른 건물을 한 번 클릭할 때 그 건물에 바로 배치(사용자 요청).
+   형태: 'same' = 선택한(없으면 마지막) 건물과 같은 형태, 'auto' = 자동(방향별 최대, 더블클릭과 같음). 첫 건물은 예전처럼 형태를 고름. 하늘색 점선 건물은 그 도형, 그 밖의 건물은 도로명주소 건물도형을 찾아 배치. 되돌리기 1번 = 건물 1동.
+   두 번 클릭(더블클릭 배치)과 겹치지 않게 0.28초 기다렸다 실행 */
+const CA = { t: 0, busy: false };
+function caOn(){ const c = document.getElementById('clickAutoChk'); return !c || c.checked; }
+function caSave(){ try{ localStorage.setItem('clickAuto', (caOn() ? '1' : '0') + ':' + ((document.getElementById('clickAutoType') || {}).value || 'same')); }catch(e){} }
+(function(){ const f = () => { try{ const v = localStorage.getItem('clickAuto'); if(!v) return; const [a, b] = v.split(':'); const c = document.getElementById('clickAutoChk'), t = document.getElementById('clickAutoType'); if(c) c.checked = a !== '0'; if(t && (b === 'same' || b === 'auto')) t.value = b; }catch(e){} }; if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); })();
+function caKey(){ const bl = layoutRegistry.filter(ed => ed.type !== 'ground' && ed.boundary && !ed.__editPreview); if(!bl.length) return null; if(((document.getElementById('clickAutoType') || {}).value || 'same') === 'auto') return 'maxfill'; const s0 = selEd(); const ref = s0 && bl.includes(s0) ? s0 : bl[bl.length - 1]; const k = ref.genPreset || ref.preset; return k && LAYOUT_PRESETS[k] && LAYOUT_PRESETS[k].mount !== 'ground' ? k : 'maxfill'; }
+function caReady(){ return caOn() && !CA.busy && document.body.getAttribute('data-rail') === 'railPaneLayout' && mapMode === 'normal' && !bldEdit && !shrinkEdit && !RO.on && !REC.on && !ZN.on && !(typeof DIM !== 'undefined' && DIM.kind) && !(typeof CAD !== 'undefined' && CAD.stage === 'map') && !(typeof roadviewOn !== 'undefined' && roadviewOn) && !!caKey(); }
+function caLayoutAt(ll){ const la = ll.getLat() * Math.PI / 180, pt = solarToXY(ll, la); return layoutRegistry.find(ed => ed.boundary && ed.boundary.length >= 3 && !ed.__editPreview && pointInPolygonXY(pt, ed.boundary.map(q => solarToXY(q, la)))) || null; }
+function caCancel(){ if(CA.t){ clearTimeout(CA.t); CA.t = 0; return true; } return false; }
+function caLater(fn){ caCancel(); CA.t = setTimeout(() => { CA.t = 0; fn(); }, 280); }
+/* entry = 필지 안 건물(하늘색 점선) 항목, 없으면 ll 자리의 건물도형을 찾음. 반환: 새 배치 | null(건물 없음) | false(건물은 있으나 배치 안 됨) */
+async function caPlace(ll, entry){ if(CA.busy || !caReady()) return null; const key = caKey(); CA.busy = true; const st = document.getElementById('roadviewStatus'); const say = (t, bad) => { if(st){ st.style.color = bad ? '#b3402a' : 'var(--ink-soft)'; st.textContent = t; } }; const n0 = histStack.length; histCheckpoint('건물 클릭 자동 배치'); const pushed = histStack.length > n0 || n0 >= HIST_MAX; const m0 = histMuted; histMuted = true;
+  try{ const prev = lastAreaPolygonPath;
+    if(entry){ const i = parcelBuildings.indexOf(entry); if(i >= 0) selectParcelBuilding(i); } else await pickBuildingAt(ll);
+    if(!lastAreaPolygonPath || lastAreaPolygonPath === prev || lastAreaPolygonPath.length < 3){ if(pushed){ histStack.pop(); updateHistButtons(); } return null; }
+    const path = lastAreaPolygonPath.slice(), name = currentBoundaryName || ''; const before = new Set(layoutRegistry); TS.busy = true; try{ applyLayoutPreset(key); onGenerateLayoutClick(); }catch(e){ console.warn('click auto', e); } TS.busy = false;
+    const ne = layoutRegistry.filter(x => !before.has(x)).pop();
+    if(ne){ TS.b = null; TS.isNew = false; try{ selLayout(ne.groupId, true); }catch(e){} typeStripRender(); const n = ne.modules.filter(m => !m.removed).length; say(`🏠 ${ne.bldName || name || '클릭한 건물'}에 "${layoutTypeLabel(ne)}" ${n.toLocaleString('ko-KR')}장 자동 배치 — 형태는 오른쪽에서 바꾸고, 다른 건물을 계속 클릭하면 이어서 배치합니다. 되돌리기 "↶ 이전으로".`); return ne; }
+    const why = st ? st.textContent : ''; lastAreaPolygonPath = path; try{ typeStripOpenNew(); }catch(e){} say(/^❌|^⚠/.test(why) ? why : `⚠ ${name || '이 건물'}에는 "${LAYOUT_PRESETS[key].label}" 모듈이 들어가지 않았습니다 — 오른쪽에서 다른 형태를 고르세요.`, true); return false;
+  } finally { TS.busy = false; histMuted = m0; CA.busy = false; bldPickIdx = -1; /* ↶ 뒤 같은 건물을 다시 눌렀을 때 '선택 해제'로 읽히지 않게 */ } }
 async function dblPickLayout(ll){
   const st = document.getElementById('roadviewStatus'); const la = ll.getLat() * Math.PI / 180; const pt = solarToXY(ll, la);
   const inLay = layoutRegistry.find(ed => ed.boundary && ed.boundary.length >= 3 && pointInPolygonXY(pt, ed.boundary.map(q => solarToXY(q, la))));
@@ -10198,7 +10241,7 @@ async function dblPickLayout(ll){
       if(document.body.getAttribute('data-rail') !== 'railPaneLayout' || mapMode !== 'normal' || bldEdit || shrinkEdit || (typeof DIM !== 'undefined' && DIM.kind) || (typeof CAD !== 'undefined' && CAD.stage === 'map') || (typeof roadviewOn !== 'undefined' && roadviewOn)) return;
       if(e.target && e.target.closest && e.target.closest('.cap-badge,.dim-label,.edge-handle,button,a,input,select,textarea,label,[onclick],[ondblclick]')) return;
       let map = null; try{ map = ensureKakaoMap(); }catch(x){ return; }
-      e.stopPropagation(); e.preventDefault();
+      e.stopPropagation(); e.preventDefault(); caCancel(); if(CA.busy) return;
       try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const ll = map.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
         /* 카카오 지도의 더블클릭 확대가 그래도 일어나면 원래 배율·위치로 되돌림 */
         let lv = null, c = null; try{ lv = map.getLevel(); c = map.getCenter(); }catch(x){}
@@ -14455,7 +14498,7 @@ function makeParcelBldPoly(entry){
       if(ll && mapMode === 'delrow'){ window.__shapeClickAt = Date.now(); delRowClick(ll); return; }
       if(ll && mapMode === 'splitzone'){ splitClick(ll); return; }
       if(ll && mapMode === 'annot'){ annotPlace(ll); return; }
-      window.__shapeClickAt = Date.now(); if(bldEdit || shrinkEdit) return; /* 편집 중에는 다른 건물로 넘어가지 않음 */ if(mapMode === 'normal' && bldPickIdx === idx && bldPickGroupId){ deselectParcelBuilding(); return; } if(mapMode === 'normal' || mapMode === 'building'){ selectParcelBuilding(idx); if(mapMode === 'normal' && document.querySelector('#railPaneLayout.active')) showLayoutReco('building'); }
+      window.__shapeClickAt = Date.now(); if(bldEdit || shrinkEdit) return; /* 편집 중에는 다른 건물로 넘어가지 않음 */ if(ll && CA.busy) return; if(ll && caReady()){ const on = caLayoutAt(ll); if(on){ caCancel(); selLayout(on.groupId, true); return; } if(!caCancel()) caLater(() => caPlace(ll, entry)); return; } /* 2026-12-29k 클릭 자동 배치 */ if(mapMode === 'normal' && bldPickIdx === idx && bldPickGroupId){ deselectParcelBuilding(); return; } if(mapMode === 'normal' || mapMode === 'building'){ selectParcelBuilding(idx); if(mapMode === 'normal' && document.querySelector('#railPaneLayout.active')) showLayoutReco('building'); }
     }); }catch(e){}
   return poly;
 }
@@ -16075,6 +16118,7 @@ let multiMapOv = [];
 function multiMapClear(){ multiMapOv.forEach(o => { try{ o.setMap(null); }catch(e){} }); multiMapOv = []; }
 function multiMapColor(r){ if(r.err) return '#6B7280'; if(!r.calc) return '#B26B00'; return r.stampClass === 'ok' ? '#2E7D32' : r.stampClass === 'warn' ? '#B26B00' : '#B3402A'; }
 async function multiMapDraw(){
+  try{ gmHide(); }catch(e){}
   const R = multiReport; if(!R || typeof kakao === 'undefined' || !kakao.maps) return;
   let map; try{ map = ensureKakaoMap(); }catch(e){ return; }
   multiMapClear(); const pts = [];
@@ -16093,7 +16137,7 @@ async function multiMapDraw(){
     }catch(e){ /* 브이월드 응답 없음: 경계 없이 번호만 */ }
   }
 }
-function multiMapFocus(i){ const R = multiReport; const r = R && R.rows[i]; if(!r || !(isFinite(r.lat) && isFinite(r.lng))) return;
+function multiMapFocus(i){ try{ if(GM.on) gmHide(true); }catch(e){} const R = multiReport; const r = R && R.rows[i]; if(!r || !(isFinite(r.lat) && isFinite(r.lng))) return;
   try{ const map = ensureKakaoMap(); const ll = new kakao.maps.LatLng(r.lat, r.lng); if(map.getLevel && map.getLevel() > 3) map.setLevel(3); map.setCenter(ll); const el = document.getElementById('kakaoMap'); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }catch(e){} }
 function multiTotals(R){
   const rows = R.rows.filter(r => !r.excluded), calc = rows.filter(r => r.calc), withArea = rows.filter(r => r.area > 0);
