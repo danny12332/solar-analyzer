@@ -1898,7 +1898,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-24t';
+const APP_VERSION = '2026-12-29a';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -9910,7 +9910,8 @@ function edgeHandlesSync(){
   edgeHandlesClear(); EH.sig = sig; EH.path = path.slice(); EH.name = name; const map = ensureKakaoMap(); const lat0 = path[0].getLat() * Math.PI / 180; const P = path.map(q => solarToXY(q, lat0)); const n = P.length;
   let idx = []; for(let i = 0; i < n; i++){ const a = P[i], b = P[(i + 1) % n]; const L = Math.hypot(b.x - a.x, b.y - a.y); if(L >= (n > 12 ? 5 : 2)) idx.push({ i, L }); } if(idx.length > 24) idx = idx.sort((p, q) => q.L - p.L).slice(0, 24);
   idx.forEach(({ i, L }) => { const a = P[i], b = P[(i + 1) % n]; const nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L; const ang = Math.atan2(-ny, nx) * 180 / Math.PI;
-    const ov = new kakao.maps.CustomOverlay({ position: solarToLatLng((a.x + b.x) / 2, (a.y + b.y) / 2, lat0), content: `<div class="edge-handle" onmousedown="edgeHandleDown(event, ${i})" title="끌면 이 변(${mmTxt(L)}mm)이 평행하게 움직입니다 — 놓으면 그 모양으로 다시 배치" style="width:28px;height:28px;border-radius:50%;background:#00D1FF;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:grab;"><span style="display:block;transform:rotate(${ang.toFixed(0)}deg);font:900 16px/1 sans-serif;color:#003845;pointer-events:none;">↔</span></div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 40, clickable: true });
+    /* 2026-12-29a: 손잡이가 건물 치수 라벨을 가려서 — 28px → 16px, 변 가운데가 아니라 28% 지점, 치수 라벨(zIndex 15)보다 아래 */
+    const ov = new kakao.maps.CustomOverlay({ position: solarToLatLng(a.x + (b.x - a.x) * 0.28, a.y + (b.y - a.y) * 0.28, lat0), content: `<div class="edge-handle" onmousedown="edgeHandleDown(event, ${i})" title="끌면 이 변(${mmTxt(L)}mm)이 평행하게 움직입니다 — 놓으면 그 모양으로 다시 배치" style="width:16px;height:16px;border-radius:50%;background:#00D1FF;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:grab;opacity:.92;"><span style="display:block;transform:rotate(${ang.toFixed(0)}deg);font:900 10px/1 sans-serif;color:#003845;pointer-events:none;">↔</span></div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 13, clickable: true });
     ov.setMap(map); EH.ovs.push(ov); });
 }
 function startEdgeDrag(path, name0, i, ll){
@@ -9933,7 +9934,7 @@ function edgeNearSel(ll, tolPx){ const T = edgeTargetPath(); if(!T) return null;
 function edgeHlSet(h){ const key = h ? (h.i + ':' + h.path.length + ':' + h.path[0].getLat().toFixed(7)) : ''; if(key === EG.hlKey) return; EG.hlKey = key; if(EG.hl){ try{ EG.hl.setMap(null); }catch(e){} EG.hl = null; }
   if(h){ try{ EG.hl = new kakao.maps.Polyline({ map: ensureKakaoMap(), path: [h.path[h.i], h.path[(h.i + 1) % h.path.length]], strokeWeight: 8, strokeColor: '#FFE500', strokeOpacity: 0.95, strokeStyle: 'solid', zIndex: 6 }); }catch(e){} } }
 function edgeGrabArm(){ if(EG.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; EG.armed = true;
-  const ok = e => document.body.getAttribute('data-rail') === 'railPaneLayout' && mapMode === 'normal' && !bldEdit && !shrinkEdit && !ZN.on && !(typeof fitEdit !== 'undefined' && fitEdit) && !(e.target && e.target.closest && e.target.closest('button,a,input,select,label,.cap-badge,.edge-handle,[onclick],[onmousedown]'));
+  const ok = e => document.body.getAttribute('data-rail') === 'railPaneLayout' && mapMode === 'normal' && !bldEdit && !shrinkEdit && !ZN.on && !(typeof fitEdit !== 'undefined' && fitEdit) && !(e.target && e.target.closest && e.target.closest('button,a,input,select,label,.cap-badge,.edge-handle,.dim-label,[onclick],[onmousedown]'));
   const llOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
   el.addEventListener('pointerdown', e => { if(e.button !== 0 || outlineDrag || !ok(e)) return; let h = null, ll = null; try{ ll = llOf(e); h = edgeNearSel(ll, 14); }catch(x){} if(!h) return; if(startEdgeDrag(h.path, h.name, h.i, ll)){ EG.t = Date.now(); window.__shapeClickAt = Date.now(); e.stopPropagation(); } }, true);
   el.addEventListener('mousedown', e => { if(outlineDrag && Date.now() - EG.t < 500){ e.stopPropagation(); e.preventDefault(); } }, true);
@@ -10034,7 +10035,7 @@ async function dblPickLayout(ll){
 (function(){ const arm = () => { const el = document.getElementById('kakaoMap'); if(!el || el.__dblArm) return; el.__dblArm = true;
     el.addEventListener('dblclick', e => {
       if(document.body.getAttribute('data-rail') !== 'railPaneLayout' || mapMode !== 'normal' || bldEdit || shrinkEdit || (typeof DIM !== 'undefined' && DIM.kind) || (typeof CAD !== 'undefined' && CAD.stage === 'map') || (typeof roadviewOn !== 'undefined' && roadviewOn)) return;
-      if(e.target && e.target.closest && e.target.closest('.cap-badge,button,a,input,select,textarea,label,[onclick]')) return;
+      if(e.target && e.target.closest && e.target.closest('.cap-badge,.dim-label,.edge-handle,button,a,input,select,textarea,label,[onclick],[ondblclick]')) return;
       let map = null; try{ map = ensureKakaoMap(); }catch(x){ return; }
       e.stopPropagation(); e.preventDefault();
       try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const ll = map.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
@@ -10662,7 +10663,7 @@ function applyBadge(ed){
   const html = `<div class="cap-badge" data-gid="${ed.groupId}" onmousedown="badgeDragStart(event, ${ed.groupId})" title="끌어서 라벨 위치를 옮길 수 있습니다 (더블클릭: 자동 위치로)" ondblclick="badgeUnpin(event, ${ed.groupId})" style="position:relative;transform:translateX(10px);background:#fff;border:2px solid #2048B8;border-radius:6px;padding:4px 10px 4px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);font-family:'IBM Plex Mono',monospace;white-space:nowrap;text-align:left;cursor:grab;user-select:none;">
     ${(grpMembers && grpMembers.length > 1) ? `<div style="font-size:10.5px;color:#0E5A3A;font-weight:700;font-family:inherit;">🔗 ${escLand(ed.siteGroup)} (${grpMembers.length}필지)</div>` : (ed.bldName ? `<div onmousedown="event.stopPropagation()" onclick="event.stopPropagation();layCardSetName(${ed.groupId})" title="눌러서 주소·이름 고치기" style="font-size:10.5px;color:#444;font-family:inherit;cursor:pointer;">${escLand(ed.bldName)} ✏</div>` : '')}${(ed.addrFailed ? `<div onmousedown="event.stopPropagation()" onclick="event.stopPropagation();layCardSetName(${ed.groupId})" style="font-size:10.5px;color:#B3261E;font-weight:700;cursor:pointer;text-decoration:underline;font-family:inherit;" title="주소를 자동으로 찾지 못했습니다 — 눌러서 직접 입력">✏ 주소 입력</div>` : '')}
     <div style="font-size:17px;font-weight:800;color:#D62020;line-height:1.15;">${kw.toLocaleString('ko-KR', {maximumFractionDigits: 2})}kW</div>
-    <div style="font-size:11px;color:#222;">${ed.wattPerPanel}W × ${n.toLocaleString('ko-KR')}EA</div>${(() => { try{ if(ed.type === 'ground') return ''; const f = bldFacing(ed.boundary); return f ? `<div title="건물 경계의 가로(긴 쪽)×세로(짧은 쪽) 바깥 치수" style="font-size:10.5px;color:#0B3D91;font-weight:700;">${mmTxt(f.long)} × ${mmTxt(f.short)}mm</div>` : ''; }catch(e){ return ''; } })()}
+    <div style="font-size:11px;color:#222;">${ed.wattPerPanel}W × ${n.toLocaleString('ko-KR')}EA</div>${(() => { try{ if(ed.type === 'ground') return ''; const f = bldFacing(ed.boundary); return f ? `<div title="건물 경계의 가로(긴 쪽)×세로(짧은 쪽) 바깥 치수 — 더블클릭하면 치수를 직접 넣습니다" ondblclick="event.stopPropagation();dimBadgeEdit(${ed.groupId})" style="font-size:10.5px;color:#0B3D91;font-weight:700;cursor:text;">${mmTxt(f.long)} × ${mmTxt(f.short)}mm</div>` : ''; }catch(e){ return ''; } })()}
     ${ed.type !== 'ground' && !(grpMembers && grpMembers.length > 1) ? `<div class="cb-tools"><div onmousedown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="event.stopPropagation();typeStripOpen(${ed.groupId})" title="이 동의 설치 형태를 그림으로 고릅니다(원단 2~5단·3+2·4+3·인삼밭·플랫·제로솔루션)" style="margin-top:3px;font-size:10.5px;font-weight:700;color:#fff;background:#2048B8;border-radius:4px;padding:1px 6px;text-align:center;cursor:pointer;font-family:inherit;">🔄 형태 바꾸기</div></div><div class="cb-hint" style="font-size:9.5px;color:#2048B8;text-align:center;line-height:1;margin-top:1px;">▾ 형태</div>` : ''}
     <span onclick="event.stopPropagation();removeSolarLayout(${ed.groupId})" title="이 배치 삭제" style="position:absolute;top:-8px;right:-8px;width:16px;height:16px;line-height:15px;text-align:center;border-radius:50%;background:#2048B8;color:#fff;font-size:10px;cursor:pointer;">✕</span></div>`;
   if(!ed.badge){
@@ -11006,9 +11007,17 @@ function rotateSelLayout(deg){
   if(!moveSel) return;
   const ed = moveSel.ed;
   histCheckpoint('배치 회전');
+  /* 2026-12-29a: 모듈을 돌리면 건물 외곽선도 같은 중심·같은 각도로 같이 돌림('외곽선 같이'일 때 — 이동과 같은 설정) */
+  let outlineTurned = false; const c0 = (() => { try{ return solarToXY(layoutCenter(ed), ed.lat0Rad); }catch(e){ return null; } })(); const oldB = (ed.boundary && ed.boundary.length >= 3) ? ed.boundary.slice() : null;
   rotateLayoutBy(ed, deg);
+  if(moveWithOutline && oldB && c0){ try{ const ang = deg * Math.PI / 180, lat0 = ed.lat0Rad; const newB = oldB.map(q => { const xy = solarToXY(q, lat0); const r = rotateXY(xy.x - c0.x, xy.y - c0.y, ang); return solarToLatLng(c0.x + r.x, c0.y + r.y, lat0); });
+      const isCur = !!(lastAreaPolygonPath && sameBoundary(lastAreaPolygonPath, oldB)); const nm = isCur ? currentBoundaryName : (ed.bldName || currentBoundaryName || ''); const off = isCur ? currentBoundaryOfficial : false;
+      const op = outlinePolyOf(oldB); if(op) outlineDropPoly(op); else if(isCur && bldPickGroupId){ removeMeasureGroup(bldPickGroupId); bldPickGroupId = null; }
+      ed.boundary = newB; if(ed.origBoundary) ed.origBoundary = ed.origBoundary.map(q => { const xy = solarToXY(q, lat0); const r = rotateXY(xy.x - c0.x, xy.y - c0.y, ang); return solarToLatLng(c0.x + r.x, c0.y + r.y, lat0); });
+      if(SEL.b && sameBoundary(SEL.b, oldB)) SEL.b = newB.slice();
+      drawConfirmedOutline(newB.slice(), nm); currentBoundaryOfficial = off; try{ TS.b = null; TS.isNew = false; }catch(e){} try{ refreshAlignEdgeOptions(); updateBoundaryInfo(); }catch(e){} outlineTurned = true; }catch(e){ console.warn('rotate outline', e); } }
   selectLayoutForMove(ed);
-  const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `⟳ 배치를 ${deg > 0 ? '반시계' : '시계'} ${Math.abs(deg)}° 돌렸습니다 (누적 ${(ed.rotated || 0).toFixed(1)}°). 되돌리기는 "↶ 이전으로".`; }
+  const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `⟳ 배치를 ${deg > 0 ? '반시계' : '시계'} ${Math.abs(deg)}° 돌렸습니다 (누적 ${(ed.rotated || 0).toFixed(1)}°)${outlineTurned ? ' — 건물 외곽선도 같이 돌렸습니다' : (moveWithOutline ? '' : ' — 배치만(외곽선은 그대로)')}. 되돌리기는 "↶ 이전으로".`; }
 }
 function nudgeLayout(sx, sy){
   if(!moveSel) return;
@@ -13826,7 +13835,7 @@ function outlineDragUpdate(ll){
   d.poly.setPath(shiftPath(d.path, d.dx, d.dy, d.lat0));
   const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = `✥ 테두리 이동 중 — 동 ${d.dx.toFixed(2)}m · 북 ${d.dy.toFixed(2)}m (손을 떼면 확정)`; }
 }
-function outlineDragMove(e){ if(!outlineDrag) return; try{ outlineDragUpdate(mapLatLngFromClient(e.clientX, e.clientY)); }catch(x){} }
+function outlineDragMove(e){ if(!outlineDrag) return; /* 2026-12-29a: 변 끌기는 화면에서 4px 넘게 움직인 뒤부터 — 누르기만 했는데 손 떨림으로 변이 옮겨지는 것 방지 */ if(outlineDrag.edge != null && !outlineDrag.armed){ if(!outlineDrag.c0) outlineDrag.c0 = { x: e.clientX, y: e.clientY }; if(Math.hypot(e.clientX - outlineDrag.c0.x, e.clientY - outlineDrag.c0.y) < 4) return; outlineDrag.armed = true; } try{ outlineDragUpdate(mapLatLngFromClient(e.clientX, e.clientY)); }catch(x){} }
 function outlineDragEnd(){
   document.removeEventListener('mousemove', outlineDragMove);
   document.removeEventListener('mouseup', outlineDragEnd);
@@ -14075,6 +14084,26 @@ function setTracedBoundary(path, name){
   st.textContent = `✅ 경계 완성 — ${path.length}각형 ${Math.round(area).toLocaleString('ko-KR')}㎡ (${Math.round(area / PYEONG_M2).toLocaleString('ko-KR')}평). ② 배치 유형을 고르고 "③ 배치 생성"을 누르세요. 모서리가 어긋나면 "↔ 꼭짓점 조정"으로 끌어서 맞출 수 있습니다.`;
 }
 // 확정 경계의 변 길이 라벨(경계 그룹에 포함 → 경계 지울 때 함께 지워짐)
+/* 2026-12-29a: 지도 위 건물 치수 칸을 더블클릭하면 그 자리에서 치수(mm)를 직접 입력 — Enter = 적용(중심은 그대로 두고 그 방향만 늘리거나 줄여 다시 배치), Esc = 취소 */
+const DIMP = new Map(); let DIMSEQ = 0;
+function dimEdit(ev, el){ try{ ev.stopPropagation(); ev.preventDefault(); }catch(e){} if(!el || el.querySelector('input')) return; const dk = +el.getAttribute('data-dk'), dir = el.getAttribute('data-dir'); const rec = DIMP.get(dk); if(!rec) return;
+  const old = el.textContent; const cur = parseInt(String(old).replace(/[^0-9]/g, ''), 10) || 0; el.innerHTML = `<input type="number" step="10" min="1000" value="${cur}" style="width:84px;font:700 11.5px 'IBM Plex Mono',monospace;padding:0 2px;border:none;outline:none;color:#C2148A;">`;
+  const inp = el.querySelector('input'); let done = false; const back = () => { if(done) return; done = true; el.textContent = old; };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter'){ e.preventDefault(); if(done) return; done = true; const v = parseFloat(inp.value); el.textContent = old; dimApply(dk, dir, v); } else if(e.key === 'Escape'){ e.preventDefault(); back(); } });
+  inp.addEventListener('blur', () => setTimeout(back, 120)); ['mousedown', 'click', 'dblclick'].forEach(t => inp.addEventListener(t, e => e.stopPropagation()));
+  setTimeout(() => { try{ inp.focus(); inp.select(); }catch(e){} }, 0);
+  const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '📐 치수(mm)를 넣고 Enter — 중심은 그대로 두고 그 방향만 늘리거나 줄여 같은 유형으로 다시 배치합니다. Esc = 취소.'; } }
+function dimApply(dk, dir, mm){ const rec = DIMP.get(dk); const st = document.getElementById('roadviewStatus'); const say = (t, bad) => { if(st){ st.style.color = bad ? '#b3402a' : 'var(--ink-soft)'; st.textContent = t; } }; if(!rec) return null;
+  if(!(mm >= 1000 && mm <= 3000000)){ say('⚠ 치수는 1,000mm 이상 숫자(mm)로 넣어 주세요.', true); return null; }
+  const path = rec.path; const lat0 = path[0].getLat() * Math.PI / 180; const P = path.map(q => solarToXY(q, lat0)); let th = 0; try{ th = wallAxis(P); }catch(e){} const c = Math.cos(th), s2 = Math.sin(th);
+  const UV = P.map(q => ({ u: q.x * c + q.y * s2, v: -q.x * s2 + q.y * c })); const us = UV.map(q => q.u), vs = UV.map(q => q.v); const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs); const w = u1 - u0, h = v1 - v0; if(!(w > 0.1 && h > 0.1)) return null;
+  const from = dir === 'u' ? w : h, to = mm / 1000; if(Math.abs(to - from) < 0.005){ say('치수가 지금과 같습니다.'); return null; }
+  const fu = dir === 'u' ? to / w : 1, fv = dir === 'v' ? to / h : 1; const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2; const np = UV.map(q => { const u = uc + (q.u - uc) * fu, v = vc + (q.v - vc) * fv; return solarToLatLng(u * c - v * s2, u * s2 + v * c, lat0); });
+  const ed = layoutRegistry.find(e => !e.__editPreview && e.boundary && sameBoundary(e.boundary, path)) || null; const op = outlinePolyOf(path); const name = (ed && ed.bldName) || (op && op.__od && op.__od.name) || currentBoundaryName || ''; const fromN = ed ? ed.modules.filter(m => !m.removed).length : 0;
+  if(op && !(lastAreaPolygonPath && sameBoundary(lastAreaPolygonPath, path))) outlineDropPoly(op); lastAreaPolygonPath = path.slice(); let res = null; try{ res = applyNewBoundary(np, name, '치수 직접 입력'); }catch(e){ console.warn('dim apply', e); }
+  say(`📐 ${name || '이 경계'} 치수 ${mmTxt(from)} → ${mmTxt(to)}mm(중심 그대로).` + (res && res.ed ? ` 같은 유형으로 다시 배치: ${fromN.toLocaleString('ko-KR')}장 → ${res.ed.modules.filter(m => !m.removed).length.toLocaleString('ko-KR')}장.` : '') + ' 되돌리기는 "↶ 이전으로".');
+  try{ selSync(); scheduleLayoutCards(); }catch(e){} return res; }
+function dimBadgeEdit(gid){ try{ selLayout(gid, true); }catch(e){} setTimeout(() => { try{ const i = document.getElementById('selW'); if(i){ i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus(); i.select(); } }catch(e){} }, 200); const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = '📐 오른쪽 세부 편집의 가로 × 세로(mm)에 치수를 넣고 Enter 또는 [맞춤].'; } }
 function addOutlineEdgeLabels(path){
   /* 2026-12-24s: 변마다 길이 라벨 대신, 건물 끝에서 끝까지 거리(가로·세로)만 치수선 2개로 — 양 끝에 화살표, 건물 끝점에서 치수선까지 보조선(어디서 어디까지인지), 값은 mm */
   const map = ensureKakaoMap();
@@ -14085,14 +14114,15 @@ function addOutlineEdgeLabels(path){
   const LL = (u, v) => solarToLatLng(u * c - v * s2, u * s2 + v * c, lat0); const on = edgeLabelsOn();
   const keep = o => { try{ o.setMap(on ? map : null); }catch(e){} measureShapes.push(o); g.shapes.push(o); edgeLabelOverlays.push(o); };
   const line = (a, b, w, arrow) => keep(new kakao.maps.Polyline({ path: [a, b], strokeWeight: w, strokeColor: '#C2148A', strokeOpacity: 1, strokeStyle: 'solid', endArrow: !!arrow, zIndex: 14 }));
-  const label = (pos, txt, tip) => keep(new kakao.maps.CustomOverlay({ position: pos, content: `<div title="${tip}" style="pointer-events:none;background:#fff;color:#C2148A;border:1.5px solid #C2148A;padding:0 5px;border-radius:3px;font-size:11.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;white-space:nowrap;">${txt}</div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 15 }));
+  const dk = ++DIMSEQ; DIMP.set(dk, { path: path.slice() }); if(DIMP.size > 200){ const k0 = DIMP.keys().next().value; DIMP.delete(k0); }
+  const label = (pos, txt, tip, dir) => keep(new kakao.maps.CustomOverlay({ position: pos, clickable: true, content: `<div class="dim-label" data-dk="${dk}" data-dir="${dir}" onmousedown="try{kakao.maps.event.preventMap();}catch(e){}" ondblclick="dimEdit(event, this)" title="${tip} — 더블클릭하면 치수를 직접 넣습니다" style="cursor:text;background:#fff;color:#C2148A;border:1.5px solid #C2148A;padding:0 5px;border-radius:3px;font-size:11.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;white-space:nowrap;">${txt}</div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 15 }));
   const near = (arr, key, val, by, lowFirst) => { const cs = arr.filter(q => Math.abs(q[key] - val) < 0.05); return cs.reduce((m, q) => (lowFirst ? q[by] < m[by] : q[by] > m[by]) ? q : m, cs[0] || arr[0]); };
   /* 가로(벽 방향 u): 치수선은 v0 아래쪽. 보조선은 u가 가장 작은·큰 꼭짓점에서 치수선까지 */
   { const vd = v0 - off; const pa = near(UV, 'u', u0, 'v', true), pb = near(UV, 'u', u1, 'v', true); line(LL(u0, pa.v), LL(u0, vd - ext), 1.5); line(LL(u1, pb.v), LL(u1, vd - ext), 1.5);
-    const um = (u0 + u1) / 2; line(LL(um, vd), LL(u0, vd), 2, true); line(LL(um, vd), LL(u1, vd), 2, true); label(LL(um, vd), mmTxt(W), '건물 끝에서 끝까지(벽 방향) 거리 mm'); }
+    const um = (u0 + u1) / 2; line(LL(um, vd), LL(u0, vd), 2, true); line(LL(um, vd), LL(u1, vd), 2, true); label(LL(um, vd), mmTxt(W), '건물 끝에서 끝까지(벽 방향) 거리 mm', 'u'); }
   /* 세로(벽에 수직 v): 치수선은 u1 바깥쪽 */
   { const ud = u1 + off; const pa = near(UV, 'v', v0, 'u', false), pb = near(UV, 'v', v1, 'u', false); line(LL(pa.u, v0), LL(ud + ext, v0), 1.5); line(LL(pb.u, v1), LL(ud + ext, v1), 1.5);
-    const vm = (v0 + v1) / 2; line(LL(ud, vm), LL(ud, v0), 2, true); line(LL(ud, vm), LL(ud, v1), 2, true); label(LL(ud, vm), mmTxt(H), '건물 끝에서 끝까지(벽에 수직) 거리 mm'); }
+    const vm = (v0 + v1) / 2; line(LL(ud, vm), LL(ud, v0), 2, true); line(LL(ud, vm), LL(ud, v1), 2, true); label(LL(ud, vm), mmTxt(H), '건물 끝에서 끝까지(벽에 수직) 거리 mm', 'v'); }
 }
 function updateBoundaryInfo(){
   const el = document.getElementById('boundaryInfo'); if(!el) return;
