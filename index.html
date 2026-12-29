@@ -1898,7 +1898,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-29g';
+const APP_VERSION = '2026-12-29h';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -15958,6 +15958,7 @@ async function multiRun(){
       }
     }
     multiReport = { rows, combined, kepco, kepcoMode, at: started, opts: { detail: !!(g('multiDetail') || {}).checked, comb: !!(g('multiComb') || {}).checked } };
+    try{ await loadBjdong(); await loadJorye(); await loadContacts(); }catch(e){} /* 연락처 자료(지역 찾기·한전 번호·지자체 담당부서) */
     multiRender(); multiMapDraw();
     const nOk = rows.filter(r => r.calc).length, nFail = rows.filter(r => r.err).length;
     multiSetStatus(`✅ ${rows.length}필지 중 분석 ${nOk} · 자동 계산 제외 ${rows.length - nOk - nFail} · 조회 실패 ${nFail} — 오른쪽 결과 맨 위에 표시했습니다.`);
@@ -16067,6 +16068,12 @@ function multiFlagText(r){ /* 계산된 필지: 한 필지 분석 체크리스�
   if(r.calc){ let a = (r.checklist || []).filter(c => !/^이격거리|^진입로/.test(c.title)).map(c => (c.tag === 'need' ? '⛔ ' : '⚠ ') + c.title);
     if(a.filter(x => x[0] === '⛔').length > 1) a = a.filter(x => x !== '⛔ 절대/원칙적 제한 지역'); return [...new Set(a)]; }
   return [...new Set((r.flags || []).filter(f => f.level !== 'info').map(f => ((f.level === 'block' || f.level === 'need') ? '⛔ ' : '⚠ ') + (f.title || f.short)))]; }
+/* 2026-12-29h: 여러 필지 분석에서도 한전·지자체 전화번호 — 필지 주소의 시·군·구별로 한 번씩(같은 지역 필지는 묶음). 한 필지 분석과 같은 자료(jorye.json 한전 번호 · contacts.json 지자체 담당부서) */
+function multiContactGroups(R){ const groups = []; if(!R) return groups; R.rows.forEach((r, i) => { if(r.excluded || !r.addr) return; let admin = null; try{ admin = resolveAdminFromAddress(r.addr); }catch(e){} if(!admin) return; const key = [admin.do, admin.siText, admin.guText].filter(Boolean).join(' '); let g = groups.find(x => x.key === key); if(!g){ g = { key, admin, idx: [] }; groups.push(g); } g.idx.push(i + 1); }); return groups; }
+function multiContactsHtml(R){ const gs = multiContactGroups(R); if(!gs.length) return '';
+  return gs.map(g => `<div style="margin-top:8px;"><div style="font-size:12.5px;font-weight:700;margin-bottom:4px;">📍 ${escLand(g.key)} <span class="sum-muted" style="font-weight:400;">— ${g.idx.length > 8 ? g.idx.slice(0, 8).join('·') + '… 등 ' + g.idx.length + '필지' : g.idx.join('·') + '번 필지'}</span></div>${kepcoPhoneLine(g.admin) || '<p class="hint" style="margin:0 0 8px;">☎ 한전 문의 — 이 지역 한전 번호가 자료에 없습니다. 한전 고객센터 123</p>'}${deptContactsHtml(g.admin)}</div>`).join(''); }
+/* 왼쪽 '지도·연락처' 칸(한전·지자체 전화번호)에도 여러 필지의 지역 번호를 표시 */
+function multiContactsPanel(){ const panel = document.getElementById('contactPanel'); const R = multiReport; if(!panel || !R) return; const html = multiContactsHtml(R); if(html) panel.innerHTML = `<p class="hint" style="margin:0 0 4px;">여러 필지 분석 — 필지가 있는 시·군·구별 연락처</p>` + html; }
 function multiRender(noScroll){
   const R = multiReport; if(!R) return; const T = multiTotals(R);
   let wrap = document.getElementById('multiWrap');
@@ -16094,7 +16101,7 @@ function multiRender(noScroll){
       <div style="font-size:12.5px;line-height:1.6;margin-top:4px;">${r.chargeRows.map(c => `${escLand(c.label)} <b>${n0(c.amount)}원</b> <span class="sum-muted">(${escLand(c.note)})</span>`).join('<br>')}<br>토목공사비(추정) <b>${n0(r.civilTotal)}원</b>${multiFlagText(r).length ? '<br>' + multiFlagText(r).map(escLand).join(' · ') : ''}${r.uses.length ? `<br><span class="sum-muted">토지이용계획: ${r.uses.map(u => escLand(u.name + (u.rel ? '(' + u.rel + ')' : ''))).join(', ')}</span>` : ''}</div></div>`).join('') : '';
   wrap.innerHTML = `<div class="card sum-card" id="multiCard">
     <div class="sum-head"><h2>여러 필지 분석 리포트 <span class="sum-muted" style="font-weight:400;">${T.n}필지 · ${when}</span></h2>
-      <span style="display:flex;gap:8px;margin-bottom:10px;"><button type="button" onclick="multiExportPdf()" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><button type="button" onclick="document.getElementById('multiWrap').innerHTML='';multiReport=null;multiMapClear();" style="font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-soft);cursor:pointer;">닫기</button></span></div>
+      <span style="display:flex;gap:8px;margin-bottom:10px;"><button type="button" onclick="multiExportPdf()" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><button type="button" onclick="document.getElementById('multiWrap').innerHTML='';multiReport=null;multiMapClear();try{showRegionContacts();}catch(e){}" style="font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-soft);cursor:pointer;">닫기</button></span></div>
     <div class="sum-grid">
       <div class="sum-row"><span class="sum-k">필지</span><span class="sum-v">전체 <b>${T.n}</b>필지 — 분석 ${T.nCalc} · 자동 계산 제외 ${T.nNoCalc} · 조회 실패 ${T.nFail}${T.nEx ? `<br><span style="color:#7A4E05;">✕ 뺀 필지 ${T.nEx}개: ${R.rows.map((r, i) => r.excluded ? `<a href="#" onclick="event.preventDefault();multiExclude(${i}, false)" title="다시 넣기">${i + 1} ${escLand(String(r.addr || r.input).split(' ').slice(-2).join(' '))} ↺</a>` : '').filter(Boolean).join(' · ')} · <a href="#" onclick="event.preventDefault();multiExcludeReset()">모두 다시 넣기</a></span>` : ''}</span></div>
       <div class="sum-row"><span class="sum-k">면적 합계</span><span class="sum-v"><b>${n0(T.area)}㎡</b> (약 ${n0(T.area / 3.3058)}평, 토지대장 면적이 조회된 ${T.nArea}필지) — ${jimokTxt || '-'}</span></div>
@@ -16107,8 +16114,10 @@ function multiRender(noScroll){
     <div style="overflow-x:auto;margin-top:12px;"><table style="border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.5;">
       <tr style="background:var(--surface-2);font-weight:700;"><td style="${td}">#</td><td style="${td}">지번</td><td style="${td}">지목</td><td style="${td}">면적</td><td style="${td}">용도지역(포함)</td><td style="${td}">공시지가</td><td style="${td}">불허·확인 필요</td><td style="${td}">판정</td><td style="${td}">부담금</td><td style="${td}">예상 용량</td></tr>${body}</table></div>
     ${multiFeasHtml(R)}
+    ${(() => { try{ const ch = multiContactsHtml(R); return ch ? `<div style="margin-top:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;"><b>☎ 한전·지자체 연락처</b> <span class="sum-muted">(왼쪽 '지도·연락처' 칸에도 표시)</span>${ch}</div>` : ''; }catch(e){ return ''; } })()}
     ${detail}
     <p class="hint" style="margin:10px 0 0;">필지별 값은 한 필지 분석과 같은 방식(토지대장·개별공시지가·토지이용계획, 왼쪽 "부지 조건"의 조례·토목 단가 설정)으로 계산했습니다. 경사도·이격거리·진입로·건축물대장은 여러 필지 분석에 포함하지 않았습니다. 용량·비용은 개략치이며 인허가·계통은 관할 기관·한전 확인이 필요합니다.</p>${(multiReport && multiReport.rows || []).some(r => r.fallback) ? `<p class="hint" style="margin:6px 0 0;color:#8A5A00;">⚠ 브이월드 토지대장 조회가 값을 주지 않은 필지는 지목을 연속지적도 값으로, 면적을 지적도 도형으로 계산한 값으로 대신 넣었습니다(토지대장 공부면적과 조금 다를 수 있음 — 토지이음·토지대장으로 확인하세요). 공시지가·토지이용계획까지 응답이 없던 필지는 연속지적도 공시지가와 용도지역도·농업진흥지역도(필지 안 한 점 기준)로 읽었고, 보전산지 등 다른 법령 구역은 확인되지 않았습니다.</p>` : ''}</div>`;
+  try{ multiContactsPanel(); }catch(e){}
   if(!noScroll) try{ wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){}
 }
 function multiExportPdf(){
