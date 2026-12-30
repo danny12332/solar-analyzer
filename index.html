@@ -1909,7 +1909,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-30b';
+const APP_VERSION = '2026-12-30c';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3002,7 +3002,7 @@ function cadArm(){
   if(CAD.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; CAD.armed = true; let down = null;
   el.addEventListener('pointerdown', e => { down = e.button === 0 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
   el.addEventListener('pointerup', e => { const d0 = down; down = null; if(!d0 || CAD.stage !== 'map') return; if(Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 5 || Date.now() - d0.t > 800) return;
-    try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const ll = ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); window.__cadClickAt = Date.now(); cadMapPoint(ll); }catch(x){ console.warn('cad click', x); } }, true);
+    try{ const r = el.getBoundingClientRect(); const k = mapEvK(e); const ll = ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); window.__cadClickAt = Date.now(); cadMapPoint(ll); }catch(x){ console.warn('cad click', x); } }, true);
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && CAD.stage === 'map'){ e.preventDefault(); e.stopPropagation(); cadCancelMap(); } }, true);
   try{ const map = ensureKakaoMap(); ['center_changed', 'zoom_changed', 'idle', 'bounds_changed'].forEach(ev => kakao.maps.event.addListener(map, ev, cadRender)); }catch(e){}
   setInterval(() => { if(CAD.url) cadRender(); }, 700);
@@ -3115,7 +3115,7 @@ function dimArm(){
   if(DIM.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; DIM.armed = true; let down = null;
   el.addEventListener('pointerdown', e => { down = e.button === 0 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
   el.addEventListener('pointerup', e => { const d0 = down; down = null; if(!d0 || !DIM.kind) return; if(Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 5 || Date.now() - d0.t > 800) return; if(e.target && e.target.closest && e.target.closest('button,a,input,select,[onclick]')) return;
-    try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const ll = ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); window.__cadClickAt = Date.now(); dimPoint(dimSnap(ll)); }catch(x){ console.warn('dim click', x); } }, true);
+    try{ const r = el.getBoundingClientRect(); const k = mapEvK(e); const ll = ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); window.__cadClickAt = Date.now(); dimPoint(dimSnap(ll)); }catch(x){ console.warn('dim click', x); } }, true);
 }
 function dimPoint(ll){
   if(!DIM.kind) return; DIM.pts.push(ll); const map = ensureKakaoMap();
@@ -3853,7 +3853,7 @@ function rvEatClick(){ return (roadviewOn && mapMode === 'normal' && Date.now() 
       if(Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5 || Date.now() - d.t > 800) return; // 끌기(지도 이동)는 제외
       if(e.target && e.target.closest && e.target.closest('[onclick],button,a,input,select,textarea,label,.rv-walker')) return; // 라벨·버튼·로드뷰 아이콘은 그대로
       try{
-        const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1;
+        const r = el.getBoundingClientRect(); const k = mapEvK(e);
         const ll = kakaoMapObj.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
         window.__rvClickAt = Date.now(); window.__rvFollow = true;
         lastPosition = ll; showRoadviewStage(); /* 로드뷰 위치만 옮김 — 분석 중인 주소·핀은 그대로 */
@@ -3876,6 +3876,11 @@ function dispatchMapClick(ev){
 // CSS zoom을 걸면 카카오가 마우스 위치를 확대 배율만큼 크게 읽음(직접 확인: 레이아웃 기준 74,187 지점 클릭 → 149,373으로 인식)
 // → 지도 안 마우스 이벤트의 clientX/Y를 (지도 왼쪽 위 기준) 배율로 나눈 값으로 바꿔서 전달.
 let mapZoomK = 1, mapPtrActive = false;
+/* 2026-12-30c: 지도 화면 확대(×1.5~4) 중에는 아래 fix가 마우스 좌표를 이미 지도 안 좌표로 바꿔 둠(e.__gsZoomFixed). 그 뒤에 도는 도구(용마루·구역선·변 잡기·RO·REC·더블클릭·오른쪽 클릭 등)가 확대 배율로 한 번 더 나눠
+   엉뚱한 자리를 잡던 것(용마루 선이 안 잡히고 배치 전체가 끌림) → 이미 바뀐 좌표면 나누지 않음 */
+function mapEvK(e){ return (e && e.__gsZoomFixed) ? 1 : (mapZoomK || 1); }
+/* 화면에 고정해 띄우는 것(오른쪽 클릭 메뉴 등)의 위치: 바뀐 좌표를 실제 화면 좌표로 되돌림 */
+function mapEvScreen(e){ if(e && e.__gsZoomFixed && mapZoomK !== 1){ const el = document.getElementById('kakaoMap'); if(el){ const r = el.getBoundingClientRect(); return { x: r.left + (e.clientX - r.left) * mapZoomK, y: r.top + (e.clientY - r.top) * mapZoomK }; } } return { x: e.clientX, y: e.clientY }; }
 (function(){
   const T = ['mousedown','mousemove','mouseup','click','dblclick','contextmenu','mouseover','mouseout','pointerdown','pointermove','pointerup','pointerover','pointerout','pointercancel','wheel'];
   const fix = e => {
@@ -8635,7 +8640,7 @@ function selBarSync(){ let T = null, ed = null; try{ if(!selBarOff() && !RO.on &
   try{ SELBAR.ov.setMap(ensureKakaoMap()); }catch(e){} }
 /* 막대 끌어 옮기기: 기준점(건물 맨 위 꼭짓점)에서 화면 몇 px 떨어뜨릴지(SELBAR.dxy)를 기억 — 다른 건물을 골라도 같은 만큼 떨어진 자리에 */
 function selBarDragStart(ev){ try{ kakao.maps.event.preventMap(); }catch(e){} if(ev.button !== 0 || (ev.target && ev.target.closest && ev.target.closest('button'))) return; ev.preventDefault(); ev.stopPropagation(); const sx = ev.clientX, sy = ev.clientY; const o0 = SELBAR.dxy || { x: 0, y: 0 }; let moved = false;
-  const mv = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if(!moved && Math.hypot(dx, dy) < 3) return; moved = true; try{ const pr = ensureKakaoMap().getProjection(); const cp = pr.containerPointFromCoords(SELBAR.anchor); const k = parseFloat((document.getElementById('kakaoMap') || { style: {} }).style.zoom) || 1; if(SELBAR.ov) SELBAR.ov.setPosition(pr.coordsFromContainerPoint(new kakao.maps.Point(cp.x + o0.x + dx / k, cp.y + o0.y + dy / k))); SELBAR.dxyNew = { x: Math.round(o0.x + dx / k), y: Math.round(o0.y + dy / k) }; }catch(x){} };
+  const mv = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if(!moved && Math.hypot(dx, dy) < 3) return; moved = true; try{ const pr = ensureKakaoMap().getProjection(); const cp = pr.containerPointFromCoords(SELBAR.anchor); const k = mapEvK(e); if(SELBAR.ov) SELBAR.ov.setPosition(pr.coordsFromContainerPoint(new kakao.maps.Point(cp.x + o0.x + dx / k, cp.y + o0.y + dy / k))); SELBAR.dxyNew = { x: Math.round(o0.x + dx / k), y: Math.round(o0.y + dy / k) }; }catch(x){} };
   const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); if(moved && SELBAR.dxyNew){ SELBAR.dxy = SELBAR.dxyNew; SELBAR.sig = ''; selBarSync(); } window.__shapeClickAt = Date.now(); };
   document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); }
 /* ===== REC(RECTANG): 치수로 사각형 경계 만들기 — 키보드로 REC Enter → 가로,세로(mm) 입력(예: 44000,37000) → Enter.
@@ -8664,7 +8669,7 @@ function recAt(ll){ const P0 = REC.place; if(!P0) return null; let hit = null; t
   if(hit) return { path: recOnBoundary(hit.path, P0.W, P0.H), name: hit.name || '', snap: true };
   const lat0 = ll.getLat() * Math.PI / 180; return { path: recPath(solarToXY(ll, lat0), 0, P0.W, P0.H, lat0), name: '', snap: false }; }
 function recArm(){ if(REC.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; REC.armed = true; let down = null;
-  const llOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
+  const llOf = e => { const r = el.getBoundingClientRect(); const k = mapEvK(e); return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
   el.addEventListener('pointermove', e => { if(!REC.on || !REC.place) return; try{ const R0 = recAt(llOf(e)); if(!R0) return; if(!REC.poly) REC.poly = new kakao.maps.Polygon({ map: ensureKakaoMap(), path: R0.path, strokeWeight: 3, strokeColor: '#FFE500', strokeOpacity: 1, strokeStyle: 'shortdash', fillColor: '#FFE500', fillOpacity: 0.15, zIndex: 30 }); else REC.poly.setPath(R0.path); }catch(x){} }, true);
   el.addEventListener('pointerdown', e => { if(!REC.on || !REC.place) return; down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null; }, true);
   el.addEventListener('pointerup', e => { if(!REC.on || !REC.place) return; const d0 = down; down = null; if(!d0 || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 5) return; if(e.target && e.target.closest && e.target.closest('button,a,input,select')) return; window.__cadClickAt = Date.now(); window.__shapeClickAt = Date.now(); e.stopPropagation();
@@ -8676,7 +8681,7 @@ const RO = { on: false, armed: false, stage: 'base', path: null, c: null, lat0: 
 /* 2026-12-29g: RO는 CAD처럼 ① 기준점 → ② 각도. 기준점은 지도에서 클릭(건물 모서리 14px 안이면 그 모서리에 붙음), Enter·Space = 건물 중심. 숫자를 바로 치면 중심 기준 각도 입력 */
 /* 2026-12-29i: 선 잡고 회전 — ①에서 건물 선(변)을 누르면 그 선의 먼 쪽 끝을 축으로 선이 마우스를 따라 돎. 누른 채 끌어서 놓거나, 한 번 누르고 옮긴 뒤 다시 눌러 확정.
    ②에서 다른 선(필지 경계·건물 도형·다른 동 외곽선) 10px 안에 대면 그 선과 평행하게 맞춤(끌기 중에는 10° 안에서만) */
-function roPx(e){ const el = document.getElementById('kakaoMap'); const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
+function roPx(e){ const el = document.getElementById('kakaoMap'); const r = el.getBoundingClientRect(); const k = mapEvK(e); return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
 function roSegNear(c, paths, tol){ const pr = ensureKakaoMap().getProjection(); let best = null, bd = tol; paths.forEach(pp => { const S = pp.map(q => pr.containerPointFromCoords(q)); for(let i = 0; i < S.length; i++){ const j = (i + 1) % S.length, a = S[i], b = S[j]; const ex = b.x - a.x, ey = b.y - a.y, L2 = ex * ex + ey * ey; if(L2 < 100) continue; const t = Math.max(0, Math.min(1, ((c.x - a.x) * ex + (c.y - a.y) * ey) / L2)); const d = Math.hypot(c.x - a.x - ex * t, c.y - a.y - ey * t); if(d <= bd){ bd = d; best = { path: pp, i, j, t, a: pp[i], b: pp[j] }; } } }); return best; }
 function roTargets(){ const out = []; const add = q => { if(Array.isArray(q) && q.length >= 3 && !sameBoundary(q, RO.path)) out.push(q); }; try{ add(lastParcelPath); }catch(e){} try{ parcelBuildings.forEach(b => add(b.path)); }catch(e){} try{ (window.__outlineGroups || []).forEach(id => { const g = measureGroups[id]; ((g && g.shapes) || []).forEach(o => { if(o && o.__od) add(o.__od.path); }); }); }catch(e){} try{ layoutRegistry.forEach(ed => add(ed.boundary)); }catch(e){} return out; }
 function roHl(which, seg, color){ const kk = which + 'Key'; const key = seg ? seg.map(q => q.getLat().toFixed(7) + ',' + q.getLng().toFixed(7)).join('|') : ''; if(RO[kk] === key) return; RO[kk] = key; if(RO[which]){ try{ RO[which].setMap(null); }catch(e){} RO[which] = null; } if(seg){ try{ RO[which] = new kakao.maps.Polyline({ map: ensureKakaoMap(), path: seg, strokeWeight: 7, strokeColor: color, strokeOpacity: 0.95, strokeStyle: 'solid', zIndex: 31 }); }catch(e){} } }
@@ -8697,8 +8702,8 @@ function roPreview(deg){ RO.deg = deg; try{ const ang = deg * Math.PI / 180; if(
 function roStop(silent){ RO.on = false; roHl('hl', null); roHl('tg', null); RO.line = null; if(RO.drag){ RO.drag = false; try{ ensureKakaoMap().setDraggable(true); }catch(e){} } try{ if(RO.poly) RO.poly.setMap(null); }catch(e){} RO.poly = null; RO.buf = ''; roMark(); roSay(); try{ selBarSync(); edgeHandlesSync(); }catch(e){} if(!silent){ const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = 'RO 회전을 취소했습니다.'; } } }
 function roCommit(deg){ const pv = RO.custom ? { x: RO.c.x, y: RO.c.y, lat0: RO.lat0 } : null; const fine = RO.snap ? 100 : 10; roStop(true); if(!(Math.abs(deg) >= 0.05)){ const st = document.getElementById('roadviewStatus'); if(st) st.textContent = 'RO: 각도가 0°라 그대로 두었습니다.'; return; } selBarRot('bld', Math.round(deg * fine) / fine, pv); }
 function roArm(){ if(RO.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; RO.armed = true; let down = null;
-  const llOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
-  const pxFromBase = e => { try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const cp = ensureKakaoMap().getProjection().containerPointFromCoords(solarToLatLng(RO.c.x, RO.c.y, RO.lat0)); return Math.hypot((e.clientX - r.left) / k - cp.x, (e.clientY - r.top) / k - cp.y); }catch(x){ return 99; } };
+  const llOf = e => { const r = el.getBoundingClientRect(); const k = mapEvK(e); return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
+  const pxFromBase = e => { try{ const r = el.getBoundingClientRect(); const k = mapEvK(e); const cp = ensureKakaoMap().getProjection().containerPointFromCoords(solarToLatLng(RO.c.x, RO.c.y, RO.lat0)); return Math.hypot((e.clientX - r.left) / k - cp.x, (e.clientY - r.top) / k - cp.y); }catch(x){ return 99; } };
   const degAt = e => { const p = solarToXY(llOf(e), RO.lat0); const a = Math.atan2(p.y - RO.c.y, p.x - RO.c.x) * 180 / Math.PI; if(RO.a0 == null){ if(pxFromBase(e) < 15) return 0; /* 기준점에서 15px 넘게 벌어진 첫 방향이 0° 기준 */ RO.a0 = a; } let d = a - RO.a0; d = ((d + 180) % 360 + 360) % 360 - 180; if(e.shiftKey) d = Math.round(d / 5) * 5; else d = Math.round(d * 10) / 10; return d; };
   const snapBase = e => { const ll = llOf(e); const pr = ensureKakaoMap().getProjection(); const c = pr.containerPointFromCoords(ll); let best = null, bd = 14; RO.path.forEach((q, i) => { const s2 = pr.containerPointFromCoords(q); const dd = Math.hypot(s2.x - c.x, s2.y - c.y); if(dd <= bd){ bd = dd; best = i; } }); return best != null ? { p: RO.P[best], kind: 'v' } : { p: solarToXY(ll, RO.lat0), kind: 'p' }; };
   const degNow = e => RO.line ? roLineDeg(e, degAt(e)) : degAt(e);
@@ -9978,7 +9983,7 @@ function zoneDraw(){
 }
 function zoneArm(){
   if(ZN.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; ZN.armed = true; let down = null;
-  const llOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
+  const llOf = e => { const r = el.getBoundingClientRect(); const k = mapEvK(e); return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
   el.addEventListener('pointerdown', e => { down = e.button === 0 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
     if(down && ZN.on && (ZN.eq || ZN.cuts) && !(e.target && e.target.closest && e.target.closest('button,a,input,select'))){ try{ const ll9 = llOf(e), hit = znLineAt(ll9, 9); if(hit){ znPush(); if(hit.eq != null) ZN.drag = { k: hit.eq, moved: false, raf: 0 }; else { const b0 = ZN.cuts.map(c => ({ ...c })); ZN.drag = { cut: hit.cut, base: b0, wl: ZN.segs[hit.cut].wl, t0: znT(b0[hit.cut])(solarToXY(ll9, ZN.lat0)), moved: false, raf: 0 }; } ZN.first = null; try{ ensureKakaoMap().setDraggable(false); }catch(x){} e.stopPropagation(); e.preventDefault(); } }catch(x){} } }, true);
   el.addEventListener('pointermove', e => { if(!ZN.drag || !ZN.on) return; try{ znDragTo(llOf(e)); }catch(x){} e.stopPropagation(); }, true);
@@ -9986,7 +9991,7 @@ function zoneArm(){
     if(!D.moved){ ZN.hist.pop(); if(D.cut != null) znUse(D.base); } else if(D.cut != null){ const s = ZN.segs[D.cut]; znSay(`↔ 선을 옮겼습니다 — 폭 ${mmTxt(s.wl)}mm | ${mmTxt(s.wr)}mm. 더 나누려면 구역에서 오른쪽 클릭.`); } else { const ws = znWidths(); znSay(`↔ 구역 ${D.k + 1}·${D.k + 2} 사이 선을 옮겼습니다 — 폭 ${ws.map(w => mmTxt(w)).join(' · ')}mm.`); } zoneDraw(); return true; };
   document.addEventListener('pointerup', e => { if(ZN.drag && !(e.target && el.contains(e.target))) endDrag(e); }, true);
   el.addEventListener('pointerup', e => { if(ZN.drag){ down = null; endDrag(e); e.stopPropagation(); return; } const d0 = down; down = null; if(!d0 || !ZN.on) return; if(Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 5 || Date.now() - d0.t > 800) return; if(e.target && e.target.closest && e.target.closest('button,a,input,select,[onclick]')) return;
-    try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const ll = ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); window.__cadClickAt = Date.now(); window.__shapeClickAt = Date.now(); zonePoint(ll); }catch(x){ console.warn('zone click', x); } }, true);
+    try{ const r = el.getBoundingClientRect(); const k = mapEvK(e); const ll = ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); window.__cadClickAt = Date.now(); window.__shapeClickAt = Date.now(); zonePoint(ll); }catch(x){ console.warn('zone click', x); } }, true);
 }
 /* 찍은 점을 구역·원래 경계의 꼭짓점(12px 안) → 변(9px 안) 순으로 붙임. 반환 {p, snap:'v'|'e'|''} */
 function zoneSnap(ll){
@@ -10166,7 +10171,7 @@ function edgeHlSet(h){ const key = h ? (h.i + ':' + h.path.length + ':' + h.path
   if(h){ try{ EG.hl = new kakao.maps.Polyline({ map: ensureKakaoMap(), path: [h.path[h.i], h.path[(h.i + 1) % h.path.length]], strokeWeight: 8, strokeColor: '#FFE500', strokeOpacity: 0.95, strokeStyle: 'solid', zIndex: 6 }); }catch(e){} } }
 function edgeGrabArm(){ if(EG.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; EG.armed = true;
   const ok = e => document.body.getAttribute('data-rail') === 'railPaneLayout' && !RO.on && !REC.on && !RD.on /* 2026-12-29i: 회전·사각형 명령 중에는 변 끌기가 끼어들지 않게 */ && mapMode === 'normal' && !bldEdit && !shrinkEdit && !ZN.on && !(typeof fitEdit !== 'undefined' && fitEdit) && !(e.target && e.target.closest && e.target.closest('button,a,input,select,label,.cap-badge,.edge-handle,.dim-label,[onclick],[onmousedown]'));
-  const llOf = e => { const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
+  const llOf = e => { const r = el.getBoundingClientRect(); const k = mapEvK(e); return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
   el.addEventListener('pointerdown', e => { if(e.button !== 0 || outlineDrag || !ok(e)) return; let h = null, ll = null; try{ ll = llOf(e); h = edgeNearSel(ll, 10); }catch(x){} if(!h) return; if(startEdgeDrag(h.path, h.name, h.i, ll)){ EG.t = Date.now(); window.__shapeClickAt = Date.now(); e.stopPropagation(); } }, true);
   el.addEventListener('mousedown', e => { if(outlineDrag && Date.now() - EG.t < 500){ e.stopPropagation(); e.preventDefault(); } }, true);
   el.addEventListener('pointermove', e => { if(outlineDrag || e.buttons || !ok(e)){ edgeHlSet(null); return; } if(EG.raf) return; const ev = { clientX: e.clientX, clientY: e.clientY }; EG.raf = requestAnimationFrame(() => { EG.raf = 0; let h = null; try{ h = edgeNearSel(llOf(ev), 10); }catch(x){} edgeHlSet(h); }); }, true);
@@ -10506,7 +10511,7 @@ function ctxItems(ll){ /* 반환 { title, items } | null */
   return { title: '지도', items: [{ t: '이 자리 건물 찾아 고르기', b: 1, f: async () => { const p0 = lastAreaPolygonPath; await pickBuildingAt(ll); if(lastAreaPolygonPath && lastAreaPolygonPath !== p0) typeStripOpenNew(); } }, { t: '이 자리 건물에 자동 배치', f: () => dblPickLayout(ll) }, { t: '건물 직접 따라 그리기', f: () => toggleTraceMode() }, { t: '치수 사각형 놓기(REC)', f: () => recStart() }, layoutRegistry.length ? { t: '☀ 음영 비교(전체 동)', f: () => scOpen(null) } : null, { sep: 1 }, ctxUndoItem()] }; }
 function ctxShape(){ return { title: '건물 모양 고치기', items: [{ t: '선 잡고 회전(RO)', f: () => roStart() }, { t: '치수로 사각형 만들기(REC)', f: () => recStart() }, { t: '반듯한 사각형으로', f: () => selTool('rect') }, { t: '꼭짓점 조정', f: () => selTool('edit') }, { t: '위성사진에 맞춰 옮기기', f: () => selTool('fit') }] }; }
 function ctxArm(){ if(CTX.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; CTX.armed = true;
-  el.addEventListener('contextmenu', e => { if(document.body.getAttribute('data-rail') !== 'railPaneLayout' || bldEdit || shrinkEdit || (typeof PP !== 'undefined' && PP.ed) || (typeof DIM !== 'undefined' && DIM.kind) || (typeof roadviewOn !== 'undefined' && roadviewOn) || (typeof CAD !== 'undefined' && CAD.stage === 'map') || (typeof fitEdit !== 'undefined' && fitEdit) || (typeof S4 !== 'undefined' && S4.active)) return; let R = null; try{ const c = roPx(e); R = ctxItems(ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point(c.x, c.y))); }catch(x){ console.warn('ctx items', x); } if(!R) return; e.preventDefault(); e.stopPropagation(); ctxOpen(e.clientX, e.clientY, R.title, R.items); }, true);
+  el.addEventListener('contextmenu', e => { if(document.body.getAttribute('data-rail') !== 'railPaneLayout' || bldEdit || shrinkEdit || (typeof PP !== 'undefined' && PP.ed) || (typeof DIM !== 'undefined' && DIM.kind) || (typeof roadviewOn !== 'undefined' && roadviewOn) || (typeof CAD !== 'undefined' && CAD.stage === 'map') || (typeof fitEdit !== 'undefined' && fitEdit) || (typeof S4 !== 'undefined' && S4.active)) return; let R = null; try{ const c = roPx(e); R = ctxItems(ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point(c.x, c.y))); }catch(x){ console.warn('ctx items', x); } if(!R) return; e.preventDefault(); e.stopPropagation(); const sp = mapEvScreen(e); ctxOpen(sp.x, sp.y, R.title, R.items); }, true);
   ['pointerdown', 'wheel'].forEach(t => document.addEventListener(t, e => { if(CTX.el && !CTX.el.contains(e.target)) ctxClose(); }, true)); document.addEventListener('keydown', e => { if(CTX.el && e.key === 'Escape'){ ctxClose(); e.preventDefault(); e.stopImmediatePropagation(); } }, true); }
 /* ===== 2026-12-29k: 건물 클릭 = 자동 배치 — 건물 배치가 하나라도 있으면, 배치 없는 다른 건물을 한 번 클릭할 때 그 건물에 바로 배치(사용자 요청).
    형태: 'same' = 선택한(없으면 마지막) 건물과 같은 형태, 'auto' = 자동(방향별 최대, 더블클릭과 같음). 첫 건물은 예전처럼 형태를 고름. 하늘색 점선 건물은 그 도형, 그 밖의 건물은 도로명주소 건물도형을 찾아 배치. 되돌리기 1번 = 건물 1동.
@@ -10549,7 +10554,7 @@ async function dblPickLayout(ll){
       if(e.target && e.target.closest && e.target.closest('.cap-badge,.dim-label,.edge-handle,button,a,input,select,textarea,label,[onclick],[ondblclick]')) return;
       let map = null; try{ map = ensureKakaoMap(); }catch(x){ return; }
       e.stopPropagation(); e.preventDefault(); caCancel(); if(CA.busy) return;
-      try{ const r = el.getBoundingClientRect(); const k = parseFloat(el.style.zoom) || 1; const ll = map.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
+      try{ const r = el.getBoundingClientRect(); const k = mapEvK(e); const ll = map.getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k));
         /* 카카오 지도의 더블클릭 확대가 그래도 일어나면 원래 배율·위치로 되돌림 */
         let lv = null, c = null; try{ lv = map.getLevel(); c = map.getCenter(); }catch(x){}
         setTimeout(() => { try{ if(lv != null && map.getLevel() !== lv){ map.setLevel(lv); if(c) map.setCenter(c); } }catch(x){} }, 380);
@@ -15769,7 +15774,7 @@ function rvWalkerBuild(){
   el.innerHTML = '<div class="rv-fan" style="position:absolute;inset:0;transform-origin:50% 50%;"><svg width="64" height="64" viewBox="0 0 64 64"><path d="M32 32 L14 4 A34 34 0 0 1 50 4 Z" fill="rgba(30,99,214,.32)" stroke="rgba(30,99,214,.7)" stroke-width="1"/></svg></div>'
     + '<div style="position:absolute;left:20px;top:20px;width:24px;height:24px;border-radius:50%;background:#1E63D6;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);box-sizing:border-box;display:flex;align-items:center;justify-content:center;"><svg width="12" height="14" viewBox="0 0 12 14"><circle cx="6" cy="3" r="2.4" fill="#fff"/><path d="M2 14 L3.2 7 Q6 5.2 8.8 7 L10 14 Z" fill="#fff"/></svg></div>';
   rvWalkerFan = el.querySelector('.rv-fan');
-  const mapPt = e => { const m = document.getElementById('kakaoMap'); const r = m.getBoundingClientRect(); const k = parseFloat(m.style.zoom) || 1; return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
+  const mapPt = e => { const m = document.getElementById('kakaoMap'); const r = m.getBoundingClientRect(); const k = mapEvK(e); return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); };
   el.addEventListener('pointerdown', e => {
     if(e.button !== 0) return; e.preventDefault(); e.stopPropagation();
     const map = ensureKakaoMap(); try{ map.setDraggable(false); }catch(x){}
