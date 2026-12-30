@@ -430,6 +430,11 @@
   .map-dock{position:absolute;left:10px;bottom:34px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:calc(100% - 20px);pointer-events:none;}
   .map-dock > *{pointer-events:auto;}
   .map-dock .layout-tools{position:static;max-width:100%;}
+  .psel-bar{display:none;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;background:#fff;color:#1D1D1F;border:1.5px solid #E8702A;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+  .psel-bar button{min-height:24px;border:1px solid #D1D5DB;border-radius:5px;background:#fff;color:#1D1D1F;padding:2px 9px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;touch-action:manipulation;}
+  .psel-bar select{min-height:24px;max-width:190px;border:1px solid #D1D5DB;border-radius:5px;background:#fff;color:#1D1D1F;font-family:inherit;font-size:12px;padding:1px 4px;}
+  .psel-bar button:hover{background:#F3F5F7;} .psel-bar button.go{background:#1E2B4F;color:#fff;border-color:#1E2B4F;} .psel-bar button.go:hover{background:#2B3C6B;}
+  .psel-bar button:focus-visible{outline:2px solid #E8702A;outline-offset:1px;}
   .cmd-bar{display:none;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;background:#1E2B4F;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.4;box-shadow:0 2px 8px rgba(0,0,0,.25);}
   body[data-rail="railPaneLayout"] .cmd-bar{display:flex;}
   .map-stage.rv-split .cmd-bar{display:none !important;}
@@ -1336,6 +1341,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <button type="button" class="preset-btn" onclick="startBuildingEdit()" title="잡힌 경계의 꼭짓점을 끌어 위성사진에 맞춥니다">↔ 꼭짓점 조정</button>
           <button type="button" class="preset-btn wb-more" id="bldMergeBtn" onclick="toggleBldMergeMode()" title="한 지붕인데 공공 건물도형이 여러 동으로 나뉘어 있을 때: 도형들을 차례로 클릭한 뒤 이 버튼을 다시 누르면 하나로 합쳐(사이 빈 곳 포함) 최대 배치">🔗 건물 합치기</button>
           <button type="button" class="preset-btn" id="parcelMergeBtn" onclick="mergeClickedParcels()" title="합필: 지도에서 필지를 차례로 클릭해 고른 뒤(주황 테두리) 누르면 하나의 사업지로 합쳐 전체 면적에 토지 배치. 고른 필지가 없으면 지도에 있는 토지 배치들을 합칩니다. 떨어진 필지는 '따로 배치+사업지로 묶기' 또는 '틈 메워 하나로'를 고릅니다. 같은 필지를 다시 클릭하면 선택이 풀립니다.">🧩 필지 합쳐 배치</button>
+          <button type="button" class="preset-btn" id="parcelBoxBtn" onclick="parcelBoxToggle()" title="지도에서 끌어 사각형을 그리면 그 안의 필지(면적의 절반 넘게 들어간 것)를 한꺼번에 고릅니다. 도로·구거·하천·제방·유지·철도 필지는 뺍니다. 고른 뒤 지도 아래 띠의 [한 번에 배치]를 누르세요.">▭ 필지 끌어 고르기</button>
           <button type="button" class="preset-btn wb-more" onclick="mergeAdjacentLandLayouts()" title="이미 만든 토지 배치 중 서로 맞닿은 필지를 모두 찾아 경계 하나로 합쳐 다시 배치(필지 사이 이격이 없어짐). 도로 등으로 떨어진 필지는 그대로">🧩 인접 토지 모두 합치기</button>
           <button type="button" class="preset-btn wb-more" onclick="optimizeLandAzimuth()" title="지도에 있는 토지 배치를 모두 같은 방위로 −45°~+45° 돌려 보며 합계 장수가 가장 많은 방위로 다시 배치(필지마다 방향이 달라지지 않음)">🧭 여러 필지 같은 방향 최적화</button>
           <button type="button" class="preset-btn wb-more" id="splitBtn" onclick="toggleSplitMode()" title="한 동을 선 하나로 두 구역으로 나눠, 구역마다 다른 배치 유형(예: 원단 + 인삼밭 2단 플랫)으로 배치">✂ 구역 나누기</button>
@@ -1770,6 +1776,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
           <button type="button" class="map-fab" id="geMeasure" onclick="gearthMeasure()" title="구글어스를 새 창으로 열어 길이·면적을 잽니다 — 위쪽 자 모양 아이콘을 누르고 모서리를 차례로 클릭, 첫 점을 다시 누르면 면적">📏 구글어스에서 측정</button>
           <div id="milNote" role="status" style="display:none;"></div>
           <div class="map-dock" id="mapDock">
+          <div class="psel-bar" id="pselBar" role="status" aria-live="polite"></div>
           <div class="cmd-bar" id="cmdBar" role="group" aria-label="명령 줄 — 지도에서 글자를 치고 Enter, 또는 단추를 누름">
             <span class="cmd-pr" aria-hidden="true">명령 ▸</span>
             <span id="cmdLine" role="status" aria-live="polite" style="display: none;"></span>
@@ -1944,7 +1951,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-30d';
+const APP_VERSION = '2026-12-30e';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3185,8 +3192,8 @@ function dimDraw(kind, pts){
 function orthoToggle(){ const c = document.getElementById('traceOrtho'); if(!c) return; c.checked = !c.checked; dimSay(`F8 — 직각 보정 ${c.checked ? '켬(따라 그릴 때 첫 변과 평행·직각으로 맞춤)' : '끔(찍은 점 그대로)'}.`); }
 /* 명령 줄: 배치도 탭에서 입력칸 밖일 때 글자를 치면 모이고 Enter·Space로 실행 */
 const CMDS = { OFFSET: 'offset', OFF: 'offset', O: 'offset', DAL: 'dal', DLI: 'dli', DAN: 'dan', RO: 'ro', ROTATE: 'ro', REC: 'rec', RECTANG: 'rec',
-  U: 'undo', UNDO: 'undo', REDO: 'redo', E: 'erase', ERASE: 'erase', DEL: 'erase', M: 'move', MOVE: 'move', Z: 'zone', ZONE: 'zone', RI: 'ridge', RIDGE: 'ridge', SH: 'shade', SV: 'side', ZE: 'fit', A: 'auto', AUTO: 'auto' }; /* 2026-12-30d: U·REDO·E·M·Z·RI·SH·SV·ZE·A 추가 */
-const CMD_LIST = 'RO 회전 · REC 사각형 · O 이격 · DAL·DLI·DAN 치수 · M 이동 · Z 구역 · RI 용마루 · SH 음영 · SV 측면 · A 자동배치 · E 삭제 · U 되돌리기 · REDO 다시 · ZE 전체 보기 · F8 직각';
+  U: 'undo', UNDO: 'undo', REDO: 'redo', E: 'erase', ERASE: 'erase', DEL: 'erase', M: 'move', MOVE: 'move', Z: 'zone', ZONE: 'zone', RI: 'ridge', RIDGE: 'ridge', SH: 'shade', SV: 'side', ZE: 'fit', A: 'auto', AUTO: 'auto', PS: 'psel', L: 'land', LAND: 'land' }; /* 2026-12-30d: U·REDO·E·M·Z·RI·SH·SV·ZE·A 추가 */
+const CMD_LIST = 'RO 회전 · REC 사각형 · O 이격 · DAL·DLI·DAN 치수 · M 이동 · Z 구역 · RI 용마루 · SH 음영 · SV 측면 · A 자동배치 · E 삭제 · U 되돌리기 · REDO 다시 · ZE 전체 보기 · PS 필지 끌어 고르기 · L 고른 필지 한 번에 배치 · F8 직각';
 let cmdBuf = '', CMD_LAST = '';
 const KBX = { pre: '', downT: 0, selKeyT: 0, escAt: 0, inMap: false };
 /* 글자를 받는 칸인지: 체크박스·라디오·슬라이더·단추형 input은 글자를 안 받으므로 명령 입력을 막지 않음 */
@@ -3209,12 +3216,14 @@ function cmdRun(c){ const k = CMDS[c]; if(!k){ dimSay(`❌ 알 수 없는 명령
   else if(k === 'shade') scOpen(ed && selEd() ? ed.groupId : null);
   else if(k === 'side'){ if(ed) svOpen(ed.groupId); else need('볼 배치를'); }
   else if(k === 'fit') cmdFit();
+  else if(k === 'psel') parcelBoxToggle();
+  else if(k === 'land'){ if(Object.keys(clickedParcels).length >= 2) pselGo(); else mergeClickedParcels(); }
   else if(k === 'auto'){ if(fresh) typeStripPick('maxfill'); else dimSay('❌ A(자동 배치): 배치가 없는 건물을 먼저 눌러 고르세요(더블클릭하면 바로 자동 배치). 이미 배치한 동은 오른쪽 클릭 → 설치 형태로 바꿉니다.'); }
   else dimStart(k); }
 function cmdFit(){ try{ const b = new kakao.maps.LatLngBounds(); let n = 0; layoutRegistry.forEach(ed => (ed.boundary || []).forEach(q => { b.extend(q); n++; })); if(lastAreaPolygonPath) lastAreaPolygonPath.forEach(q => { b.extend(q); n++; }); if(!n){ dimSay('ZE: 보여 줄 배치·경계가 없습니다.'); return; } ensureKakaoMap().setBounds(b); dimSay(`ZE — 배치 ${layoutRegistry.length}개가 모두 보이게 맞췄습니다.`); }catch(e){ console.warn('ZE', e); } }
 function cmdHelp(){ const old = document.getElementById('cmdHelp'); if(old){ old.remove(); return; } const dock = document.getElementById('mapDock'); if(!dock) return; const d = document.createElement('div'); d.id = 'cmdHelp'; d.setAttribute('role', 'note'); d.setAttribute('aria-label', '명령·단축키 목록');
   const R = a => a.map(x => `<tr><td translate="no">${x[0]}</td><td>${x[1]}</td></tr>`).join('');
-  d.innerHTML = `<h4>명령 — 지도에서 글자를 치고 Enter·Space (한글 입력 상태여도 됨) 또는 단추</h4><table>${R([['RO', '건물(경계) 회전 — 건물 선을 잡고 끌거나 각도 숫자 입력'], ['REC', '치수 사각형 — 가로,세로(mm) 입력 후 지도에 놓기'], ['O · OFFSET', '경계를 안쪽(+)·바깥쪽(−)으로 띄우기'], ['DAL · DLI · DAN', '치수 넣기: 두 점 사이 · 가로·세로 · 각도'], ['M · MOVE', '선택한 배치 옮기기·돌리기'], ['Z · ZONE', '선택한 건물을 구역으로 나누기'], ['RI · RIDGE', '용마루 직접 긋기(여러 개·골)'], ['SH', '음영 비교(고려 전·후)'], ['SV', '측면·입체 보기'], ['A · AUTO', '방금 고른(배치 전) 건물에 자동 배치'], ['E · ERASE', '선택한 배치 삭제'], ['U · REDO', '되돌리기 · 다시 실행'], ['ZE', '모든 배치가 보이게 지도 맞추기']])}</table>
+  d.innerHTML = `<h4>명령 — 지도에서 글자를 치고 Enter·Space (한글 입력 상태여도 됨) 또는 단추</h4><table>${R([['RO', '건물(경계) 회전 — 건물 선을 잡고 끌거나 각도 숫자 입력'], ['REC', '치수 사각형 — 가로,세로(mm) 입력 후 지도에 놓기'], ['O · OFFSET', '경계를 안쪽(+)·바깥쪽(−)으로 띄우기'], ['DAL · DLI · DAN', '치수 넣기: 두 점 사이 · 가로·세로 · 각도'], ['M · MOVE', '선택한 배치 옮기기·돌리기'], ['Z · ZONE', '선택한 건물을 구역으로 나누기'], ['RI · RIDGE', '용마루 직접 긋기(여러 개·골)'], ['SH', '음영 비교(고려 전·후)'], ['SV', '측면·입체 보기'], ['A · AUTO', '방금 고른(배치 전) 건물에 자동 배치'], ['E · ERASE', '선택한 배치 삭제'], ['U · REDO', '되돌리기 · 다시 실행'], ['ZE', '모든 배치가 보이게 지도 맞추기'], ['PS', '필지 끌어 고르기(사각형 안의 필지를 한꺼번에)'], ['L · LAND', '고른 필지를 하나의 사업지로 한 번에 배치']])}</table>
     <h4>키</h4><table>${R([['Esc', '쓰는 도구·입력 취소. 도구가 없을 때 작업 직후 10초 안에 누르면 방금 한 작업 되돌리기'], ['Delete', '선택한 배치 삭제'], ['Ctrl+Z · Ctrl+Y', '되돌리기 · 다시 실행'], ['Enter (빈 상태)', '직전 명령 다시 실행'], ['F8', '직각 보정 켬·끔'], ['F5', '새로 고침 — 배치를 같은 경계·유형으로 다시 그림'], ['Shift+F5', '새 작업(모두 비우기) 창']])}</table>
     <h4>마우스</h4><table>${R([['더블클릭', '건물 도형이 등록된 건물에 자동 배치'], ['오른쪽 클릭', '그 자리에서 할 수 있는 편집 메뉴']])}</table>`;
   dock.insertBefore(d, dock.firstChild); }
@@ -3803,7 +3812,7 @@ function removeClickedParcel(pnu){
 }
 // 클릭해 둔 필지들의 합산: "선택 필지 N개 합계 ㎡(평) — 지번(평) + …"
 // 🧩 필지 합치기(합필): 클릭해 고른 필지(clickedParcels)를 하나의 사업지 경계로 합쳐 토지 배치. 맞닿은(1.5m 이내) 필지만 합쳐짐
-async function mergeClickedParcels(){
+async function mergeClickedParcels(preArg){ /* preArg(2026-12-30e): 지도 아래 '고른 필지' 띠에서 고른 유형 */
   const st = document.getElementById('roadviewStatus');
   const list = Object.entries(clickedParcels).map(([pnu, c]) => Object.assign({ pnu }, c));
   // 고른 필지가 부족하면, 이미 만든 토지 배치들을 대상으로
@@ -3812,7 +3821,7 @@ async function mergeClickedParcels(){
     if(st){ st.style.color = '#b3402a'; st.textContent = '🧩 필지 합쳐 배치: 지도에서 합칠 필지를 2개 이상 클릭해 고른 뒤(주황 테두리) 다시 누르세요. (토지 배치가 2개 이상 있으면 그 배치들을 합칩니다)' + (list.length ? ` 지금 ${list.length}개 선택.` : ''); }
     return;
   }
-  const pre = (activePreset && LAYOUT_PRESETS[activePreset]) ? activePreset : 'groundsw'; /* 2026-11-30: 고른 유형 그대로(토지에 원단 등도) */
+  const pre = (preArg && LAYOUT_PRESETS[preArg]) ? preArg : ((activePreset && LAYOUT_PRESETS[activePreset]) ? activePreset : 'groundsw'); /* 2026-11-30: 고른 유형 그대로(토지에 원단 등도) */
   return mergeLandItems(list.map(c => ({ pnu: c.pnu, path: c.path, name: c.jibun, members: c.members })), pre, '필지 합치기');
 }
 /* 2026-11-30: 배치 유형과 상관없이(토지에 원단·인삼밭으로 배치한 경우 포함) 합칠 배치를 골라 하나의 경계로 */
@@ -3881,7 +3890,7 @@ async function mergeLandItems(items, preset, histLabel){
     opts.push({ label: '취소', value: null });
     const pick = await gsChoice('🧩 필지가 서로 떨어져 있습니다',
       `<p style="margin:0 0 6px;">고른 ${items.length}개 경계(${escLand(names.join(', '))}) 중 맞닿지 않은 곳이 있습니다 — 가장 먼 틈 약 <b>${maxGap.toFixed(1)}m</b> (연속지적도 경계 기준).</p>
-       <ul style="margin:0;padding-left:18px;line-height:1.6;"><li><b>따로 배치 + 사업지로 묶기</b>: 필지마다 같은 유형·같은 방향(정남)으로 배치하고 "${escLand(nm)}" 사업지로 묶어 합계 kW·장수를 하나로 표시합니다. 필지 사이 땅(도로·구거 등)에는 배치하지 않습니다.</li>
+       <ul style="margin:0;padding-left:18px;line-height:1.6;"><li><b>따로 배치 + 사업지로 묶기</b>: 맞닿은 필지끼리는 한 경계로 합치고, 떨어진 덩어리마다 같은 유형·같은 방향(정남)으로 배치한 뒤 "${escLand(nm)}" 사업지로 묶어 합계 kW·장수를 하나로 표시합니다. 떨어진 필지 사이 땅(도로·구거 등)에는 배치하지 않습니다.</li>
        ${rr ? `<li><b>틈까지 메워 하나로</b>: 사이 틈(최대 ${gapUsed}m 닫힘)을 경계에 넣어 한 덩어리로 배치합니다. <span style="color:#b3402a;">틈이 도로·구거·남의 땅이면 실제로 설치할 수 없는 자리에 모듈이 들어갈 수 있습니다.</span></li>` : `<li style="color:var(--ink-soft);">틈이 6m를 넘어 하나로 합치는 방식은 쓸 수 없습니다.</li>`}</ul>`, opts);
     if(!pick){ say('🧩 필지 합치기를 취소했습니다.'); return null; }
     mode = pick; if(mode === 'fill') r = rr;
@@ -3899,7 +3908,17 @@ async function mergeLandItems(items, preset, histLabel){
     if(mode === 'one' || mode === 'fill'){
       const ne = runOne(r.path, nm, mode === 'fill' ? ' · 합친 필지(틈 메움)' : ' · 합친 필지'); if(ne){ ne.mergedParcels = names; if(mode === 'fill') ne.mergedGapM = gapUsed; try{ applyBadge(ne); }catch(e){} }
     } else {
-      items.forEach(it => { const ne = runOne(it.path, it.name || ''); if(ne){ ne.siteGroup = nm; if(it.members) ne.mergedParcels = it.members; } });
+      /* 2026-12-30e: 맞닿은(1.5m 이내) 필지끼리는 먼저 한 경계로 합치고(필지 사이 이격 때문에 장수가 줄지 않게), 떨어진 덩어리끼리만 사업지로 묶음 */
+      const par = items.map((_, i) => i); const fnd = i => par[i] === i ? i : (par[i] = fnd(par[i]));
+      for(let i = 0; i < items.length; i++) for(let j = i + 1; j < items.length; j++){ try{ if(polyGapM(items[i].path, items[j].path) <= 1.5) par[fnd(i)] = fnd(j); }catch(e){} }
+      const cl = {}; items.forEach((it, i) => { const k = fnd(i); (cl[k] = cl[k] || []).push(it); });
+      Object.values(cl).forEach(list => {
+        if(list.length > 1){ let rc = null; for(const cell of [0.2, 0.4, 0.8]){ rc = mergeBuildingPaths(list.map(i => i.path), 'touch', cell, 1.5); if(rc) break; }
+          if(rc && rc.pieces === 1 && rc.path.length >= 3){ const ns = []; list.forEach(it => (it.members && it.members.length ? it.members : [it.name]).forEach(n => { if(n && !ns.includes(n)) ns.push(n); }));
+            const big = (list.slice().sort((a, b) => shoelaceArea(b.path) - shoelaceArea(a.path))[0] || {}).name || ns[0] || '필지';
+            const ne = runOne(rc.path, ns.length > 1 ? `${String(big).split(' 외 ')[0]} 외 ${ns.length - 1}필지` : (ns[0] || ''), ' · 합친 필지'); if(ne){ ne.siteGroup = nm; ne.mergedParcels = ns; return; } } }
+        list.forEach(it => { const ne = runOne(it.path, it.name || ''); if(ne){ ne.siteGroup = nm; if(it.members) ne.mergedParcels = it.members; } });
+      });
       made.forEach(ne => { try{ applyBadge(ne); }catch(e){} });
     }
   } finally { histMuted = was; }
@@ -3910,9 +3929,65 @@ async function mergeLandItems(items, preset, histLabel){
   scheduleLayoutCards();
   const tot = made.reduce((a, e) => a + e.modules.filter(m => !m.removed).length, 0);
   const area = items.reduce((a, it) => a + shoelaceArea(it.path), 0);
-  say(made.length ? `🧩 ${names.length}필지(${names.join(', ')}) 합계 경계 ${Math.round(area).toLocaleString('ko-KR')}㎡(${Math.round(area / PYEONG_M2).toLocaleString('ko-KR')}평) — ${mode === 'group' ? `필지별 정남 배치 후 사업지 "${nm}"로 묶음` : mode === 'fill' ? `틈 ${gapUsed}m까지 메워 한 경계로 배치` : '한 경계로 합쳐 배치'} → 합계 ${tot.toLocaleString('ko-KR')}장. ↶ 이전으로 되돌릴 수 있습니다.` : '🧩 배치를 만들지 못했습니다.', !made.length);
+  say(made.length ? `🧩 ${names.length}필지(${names.join(', ')}) 합계 경계 ${Math.round(area).toLocaleString('ko-KR')}㎡(${Math.round(area / PYEONG_M2).toLocaleString('ko-KR')}평) — ${mode === 'group' ? `맞닿은 필지는 합쳐 ${made.length}덩어리로 정남 배치 후 사업지 "${nm}"로 묶음` : mode === 'fill' ? `틈 ${gapUsed}m까지 메워 한 경계로 배치` : '한 경계로 합쳐 배치'} → 합계 ${tot.toLocaleString('ko-KR')}장. ↶ 이전으로 되돌릴 수 있습니다.` : '🧩 배치를 만들지 못했습니다.', !made.length);
   return made;
 }
+/* ===== 2026-12-30e: 여러 필지 한 번에 배치 — ① ▭ 지도에서 끌어 고르기 ② 고른 필지 띠([한 번에 배치]) ③ 컨설팅 여러 필지 분석 → 배치도 =====
+   배치 자체는 기존 🧩 필지 합쳐 배치(mergeClickedParcels → mergeLandItems: 맞닿으면 한 경계, 떨어지면 묶기/틈 메우기 선택)를 그대로 씀 */
+const PSEL = { on: false, a: null, px: null, box: null, busy: false, armed: false };
+const PSEL_SKIP = { '도': '도로', '구': '구거', '천': '하천', '제': '제방', '유': '유지', '철': '철도' };
+function pselSay(t, warn){ const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = warn ? '#b3402a' : 'var(--ink-soft)'; st.textContent = t; } }
+function parcelAddPath(pnu, kp, name){ if(!pnu || !kp || kp.length < 3 || clickedParcels[pnu]) return null; const map = ensureKakaoMap(); const area = shoelaceArea(kp);
+  const poly = new kakao.maps.Polygon({ map, path: kp, strokeWeight: 2.5, strokeColor: '#E8702A', strokeOpacity: 0.95, strokeStyle: 'solid', fillColor: '#E8702A', fillOpacity: 0.10, zIndex: 2 });
+  measureShapes.push(poly); const groupId = registerMeasureGroup([poly]); clickedParcels[pnu] = { groupId, path: kp, area, jibun: name || '' }; return clickedParcels[pnu]; }
+function parcelClearAll(quiet){ const n = Object.keys(clickedParcels).length; Object.keys(clickedParcels).forEach(k => { try{ removeClickedParcel(k); }catch(e){} }); pselSync(); if(!quiet) pselSay(n ? `고른 필지 ${n}개의 선택을 풀었습니다.` : '고른 필지가 없습니다.'); }
+/* 띠에서 쓸 유형: 띠에서 직접 고른 것 → 왼쪽에서 고른 유형이 토지 유형이면 그것 → 토지 솔라웍스형. (왼쪽에서 고른 유형이 건물 유형이면 자동으로 쓰지 않고 목록에서 고를 수 있게만 함 — 건물 배치 뒤에 필지를 고르면 토지에 원단이 깔리는 일을 막음) */
+function pselPreset(){ if(PSEL.pre && LAYOUT_PRESETS[PSEL.pre]) return PSEL.pre; const a = (activePreset && LAYOUT_PRESETS[activePreset]) ? activePreset : null; return a && LAYOUT_PRESETS[a].mount === 'ground' ? a : 'groundsw'; }
+function pselGo(){ return mergeClickedParcels(pselPreset()); }
+function pselSync(){ const el = document.getElementById('pselBar'); if(!el) return; const list = Object.values(clickedParcels);
+  const show = list.length >= 2 && document.body.getAttribute('data-rail') === 'railPaneLayout' && !(typeof roadviewOn !== 'undefined' && roadviewOn) && !(typeof bldEdit !== 'undefined' && bldEdit);
+  const tot = list.reduce((a, c) => a + (c.area || 0), 0); const pre = pselPreset(); const act = (activePreset && LAYOUT_PRESETS[activePreset] && LAYOUT_PRESETS[activePreset].mount !== 'ground') ? activePreset : ''; const key = show ? list.length + ':' + Math.round(tot) + ':' + pre + ':' + act : ''; if(el.__k === key) return; el.__k = key;
+  if(!show){ el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = 'flex'; const lab = k => escLand(String((LAYOUT_PRESETS[k] || {}).label || k).split('(')[0]);
+  const opts = Object.keys(LAYOUT_PRESETS).filter(k => LAYOUT_PRESETS[k].mount === 'ground').map(k => `<option value="${k}"${k === pre ? ' selected' : ''}>${lab(k)}</option>`).join('') + (act ? `<option value="${act}"${act === pre ? ' selected' : ''}>왼쪽에서 고른 유형: ${lab(act)}</option>` : '');
+  el.innerHTML = `<b>🧩 고른 필지 ${list.length}개</b><span>합계 ${Math.round(tot).toLocaleString('ko-KR')}㎡ (${Math.round(tot / PYEONG_M2).toLocaleString('ko-KR')}평)</span><select id="pselPre" aria-label="한 번에 배치할 유형" title="한 번에 배치할 유형" onchange="PSEL.pre = this.value; document.getElementById('pselBar').__k = ''; pselSync();">${opts}</select><button type="button" class="go" onclick="this.blur();pselGo()" title="고른 필지를 하나의 사업지로 한 번에 배치합니다. 맞닿은 필지는 한 경계로 합치고, 떨어진 필지가 있으면 '따로 배치 + 사업지로 묶기' 또는 '틈 메워 하나로'를 묻습니다.">한 번에 배치</button><button type="button" onclick="this.blur();parcelClearAll()" title="고른 필지 표시를 모두 지웁니다(이미 만든 배치는 그대로)">선택 해제</button>`; }
+function parcelBoxLL(e){ const el = document.getElementById('kakaoMap'); const r = el.getBoundingClientRect(); const k = mapEvK(e); return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point((e.clientX - r.left) / k, (e.clientY - r.top) / k)); }
+function parcelBoxPath(a, b){ const s = Math.min(a.getLat(), b.getLat()), n = Math.max(a.getLat(), b.getLat()), w = Math.min(a.getLng(), b.getLng()), e = Math.max(a.getLng(), b.getLng()); const L = (la, ln) => new kakao.maps.LatLng(la, ln); return { s, n, w, e, path: [L(s, w), L(s, e), L(n, e), L(n, w)] }; }
+/* 필지 면적 중 사각형 안에 들어간 비율(격자 표본) */
+function parcelBoxCover(path, B){ const la = path.map(q => q.lat), ln = path.map(q => q.lng); const s = Math.min(...la), n = Math.max(...la), w = Math.min(...ln), e = Math.max(...ln); const inPoly = (y, x) => { let c = false; for(let i = 0, j = path.length - 1; i < path.length; j = i++){ const a = path[i], b = path[j]; if(((a.lat > y) !== (b.lat > y)) && (x < (b.lng - a.lng) * (y - a.lat) / ((b.lat - a.lat) || 1e-12) + a.lng)) c = !c; } return c; };
+  let tot = 0, hit = 0; const N = 16; for(let i = 0; i < N; i++) for(let j = 0; j < N; j++){ const y = s + (n - s) * (i + 0.5) / N, x = w + (e - w) * (j + 0.5) / N; if(!inPoly(y, x)) continue; tot++; if(y >= B.s && y <= B.n && x >= B.w && x <= B.e) hit++; }
+  if(!tot){ const v = path.filter(q => q.lat >= B.s && q.lat <= B.n && q.lng >= B.w && q.lng <= B.e).length; return v / path.length; } return hit / tot; }
+function parcelBoxStop(){ PSEL.on = false; PSEL.a = null; if(PSEL.box){ try{ PSEL.box.setMap(null); }catch(e){} PSEL.box = null; } try{ ensureKakaoMap().setDraggable(true); }catch(e){} const el = document.getElementById('kakaoMap'); if(el) el.style.cursor = ''; const b = document.getElementById('parcelBoxBtn'); if(b) b.classList.remove('on'); }
+function parcelBoxToggle(){ if(PSEL.on){ parcelBoxStop(); pselSay('▭ 필지 끌어 고르기를 끝냈습니다.'); return; }
+  if(document.body.getAttribute('data-rail') !== 'railPaneLayout'){ try{ switchRailTab('railPaneLayout'); }catch(e){} }
+  try{ if(mapMode !== 'normal') setMode('normal'); }catch(e){} try{ if(RO.on) roStop(true); if(REC.on) recStop(); if(ZN.on) zoneCancel(true); if(RD.on) ridgeDrawEnd(false); if(DIM.kind) dimStop(); }catch(e){}
+  parcelBoxArm(); PSEL.on = true; try{ ensureKakaoMap().setDraggable(false); }catch(e){} const el = document.getElementById('kakaoMap'); if(el) el.style.cursor = 'crosshair'; const b = document.getElementById('parcelBoxBtn'); if(b) b.classList.add('on');
+  pselSay('▭ 필지 끌어 고르기 — 함께 배치할 필지들이 들어가게 지도에서 끌어 사각형을 그리세요(면적의 절반 넘게 들어간 필지를 고름 · 도로·구거·하천 등은 뺌). 여러 번 끌어 더 고를 수 있고, 끝낸 뒤 필지를 클릭하면 하나씩 넣고 뺍니다. 고른 뒤 지도 아래 [한 번에 배치]. Esc = 끝'); }
+function parcelBoxArm(){ if(PSEL.armed) return; PSEL.armed = true; const inMap = t => { const el = document.getElementById('kakaoMap'); return !!(el && t && el.contains(t)); };
+  window.addEventListener('pointerdown', e => { if(!PSEL.on || e.button !== 0 || !inMap(e.target)) return; if(e.target.closest && e.target.closest('button,a,input,select,textarea,.cap-badge')) return; e.preventDefault(); e.stopImmediatePropagation(); if(PSEL.busy) return; PSEL.a = parcelBoxLL(e); PSEL.px = [e.clientX, e.clientY]; }, true);
+  window.addEventListener('pointermove', e => { if(!PSEL.on || !PSEL.a) return; e.stopImmediatePropagation(); const B = parcelBoxPath(PSEL.a, parcelBoxLL(e)); try{ if(!PSEL.box) PSEL.box = new kakao.maps.Polygon({ map: ensureKakaoMap(), path: B.path, strokeWeight: 2, strokeColor: '#E8702A', strokeOpacity: 1, strokeStyle: 'shortdash', fillColor: '#E8702A', fillOpacity: 0.12, zIndex: 70 }); else PSEL.box.setPath(B.path); }catch(x){} }, true);
+  window.addEventListener('pointerup', e => { if(!PSEL.on || !PSEL.a) return; e.stopImmediatePropagation(); const a = PSEL.a, p0 = PSEL.px; PSEL.a = null; if(PSEL.box){ try{ PSEL.box.setMap(null); }catch(x){} PSEL.box = null; } window.__cadClickAt = Date.now();
+    if(Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) < 8){ pselSay('▭ 필지 끌어 고르기 — 누른 채 끌어서 사각형을 그리세요. 필지를 하나씩 클릭해 고르려면 Esc로 끝낸 뒤 클릭합니다.', true); return; }
+    parcelBoxPick(a, parcelBoxLL(e)); }, true); }
+async function parcelBoxPick(a, b){ if(PSEL.busy) return null; PSEL.busy = true; pselSay('▭ 사각형 안의 필지를 찾는 중…'); const out = { add: 0, had: 0, part: 0, skip: [], over: 0 };
+  try{ const B = parcelBoxPath(a, b); let feats = null; try{ feats = await fetchParcelsAround(B.path, 0, 300); }catch(e){ feats = null; }
+    if(!feats){ pselSay('❌ 필지를 조회하지 못했습니다(브이월드 응답 없음) — 다시 끌어 보세요.', true); return null; }
+    feats.forEach(f => { const props = f.properties || {}; const path = parseVworldGeom(f.geometry) || parseVworldGeom(props.ag_geom); if(!path || path.length < 3) return;
+      if(parcelBoxCover(path, B) < 0.5){ out.part++; return; }
+      const name = String(props.addr || props.jibun || '').split(' ').slice(-2).join(' '); const jm = String(props.jibun || '').trim().match(/([가-힣])$/); const kind = jm && PSEL_SKIP[jm[1]]; if(kind){ out.skip.push(`${name}(${kind})`); return; }
+      const pnu = props.pnu || props.addr || props.jibun; if(!pnu) return; if(clickedParcels[pnu]){ out.had++; return; } if(Object.keys(clickedParcels).length >= 60){ out.over++; return; }
+      if(parcelAddPath(pnu, path.map(q => new kakao.maps.LatLng(q.lat, q.lng)), name)) out.add++; });
+    pselSync(); const n = Object.keys(clickedParcels).length;
+    pselSay((out.add ? `▭ 필지 ${out.add}개를 골랐습니다(지금 모두 ${n}개 · ${clickedParcelsSummary().replace(/^∑ 선택 필지 \d+개 /, '')})` : `▭ 새로 고른 필지가 없습니다(지금 ${n}개)`) + (out.had ? ` · 이미 고른 ${out.had}개` : '') + (out.skip.length ? ` · 뺀 필지 ${out.skip.length}개: ${out.skip.slice(0, 6).join(', ')}${out.skip.length > 6 ? ' …' : ''} — 넣으려면 끝낸 뒤 그 필지를 클릭` : '') + (out.part ? ` · 절반 못 미치게 걸친 ${out.part}개는 안 고름` : '') + (out.over ? ` · 60개를 넘는 ${out.over}개는 안 고름` : '') + (n >= 2 ? ' → 지도 아래 [한 번에 배치].' : '.'), !out.add);
+    return out; } finally { PSEL.busy = false; } }
+/* 컨설팅 '여러 필지 분석' 결과의 필지(뺀 필지 제외)를 배치도에서 한 번에 */
+async function multiToLayout(){ const R = multiReport; if(!R) return null; const rows = R.rows.filter(r => !r.excluded); const ok = rows.filter(r => r.__path && r.__path.length >= 3), miss = rows.length - ok.length;
+  if(!ok.length){ pselSay('❌ 필지 경계를 아직 받지 못했습니다 — 지도에 필지 테두리가 그려진 뒤 다시 누르세요(브이월드 응답이 없으면 경계가 없습니다).', true); return null; }
+  try{ switchRailTab('railPaneLayout'); }catch(e){} await new Promise(r => setTimeout(r, 350));
+  parcelClearAll(true); ok.forEach((r, i) => parcelAddPath(r.__pnu || ('m' + i + ':' + (r.addr || r.input || '')), r.__path.slice(), String(r.addr || r.input || '').split(' ').slice(-2).join(' ')));
+  pselSync(); const note = miss ? ` (경계를 받지 못한 ${miss}필지는 빠졌습니다)` : '';
+  if(ok.length === 1){ const c = Object.values(clickedParcels)[0]; lastAreaPolygonPath = c.path.slice(); boundaryNameRef = { path: c.path.slice(), name: c.jibun }; try{ refreshAlignEdgeOptions(); }catch(e){} pselSay(`필지 1개(${c.jibun})를 배치 경계로 잡았습니다 — ② 에서 유형을 고르고 [배치 생성]을 누르세요.${note}`); return []; }
+  const made = await pselGo(); if(made && note){ const st = document.getElementById('roadviewStatus'); if(st) st.textContent += note; } return made; }
 function clickedParcelsSummary(){
   const list = Object.values(clickedParcels); if(!list.length) return '';
   const tot = list.reduce((a, c) => a + (c.area || 0), 0);
@@ -4536,10 +4611,8 @@ function restoreGroup(sg){
   measureGroups[sg.id] = { shapes: sg.shapes.slice() };
   sg.shapes.forEach((sh, i) => { try{ sh.setMap(sg.vis[i] ? map : null); }catch(e){} });
 }
-function histSnapshot(label){
+function histEdSnap(ed){ /* 2026-12-30e: 배치 한 동의 기록(되돌리기·용마루 수 되돌리기 공용) */
   return {
-    label,
-    eds: layoutRegistry.map(ed => ({
       ed, grp: snapGroup(ed.groupId),
       modules: ed.modules.slice(), mods: (ed.mods && ed.mods !== ed.modules) ? ed.mods.slice() : null,
       mstate: ed.modules.map(m => ({ m, path: m.poly.getPath(), removed: !!m.removed, as: !!m.autoShaded, cr: m.cornersRot ? m.cornersRot.slice() : null })),
@@ -4551,7 +4624,12 @@ function histSnapshot(label){
       labelPos: ed.label && ed.label.getPosition ? ed.label.getPosition() : null,
       moved: ed.moved ? { dx: ed.moved.dx, dy: ed.moved.dy } : null,
       boundary: ed.boundary ? ed.boundary.slice() : null
-    })),
+    };
+}
+function histSnapshot(label){
+  return {
+    label,
+    eds: layoutRegistry.map(histEdSnap),
     solarGroupId,
     annots: annots.map(a => ({ a, center: a.center, rot: a.rot, w: a.w, h: a.h })),
     bnd: { grp: snapGroup(bldPickGroupId), path: lastAreaPolygonPath ? lastAreaPolygonPath.slice() : null, name: currentBoundaryName, official: currentBoundaryOfficial },
@@ -10405,6 +10483,7 @@ function ridgeArm(){ if(RG.armed) return; const el = document.getElementById('ka
 /* 용마루(여러 개)·골을 q = { rs, vs, vg } 로 바꾸고 같은 형태로 다시 배치. ax = 새 용마루 방향(rad, 없으면 지금 방향) */
 function ridgeSet(gid, q, label, ax){ const ed = layoutByGroup(gid); const st = document.getElementById('roadviewStatus'); if(!ed || typeof ed.ridgeT !== 'number') return null; const key = ed.preset || ed.genPreset; if(!key || !LAYOUT_PRESETS[key]) return null; q = ridgeNorm(q); if(!q) return null; const newAx = ax != null ? ax : (ed.azRad || 0); const cur = ridgeNorm(ridgeQ(ed)); if(ax == null && JSON.stringify([q.rs.map(t => +t.toFixed(4)), q.vs.map(t => t == null ? null : +t.toFixed(4)), q.vg]) === JSON.stringify([cur.rs.map(t => +t.toFixed(4)), cur.vs.map(t => t == null ? null : +t.toFixed(4)), cur.vg])) return ed;
   const G = ridgeGeom(ed, newAx); const fromN = ed.modules.filter(m => !m.removed).length, tilt = typeof ed.tilt === 'number' ? ed.tilt : null, gp = ed.genPreset, fs = ed.frameSeq; const keep = { s4H: ed.s4H, s4Base: ed.s4Base, tsBaseH: ed.tsBaseH, ppEdges: ed.ppEdges, obst: ed.obst, siteGroup: ed.siteGroup, zoneOf: ed.zoneOf, zoneBase: ed.zoneBase, zoneRidge: ed.zoneRidge, bldName: ed.bldName };
+  if(q.rs.length !== cur.rs.length) ridgeMemSave(ed); /* 용마루 수가 바뀌기 직전 상태를 기억 → 그 수를 다시 누르면 이 상태로 */
   histCheckpoint(label || '용마루 이동'); const was = histMuted; histMuted = true; let ne = null; const custom = q.rs.length > 1 || Math.abs(q.rs[0] - 0.5) >= 0.0005 || ax != null; const F = ['ridgeT', 'ridges', 'valleys', 'valleyGap', 'ridgeCustom']; const old = F.map(k => ed[k]); ed.ridgeT = q.rs[0]; ed.ridges = q.rs; ed.valleys = q.vs; ed.valleyGap = q.vg; ed.ridgeCustom = custom; ed.__rax = newAx; ridgePut(ed.boundary, custom ? q : null, newAx);
   try{ applyLayoutPreset(key); if(fs){ const s = frameSeqParse(fs); if(s) frameSeqSetup(ed, s); } if(tilt != null && !ed.ridgeOver){ const ti = document.getElementById('panelTilt'); if(ti) ti.value = tilt; } layoutAxisLockDeg = newAx * 180 / Math.PI; try{ layCardRelayoutInner(gid); } finally { layoutAxisLockDeg = null; window.__wondanSeq = null; }
     ne = layoutRegistry[layoutRegistry.length - 1]; if(ne && ne !== ed && sameBoundary(ne.boundary, ed.boundary)){ Object.keys(keep).forEach(k => { if(keep[k] != null && ne[k] == null) ne[k] = keep[k]; }); ne.genPreset = gp || key; if(fs) ne.frameSeq = fs; } else ne = null; }catch(e){ console.warn('ridge set', e); } finally { histMuted = was; window.__wondanSeq = null; layoutAxisLockDeg = null; }
@@ -10413,6 +10492,22 @@ function ridgeSet(gid, q, label, ax){ const ed = layoutByGroup(gid); const st = 
   if(st){ st.style.color = ne ? 'var(--ink-soft)' : '#b3402a'; const pos = q.rs.map(t => mmTxt(G.D * t)).join(' · '); st.textContent = ne ? `⇕ 용마루 ${q.rs.length > 1 ? q.rs.length + '개 — ' : ''}${G.lo}쪽 처마에서 ${pos}mm${q.rs.length > 1 ? `(골 이격 한쪽 ${mmTxt(q.vg)}mm)` : `(${G.hi}쪽 ${mmTxt(G.D * (1 - q.rs[0]))}mm)`}로 다시 배치 — ${fromN.toLocaleString('ko-KR')}장 → ${ne.modules.filter(m => !m.removed).length.toLocaleString('ko-KR')}장.${ne.ridgeOver && q.rs.length === 1 ? ' ※ 이 형태는 용마루를 넘어 한 면으로 놓여 용마루 위치가 장수에 영향이 없거나 작을 수 있습니다.' : ''} 되돌리기 "↶ 이전으로".` : '⚠ 이 용마루로는 배치하지 못했습니다(면이 너무 좁을 수 있음) — "↶ 이전으로"로 되돌리세요.'; }
   return ne; }
 function ridgeMove(gid, t){ return ridgeSet(gid, { rs: [t] }, '용마루 이동'); }
+/* 2026-12-30e: 용마루 수를 1 → 2 → 3으로 바꿔 보다가 다시 1을 누르면, 가운데 한 개가 아니라 '1개였던 그때 상태'(옮겨 둔 용마루 위치·직접 뺀 모듈 포함)로 되돌림.
+   경계마다 용마루 수별 마지막 상태를 기억(RMEM). 유형·경사·방위가 그때와 다르면 쓰지 않음. 같은 수를 한 번 더 누르면 같은 간격(가운데)으로 */
+const RMEM = [];
+function ridgeSig(ed){ return [ed.preset || '', ed.genPreset || '', ed.frameSeq || '', typeof ed.tilt === 'number' ? ed.tilt : '', Math.round((ed.azRad || 0) * 1800 / Math.PI), ed.type || '', typeof ed.setbackM === 'number' ? ed.setbackM : '', ed.wattPerPanel || ''].join('|'); }
+function ridgeMemOf(path, make){ let e = RMEM.find(x => sameBoundary(x.b, path)); if(!e && make){ e = { b: path.slice(), n: {} }; RMEM.push(e); if(RMEM.length > 60) RMEM.shift(); } return e || null; }
+function ridgeMemSave(ed){ try{ if(!ed || !ed.boundary || typeof ed.ridgeT !== 'number' || ed.__editPreview) return; const Q = ridgeNorm(ridgeQ(ed)); if(!Q) return; ridgeMemOf(ed.boundary, true).n[Q.rs.length] = { snap: histEdSnap(ed), sig: ridgeSig(ed), live: ed.modules.filter(m => !m.removed).length, q: Q }; }catch(x){ console.warn('ridge mem', x); } }
+function ridgeMemHas(ed, n){ try{ const e = ridgeMemOf(ed.boundary); const M = e && e.n[n]; return !!(M && M.snap && M.snap.ed && M.snap.ed !== ed && !layoutRegistry.includes(M.snap.ed) && M.sig === ridgeSig(ed)); }catch(x){ return false; } }
+function ridgeRecall(gid, n){ const cur = layoutByGroup(gid); if(!cur || !cur.boundary || !ridgeMemHas(cur, n)) return null; const st = document.getElementById('roadviewStatus');
+  const M = ridgeMemOf(cur.boundary).n[n]; const curQ = ridgeNorm(ridgeQ(cur)), fromN = cur.modules.filter(m => !m.removed).length;
+  ridgeMemSave(cur); histCheckpoint(`용마루 ${n}개(이전 상태로)`);
+  const C = histSnapshot('용마루'); C.eds = C.eds.map(x => x.ed === cur ? M.snap : x); if(C.solarGroupId === cur.groupId) C.solarGroupId = M.snap.ed.groupId;
+  try{ histRestore(C); }catch(e){ console.warn('ridge recall', e); return null; }
+  const ne = M.snap.ed; try{ lhMark(ne.boundary); selLayout(ne.groupId, true); scheduleLayoutCards(); }catch(e){}
+  if(st){ const G = ridgeGeom(ne); const Q = ridgeNorm(ridgeQ(ne)); st.style.color = 'var(--ink-soft)'; st.textContent = `↩ 용마루 ${n}개 — ${curQ ? curQ.rs.length + '개로 바꾸기 전' : '이전'} 상태로 되돌렸습니다(${G && Q ? G.lo + '쪽 처마에서 ' + Q.rs.map(t => mmTxt(G.D * t)).join(' · ') + 'mm, ' : ''}직접 빼거나 옮긴 모듈 포함): ${fromN.toLocaleString('ko-KR')}장 → ${ne.modules.filter(m => !m.removed).length.toLocaleString('ko-KR')}장. 같은 간격으로 놓으려면 [${n}]을 한 번 더 누르세요. 되돌리기 "↶ 이전으로".`; }
+  return ne; }
+function ridgeCount(gid, n){ const ed = layoutByGroup(gid); if(!ed) return null; const Q = ridgeNorm(ridgeQ(ed)); if(Q && Q.rs.length !== n){ const r = ridgeRecall(gid, n); if(r) return r; } return ridgeEven(gid, n); }
 function ridgeEven(gid, n){ const ed = layoutByGroup(gid); if(!ed) return null; return ridgeSet(gid, { rs: Array.from({ length: n }, (_, i) => (2 * i + 1) / (2 * n)), vg: ridgeQ(ed).vg }, `용마루 ${n}개`); }
 function ridgeAddAt(gid, ll){ const ed = layoutByGroup(gid), G = ridgeGeom(ed); if(!G) return null; const t = Math.max(1, Math.min(G.D - 1, Math.round((G.yOf(ll) - G.Y0) * 10) / 10)) / G.D; const q = ridgeQ(ed); if(q.rs.some(r => Math.abs(r - t) * G.D < 2)){ const st = document.getElementById('roadviewStatus'); if(st){ st.style.color = '#b3402a'; st.textContent = '⚠ 이미 있는 용마루에서 2m 넘게 떨어진 곳에 넣어 주세요.'; } return null; } return ridgeSet(gid, { rs: q.rs.concat([t]), vs: [], vg: q.vg }, '용마루 추가'); }
 function ridgeDel(gid, i){ const ed = layoutByGroup(gid); if(!ed) return null; const q = ridgeQ(ed); if(q.rs.length < 2) return null; q.rs.splice(i, 1); return ridgeSet(gid, { rs: q.rs, vs: [], vg: q.vg }, '용마루 지우기'); }
@@ -10420,7 +10515,7 @@ function ridgeGapSet(gid, mm){ const v = parseFloat(String(mm).replace(/,/g, '')
 /* i번째 용마루를 한쪽 처마에서 v(mm) 자리로 */
 function ridgeMm(gid, side, v, i){ const ed = layoutByGroup(gid), G = ridgeGeom(ed); const m = parseFloat(String(v).replace(/,/g, '')) / 1000; if(!G || !(m >= 0.5 && m <= G.D - 0.5)){ const st = document.getElementById('roadviewStatus'); if(st && G){ st.style.color = '#b3402a'; st.textContent = `⚠ 용마루 위치는 500 ~ ${mmTxt(G.D - 0.5)}mm 사이로 넣어 주세요(건물 폭 ${mmTxt(G.D)}mm).`; } return; } const q = ridgeQ(ed); q.rs[i || 0] = (side === 'lo' ? m : G.D - m) / G.D; if(q.rs.length > 1) q.vs = []; ridgeSet(gid, q, '용마루 이동'); }
 function ridgeRowHtml(ed){ const G = ridgeGeom(ed); if(!G) return ''; const Q = ridgeNorm(ridgeQ(ed)), n = Q.rs.length; const bs = 'style="font-size:11px;padding:1px 7px;border:1px solid var(--card-line);border-radius:4px;background:#fff;cursor:pointer;font-weight:700;"', on = 'style="font-size:11px;padding:1px 7px;border:1px solid #1E2B4F;border-radius:4px;background:#1E2B4F;color:#fff;cursor:pointer;font-weight:700;"'; const inp = (side, v, i) => `<input type="number" step="100" min="500" value="${mmNum(v)}" aria-label="용마루까지 거리(mm)" style="width:70px;font-size:11.5px;padding:1px 3px;" onkeydown="event.stopPropagation();if(event.key==='Enter'){event.preventDefault();ridgeMm(${ed.groupId}, '${side}', this.value, ${i});}">`; const W = 'display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11.5px;margin:5px 0 0;';
-  const cnt = `<div style="${W}"><span style="font-weight:700;" title="지붕 꼭대기 선의 수. 2개 이상이면 그 사이에 골이 생기고 면마다 따로 배치합니다">용마루 수</span>${[1, 2, 3, 4].map(k => `<button type="button" ${k === n ? on : bs} onclick="ridgeEven(${ed.groupId}, ${k})" title="같은 간격으로 ${k}개">${k}</button>`).join('')}<button type="button" ${bs} onclick="ridgeDrawStart(${ed.groupId})" title="지도에서 용마루를 직접 그립니다(끌거나 두 점 클릭) — 여러 개 가능, Enter = 배치">✏ 직접 긋기</button></div>`;
+  const cnt = `<div style="${W}"><span style="font-weight:700;" title="지붕 꼭대기 선의 수. 2개 이상이면 그 사이에 골이 생기고 면마다 따로 배치합니다">용마루 수</span>${[1, 2, 3, 4].map(k => { const mem = k !== n && ridgeMemHas(ed, k); return `<button type="button" ${k === n ? on : bs} onclick="ridgeCount(${ed.groupId}, ${k})" aria-label="용마루 ${k}개${mem ? ' — 아까 상태로 되돌리기' : ''}" title="${mem ? `아까 ${k}개였던 상태(용마루 위치·직접 고친 모듈)로 되돌립니다. 그 뒤 한 번 더 누르면 같은 간격으로` : k === n ? `지금 ${k}개 — 다시 누르면 같은 간격(${k === 1 ? '가운데' : '균등'})으로 맞춤` : `같은 간격으로 ${k}개`}">${k}${mem ? '↩' : ''}</button>`; }).join('')}<button type="button" ${bs} onclick="ridgeDrawStart(${ed.groupId})" title="지도에서 용마루를 직접 그립니다(끌거나 두 점 클릭) — 여러 개 가능, Enter = 배치">✏ 직접 긋기</button></div>`;
   if(n > 1) return cnt + `<div style="${W}" title="${G.lo}쪽 처마 끝에서 각 용마루까지 거리. 숫자를 고치고 Enter"><span style="font-weight:700;">위치</span>${G.lo}쪽에서 ${Q.rs.map((t, i) => `<span style="white-space:nowrap;">${i + 1}) ${inp('lo', G.D * t, i)}</span>`).join('')} mm</div><div style="${W}" title="골(두 지붕이 만나는 낮은 선) 양쪽으로 비우는 거리"><span style="font-weight:700;">골 이격</span>한쪽 <input type="number" step="100" min="0" value="${mmNum(Q.vg)}" aria-label="골 이격(mm)" style="width:60px;font-size:11.5px;padding:1px 3px;" onkeydown="event.stopPropagation();if(event.key==='Enter'){event.preventDefault();ridgeGapSet(${ed.groupId}, this.value);}"> mm</div>`;
   return cnt + `<div style="${W}" title="처마 끝에서 용마루까지 거리. 숫자를 고치고 Enter — 또는 지도에서 흰 용마루 선을 끌어 옮기세요"><span style="font-weight:700;">용마루 위치</span>${G.lo}쪽 ${inp('lo', G.D * Q.rs[0], 0)} ${G.hi}쪽 ${inp('hi', G.D * (1 - Q.rs[0]), 0)} mm${ed.ridgeCustom ? `<button type="button" ${bs} onclick="ridgeMove(${ed.groupId}, 0.5)">가운데로</button>` : ' <span style="color:var(--ink-soft);">(가운데)</span>'}</div>`; }
 /* ----- 용마루 직접 긋기: 끌거나 두 점을 클릭 → 벽과 나란한 선으로 맞춤. 여러 개 그은 뒤 Enter(또는 오른쪽 클릭 → 배치). 지금 용마루는 새로 그은 선으로 바뀜 ----- */
@@ -10613,7 +10708,7 @@ function ctxItems(ll){ /* 반환 { title, items } | null */
   if(ed){ selLayout(ed.groupId, true); const n = ed.modules.filter(m => !m.removed).length; const G = ridgeGeom(ed); const zb = ed.type !== 'ground' ? zoneBaseOf(ed) : null; const items = [{ t: hit ? '모듈 빼기·추가 (누른 자리)' : '모듈 빼기·추가', sub: { title: '모듈 편집', items: ctxModItems(hit).concat([{ t: '도구: 한 장씩 빼기', f: () => meSet('del', 'one') }, { t: '도구: 줄 빼기', f: () => meSet('del', 'row') }, { t: '도구: 한 장씩 추가', f: () => meSet('add', 'one') }, { t: '도구: 줄 추가', f: () => meSet('add', 'row') }]) } }];
     if(ed.type !== 'ground'){ items.push({ t: '설치 형태 바꾸기', sub: ctxTypes(ed.preset || ed.genPreset, k => { selLayout(ed.groupId, true); selPickType(k); }) }, { t: '구역 나누기', sub: ctxZoneSub(() => { selLayout(ed.groupId, true); selZone(); }, ll, zb ? () => selZoneRedo() : null) });
       if(G){ const Q = ridgeNorm(ridgeQ(ed)), nr = Q.rs.length, y = (G.yOf(ll) - G.Y0) / G.D; let ni = 0; Q.rs.forEach((t, i) => { if(Math.abs(t - y) < Math.abs(Q.rs[ni] - y)) ni = i; });
-        items.push({ t: `용마루 (${nr}개)`, sub: { title: '용마루', items: [{ inp: nr === 1 ? [{ l: `${G.lo}쪽 처마에서`, v: mmNum(G.D * Q.rs[0]), f: v => ridgeMm(ed.groupId, 'lo', v, 0) }, { l: `${G.hi}쪽 처마에서`, v: mmNum(G.D * (1 - Q.rs[0])), f: v => ridgeMm(ed.groupId, 'hi', v, 0) }] : Q.rs.map((t, i) => ({ l: `${i + 1}번 (${G.lo}쪽에서)`, v: mmNum(G.D * t), f: v => ridgeMm(ed.groupId, 'lo', v, i) })).concat([{ l: '골 이격(한쪽)', v: mmNum(Q.vg), f: v => ridgeGapSet(ed.groupId, v) }]) }, { t: '✏ 용마루 직접 긋기', b: 1, f: () => ridgeDrawStart(ed.groupId) }, { t: '여기에 용마루 하나 더', f: () => ridgeAddAt(ed.groupId, ll) }, nr === 1 ? { t: '용마루를 여기로 옮기기', f: () => ridgeMove(ed.groupId, Math.max(1, Math.min(G.D - 1, Math.round(y * G.D * 10) / 10)) / G.D) } : { t: `가까운 용마루(${ni + 1}번) 지우기`, red: 1, f: () => ridgeDel(ed.groupId, ni) }, { sep: 1 }].concat([2, 3, 4].map(k => ({ t: `같은 간격으로 ${k}개`, on: false, f: () => ridgeEven(ed.groupId, k) })), [{ t: '가운데 한 개로', dis: !ed.ridgeCustom, f: () => ridgeMove(ed.groupId, 0.5) }, { sep: 1 }, { t: '용마루 방향 90° 바꾸기', f: () => layCardTurn(ed.groupId, 90) }]) } }); }
+        items.push({ t: `용마루 (${nr}개)`, sub: { title: '용마루', items: [{ inp: nr === 1 ? [{ l: `${G.lo}쪽 처마에서`, v: mmNum(G.D * Q.rs[0]), f: v => ridgeMm(ed.groupId, 'lo', v, 0) }, { l: `${G.hi}쪽 처마에서`, v: mmNum(G.D * (1 - Q.rs[0])), f: v => ridgeMm(ed.groupId, 'hi', v, 0) }] : Q.rs.map((t, i) => ({ l: `${i + 1}번 (${G.lo}쪽에서)`, v: mmNum(G.D * t), f: v => ridgeMm(ed.groupId, 'lo', v, i) })).concat([{ l: '골 이격(한쪽)', v: mmNum(Q.vg), f: v => ridgeGapSet(ed.groupId, v) }]) }, { t: '✏ 용마루 직접 긋기', b: 1, f: () => ridgeDrawStart(ed.groupId) }, { t: '여기에 용마루 하나 더', f: () => ridgeAddAt(ed.groupId, ll) }, nr === 1 ? { t: '용마루를 여기로 옮기기', f: () => ridgeMove(ed.groupId, Math.max(1, Math.min(G.D - 1, Math.round(y * G.D * 10) / 10)) / G.D) } : { t: `가까운 용마루(${ni + 1}번) 지우기`, red: 1, f: () => ridgeDel(ed.groupId, ni) }, { sep: 1 }].concat([1, 2, 3, 4].filter(k => k !== nr && ridgeMemHas(ed, k)).map(k => ({ t: `↩ 아까 ${k}개였던 상태로 되돌리기`, b: 1, f: () => ridgeRecall(ed.groupId, k) })), [2, 3, 4].map(k => ({ t: `같은 간격으로 ${k}개`, on: false, f: () => ridgeEven(ed.groupId, k) })), [{ t: '가운데 한 개로', dis: !ed.ridgeCustom, f: () => ridgeMove(ed.groupId, 0.5) }, { sep: 1 }, { t: '용마루 방향 90° 바꾸기', f: () => layCardTurn(ed.groupId, 90) }]) } }); }
       const f = bldFacing(ed.boundary); if(f){ const rs = (w, h) => { selLayout(ed.groupId, true); SEL.b = ed.boundary.slice(); TS.b = ed.boundary.slice(); TS.isNew = false; TS.__wh = [w, h]; typeStripResize(); TS.__wh = null; if(TS.b) SEL.b = TS.b.slice(); typeStripClose(); selSync(); scheduleLayoutCards(); }; items.push({ t: '건물 치수·모양·회전', sub: { title: '건물 치수·모양·회전', items: [{ inp: [{ l: '가로(긴 쪽) mm', v: mmNum(f.long), f: v => rs(v, mmNum(f.short)) }, { l: '세로(짧은 쪽) mm', v: mmNum(f.short), f: v => rs(mmNum(f.long), v) }] }, { sep: 1 }].concat(ctxShape().items) } }); } }
     items.push({ sep: 1 }, { t: '☀ 음영 비교(고려 전·후)', f: () => scOpen(ed.groupId) }, { t: '📐 측면·입체 보기(모듈 간격)', f: () => svOpen(ed.groupId) });
     items.push({ sep: 1 }, ctxUndoItem(), { t: '이 배치 삭제', red: 1, f: () => removeSolarLayout(ed.groupId) }); return { title: `${ed.bldName || '배치'} · ${layoutTypeLabel(ed)} ${n.toLocaleString('ko-KR')}장`, items }; }
@@ -11714,7 +11809,7 @@ function modalOpen(){ try{
 /* 지금 Esc가 '끌 것'(도구·입력·창)이 있는지 — 있으면 Esc는 그것만 끄고 되돌리기는 하지 않음 */
 function escBusy(){ try{
     if(cmdBuf) return 'cmd';
-    if(RO.on || REC.on || ZN.on || RD.on || DIM.kind || SV.on || SC.on) return 'tool';
+    if(RO.on || REC.on || ZN.on || RD.on || DIM.kind || SV.on || SC.on || PSEL.on) return 'tool';
     if(CAD.stage) return 'cad';
     if(mapMode && mapMode !== 'normal') return 'mode';
     if(bldEdit || shrinkEdit || geomTool || outlineDrag || (typeof moveSel !== 'undefined' && moveSel)) return 'edit';
@@ -13925,6 +14020,7 @@ setInterval(() => {
   if(!t) return;
   const show = (!!(lastAreaPolygonPath && lastAreaPolygonPath.length >= 3) || !!(lastParcelPath && lastParcelPath.length >= 3) || layoutRegistry.length > 0) && !bldEdit && !roadviewOn;
   t.style.display = show ? 'flex' : 'none';
+  try{ pselSync(); }catch(e){}
 }, 400);
 const EDGE_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"><rect x="2" y="2" width="10" height="10" rx="2" fill="#FFD23F" stroke="#C2148A" stroke-width="2"/></svg>');
 // ===== ↔ 경계 조정: 꼭짓점 끌기 · 변(노란 네모) 끌어 평행 이동 · 전체 이동 · 회전 · 꼭짓점 추가/삭제 · 사각형으로 · 직각 보정 =====
@@ -14843,6 +14939,7 @@ document.addEventListener('keydown', e => {
   if(e.key !== 'Escape' || e.defaultPrevented) return;
   if(/input|textarea|select/i.test((e.target || {}).tagName || '') || (e.target && e.target.isContentEditable)) return;
   const st = document.getElementById('roadviewStatus'); const say = t => { if(st){ st.style.color = 'var(--ink-soft)'; st.textContent = t; } };
+  if(typeof PSEL !== 'undefined' && PSEL.on){ parcelBoxStop(); say('▭ 필지 끌어 고르기를 끝냈습니다.'); return; }
   if(typeof XB !== 'undefined' && XB.mode){ xbCancel(); say('건물 넣기를 취소했습니다.'); return; }
   if(typeof PP !== 'undefined' && PP.ed){ if(PP.mode !== 'edge'){ PP.pts = []; PP.mode = 'edge'; ppRender(); say('그리던 선·면을 취소했습니다.'); return; } ppEditEnd(); say('🧱 파라펫 편집을 마쳤습니다.'); return; }
   const s4m = document.getElementById('s4Modal'); if(s4m && s4m.style.display === 'block'){ s4Close3D(); return; }
@@ -16612,7 +16709,7 @@ async function multiMapDraw(){
       const f = d && d.response && d.response.status === 'OK' && d.response.result && d.response.result.featureCollection && d.response.result.featureCollection.features && d.response.result.featureCollection.features[0];
       const path = f ? (parseVworldGeom(f.geometry) || parseVworldGeom((f.properties || {}).ag_geom)) : null;
       if(multiReport !== R) return;
-      if(path && path.length >= 3){ const pg = new kakao.maps.Polygon({ map, path: path.map(q => new kakao.maps.LatLng(q.lat, q.lng)), strokeWeight: 2.5, strokeColor: multiMapColor(r), strokeOpacity: 0.95, fillColor: multiMapColor(r), fillOpacity: 0.12, zIndex: 4 }); multiMapOv.push(pg); (r.__ov = r.__ov || []).push(pg); if(r.excluded) pg.setMap(null); }
+      if(path && path.length >= 3){ r.__path = path.map(q => new kakao.maps.LatLng(q.lat, q.lng)); r.__pnu = (f.properties || {}).pnu || ''; /* 2026-12-30e: 배치도 '한 번에 배치'용 */ const pg = new kakao.maps.Polygon({ map, path: path.map(q => new kakao.maps.LatLng(q.lat, q.lng)), strokeWeight: 2.5, strokeColor: multiMapColor(r), strokeOpacity: 0.95, fillColor: multiMapColor(r), fillOpacity: 0.12, zIndex: 4 }); multiMapOv.push(pg); (r.__ov = r.__ov || []).push(pg); if(r.excluded) pg.setMap(null); }
     }catch(e){ /* 브이월드 응답 없음: 경계 없이 번호만 */ }
   }
 }
@@ -16663,7 +16760,7 @@ function multiRender(noScroll){
       <div style="font-size:12.5px;line-height:1.6;margin-top:4px;">${r.chargeRows.map(c => `${escLand(c.label)} <b>${n0(c.amount)}원</b> <span class="sum-muted">(${escLand(c.note)})</span>`).join('<br>')}<br>토목공사비(추정) <b>${n0(r.civilTotal)}원</b>${multiFlagText(r).length ? '<br>' + multiFlagText(r).map(escLand).join(' · ') : ''}${r.uses.length ? `<br><span class="sum-muted">토지이용계획: ${r.uses.map(u => escLand(u.name + (u.rel ? '(' + u.rel + ')' : ''))).join(', ')}</span>` : ''}</div></div>`).join('') : '';
   wrap.innerHTML = `<div class="card sum-card" id="multiCard">
     <div class="sum-head"><h2>여러 필지 분석 리포트 <span class="sum-muted" style="font-weight:400;">${T.n}필지 · ${when}</span></h2>
-      <span style="display:flex;gap:8px;margin-bottom:10px;"><button type="button" onclick="multiExportPdf()" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><button type="button" onclick="document.getElementById('multiWrap').innerHTML='';multiReport=null;multiMapClear();try{showRegionContacts();}catch(e){}" style="font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-soft);cursor:pointer;">닫기</button></span></div>
+      <span style="display:flex;gap:8px;margin-bottom:10px;"><button type="button" onclick="multiExportPdf()" style="font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font-weight:700;">📥 PDF 저장</button><button type="button" onclick="multiToLayout()" title="이 목록의 필지(뺀 필지 제외)를 배치도 탭에서 하나의 사업지로 한 번에 배치합니다. 맞닿은 필지는 한 경계로 합치고, 떨어진 필지가 있으면 방법을 묻습니다." style="font-size:12.5px;padding:5px 12px;border:1px solid #1E2B4F;border-radius:8px;background:#1E2B4F;color:#fff;cursor:pointer;font-weight:700;">🧩 배치도에 한 번에 배치</button><button type="button" onclick="document.getElementById('multiWrap').innerHTML='';multiReport=null;multiMapClear();try{showRegionContacts();}catch(e){}" style="font-size:12.5px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink-soft);cursor:pointer;">닫기</button></span></div>
     <div class="sum-grid">
       <div class="sum-row"><span class="sum-k">필지</span><span class="sum-v">전체 <b>${T.n}</b>필지 — 분석 ${T.nCalc} · 자동 계산 제외 ${T.nNoCalc} · 조회 실패 ${T.nFail}${T.nEx ? `<br><span style="color:#7A4E05;">✕ 뺀 필지 ${T.nEx}개: ${R.rows.map((r, i) => r.excluded ? `<a href="#" onclick="event.preventDefault();multiExclude(${i}, false)" title="다시 넣기">${i + 1} ${escLand(String(r.addr || r.input).split(' ').slice(-2).join(' '))} ↺</a>` : '').filter(Boolean).join(' · ')} · <a href="#" onclick="event.preventDefault();multiExcludeReset()">모두 다시 넣기</a></span>` : ''}</span></div>
       <div class="sum-row"><span class="sum-k">면적 합계</span><span class="sum-v"><b>${n0(T.area)}㎡</b> (약 ${n0(T.area / 3.3058)}평, 토지대장 면적이 조회된 ${T.nArea}필지) — ${jimokTxt || '-'}</span></div>
