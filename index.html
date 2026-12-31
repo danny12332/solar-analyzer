@@ -2069,7 +2069,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-31i';
+const APP_VERSION = '2026-12-31j';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -3234,7 +3234,7 @@ function milZoneNames(){ try{ return (lastLandInfo && Array.isArray(lastLandInfo
 /* 2026-12-29j: 지도 자리에서 구글 위성으로 전환(사용자: 링크보다 전환). 군사 관련 구역이 '포함'인 주소는 자동 전환, 그 밖에는 지도 오른쪽 위 [🌍 구글 위성] 버튼.
    GMAP_EMBED_KEY 가 비어 있으면 키 없는 삽입 주소(output=embed — 구글 공식 문서에 없는 형식, 2026-12-29 실제 크롬에서 표시 확인), 키를 넣으면 공식 Maps Embed API(place, maptype=satellite) */
 const GMAP_EMBED_KEY = '';
-const GM = { on: false, auto: true, src: '', key: '' };
+const GM = { on: false, auto: false, src: '', key: '' }; /* 2026-12-31j: 구글 위성은 자동으로 바꾸지 않음(사용자 요청) — 지도 오른쪽 위 단추·🪖 안내의 단추로 직접 전환(컨설팅·배치도 모두) */
 function gmPos(){ let ll = null; try{ ll = kakaoMarker && kakaoMarker.getPosition ? kakaoMarker.getPosition() : null; }catch(e){} try{ if(!ll) ll = ensureKakaoMap().getCenter(); }catch(e){} return ll; }
 function gmZoom(){ try{ const P = lastParcelPath; if(!P || P.length < 3) return 18; const la = P.map(q => q.getLat()), ln = P.map(q => q.getLng()); const h = (Math.max(...la) - Math.min(...la)) * 111000, w = (Math.max(...ln) - Math.min(...ln)) * 111000 * Math.cos(la[0] * Math.PI / 180); const st = document.getElementById('mapStage'); const vh = (st && st.clientHeight) || 460, vw = (st && st.clientWidth) || 800; for(let z = 19; z > 14; z--){ const mpp = 156543.03 * Math.cos(la[0] * Math.PI / 180) / Math.pow(2, z); if(h <= vh * mpp * 0.5 && w <= vw * mpp * 0.5) return z; } return 14; }catch(e){ return 18; } }
 function gmUrl(ll){ const q = ll.getLat().toFixed(6) + ',' + ll.getLng().toFixed(6), z = gmZoom(); return GMAP_EMBED_KEY ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(GMAP_EMBED_KEY)}&q=${q}&center=${q}&zoom=${z}&maptype=satellite&language=ko` : `https://maps.google.com/maps?q=${q}&t=k&z=${z}&hl=ko&output=embed`; }
@@ -3253,7 +3253,7 @@ document.addEventListener('click', e => { if(!GM.on || !e.target || !e.target.cl
    - 실제 크롬 확인(12-30, v30f 사이트에 넣어 봄): 부산 감전동(카카오·구글 반투명 겹침)·파주 축현리 136-4(필지선·건물 도형이 구글 위성의 지붕과 1~2m 안에서 겹침). setMapTypeId로 빈 타일셋을 바탕으로 쓰는 방법은 안 됨(스카이뷰가 그대로 나옴) → 타일 img를 CSS로 숨김, #kakaoMap 배경 그림(bg_tile.png)도 끔
    - 가정: 구글 삽입 화면이 요청한 z를 그대로 씀(최대 19). 그 단계 사진이 없는 곳에서 구글이 다른 단계로 바꾸면 축척이 2배 어긋남 — 그런 곳이 있는지는 미확인(필지선·건물 도형과 어긋나 보이면 그 경우)
    - 구글 화면은 조작 불가(pointer-events:none) — 지도를 옮기면 그동안은 옮긴 만큼 따라가고, 0.5초 뒤 새 중심으로 다시 불러와 바꿔 끼움(앞뒤 2장). 도면(PDF·DXF)에는 구글 사진이 들어가지 않음 */
-const GU = { on: false, auto: true, key: '', fr: [null, null], cur: -1, load: -1, t: 0, raf: 0, hooked: false, n: 0 };
+const GU = { on: false, auto: false, key: '', fr: [null, null], cur: -1, load: -1, t: 0, raf: 0, hooked: false, n: 0 };
 const GU_ZMAX = 19;
 function guLay(){ return document.body.getAttribute('data-rail') === 'railPaneLayout'; }
 function guGeo(){ const map = ensureKakaoMap(), proj = map.getProjection(), c = map.getCenter(), km = document.getElementById('kakaoMap'), st = document.getElementById('mapStage'); const D = 300; const cp = proj.containerPointFromCoords(c);
@@ -3669,8 +3669,8 @@ function csScrollTop(){ try{ ['#csRight', '.rail', '.main-col', '#resultsWrap', 
 const CS_INIT_HTML = {};
 window.addEventListener('DOMContentLoaded', () => { ['resultsWrap', 'kepcoResult', 'bldrgstResult', 'landInfoPanel', 'eumStatus', 'multiStatus', 'contactPanel'].forEach(id => { const el = document.getElementById(id); if(el) CS_INIT_HTML[id] = el.innerHTML; }); });
 function csResetForNewAddress(){
-  try{ GM.auto = true; GM.key = ''; milNoteOff = ''; gmHide(); }catch(e){} /* 새 주소 = 카카오 지도부터, 군사 구역이면 다시 자동 전환 */
-  try{ GU.auto = true; GU.key = ''; if(GU.on) guHide(); }catch(e){}
+  try{ GM.auto = false; GM.key = ''; milNoteOff = ''; gmHide(); }catch(e){} /* 새 주소 = 카카오 지도부터(2026-12-31j: 군사 구역이어도 자동 전환 안 함 — 직접 단추로) */
+  try{ GU.auto = false; GU.key = ''; if(GU.on) guHide(); }catch(e){}
   /* 2026-12-23e: 같은 주소로 다시 [위치 확인]해도 배치·경계·고른 필지·구역·음영용 건물까지 모두 처음 상태로(사용자 요청) */
   try{ if(typeof S4 !== 'undefined' && S4.active) s4Leave(); }catch(e){}
   try{ resetAllLayout(true); }catch(e){ console.warn('layout reset', e); }
