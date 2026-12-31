@@ -398,6 +398,10 @@
   .map-status{position:absolute;top:10px;left:10px;right:130px;z-index:5;display:none;align-items:flex-start;gap:6px;background:rgba(255,255,255,.95);border-radius:8px;padding:6px 8px 6px 10px;box-shadow:0 2px 10px rgba(0,0,0,.25);max-height:150px;overflow:auto;}
   .map-status p{margin:0;font-size:12px;line-height:1.45;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
   .map-status.expanded p{white-space:normal;}
+  /* 2026-12-31f: 배치도 탭(넓은 화면)에서는 알림 줄을 지도 위에 띄우지 않고 오른쪽 줄의 요약 아래에 둠(지도·치수를 가리지 않게 — 사용자 요청) */
+  .map-status.in-rail{position:sticky;left:auto;right:auto;z-index:2;margin:0 0 8px;background:#fff;border:1px solid #D1D5DB;border-radius:10px;box-shadow:none;padding:7px 8px 7px 10px;max-height:none;overflow:visible;}
+  .map-status.in-rail p{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12px;line-height:1.5;}
+  .map-status.in-rail.expanded p{-webkit-line-clamp:unset;display:block;}
   .bar-break{flex-basis:100%;height:0;}
   .fit-panel{position:absolute;left:50%;transform:translateX(-50%);top:58px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:94%;background:rgba(255,255,255,.97);border:2px solid #FFD23F;border-radius:10px;padding:7px 10px;box-shadow:0 3px 12px rgba(0,0,0,.3);font-size:12px;}
   .fit-panel button{border:1px solid #d8c27a;background:#fff;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:700;cursor:pointer;}
@@ -2057,7 +2061,7 @@ body.gs-apple, body.gs-apple button, body.gs-apple input, body.gs-apple select, 
 
 <script>
 // 버전: 파일을 고쳐 올릴 때마다 바꿈. 열린 페이지가 서버의 최신 파일과 다르면 위에 "새 버전" 띠를 보여 새로 고치게 함(다른 PC·브라우저 캐시 때문에 옛 화면이 남는 일 방지)
-const APP_VERSION = '2026-12-31e';
+const APP_VERSION = '2026-12-31f';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('appVer'); if(v) v.textContent = 'v' + APP_VERSION; const vc = document.getElementById('verCur'); if(vc) vc.textContent = 'v' + APP_VERSION;
   if(!/^https?:/.test(location.protocol)) return;
@@ -2921,7 +2925,7 @@ function ui2Apply(){
 // 2026-12-16: 배치도 탭 3단 화면(폭 1280px 이상) — 왼쪽 = 만들기(주소·①·②), 가운데 = 지도, 오른쪽 = 결과·편집·출력(합계·④·☀·⑤·⑥)
 //   오른쪽 묶음은 #railPaneLayout 안의 #layRight로 옮겨 화면 오른쪽에 고정(같은 요소를 옮기기만 하므로 기능·id·이벤트 그대로). 좁아지면 원래 자리로 되돌림
 /* 2026-12-31b: 오른쪽 기능 줄(.rail) 안의 항목을 보이게 할 때는 그 줄만 스크롤 — 창 전체가 같이 내려가 지도가 위로 밀리던 것 방지(구역 나누기를 켜면 창이 259px 내려갔음, 시험 화면 측정) */
-(function(){ const nat = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function(o){ try{ const rail = this.closest && this.closest('.rail'); if(rail && window.matchMedia('(min-width:981px)').matches && getComputedStyle(rail).overflowY !== 'visible'){ const rr = rail.getBoundingClientRect(), er = this.getBoundingClientRect(); const blk = (o && typeof o === 'object' && o.block) || 'start'; let pad = 8; try{ const sm = rail.querySelector('.lay-sum'); if(sm && sm !== this && !sm.contains(this) && getComputedStyle(sm).position === 'sticky') pad += sm.getBoundingClientRect().height; }catch(e){}
+(function(){ const nat = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function(o){ try{ const rail = this.closest && this.closest('.rail'); if(rail && window.matchMedia('(min-width:981px)').matches && getComputedStyle(rail).overflowY !== 'visible'){ const rr = rail.getBoundingClientRect(), er = this.getBoundingClientRect(); const blk = (o && typeof o === 'object' && o.block) || 'start'; let pad = 8; try{ const sm = rail.querySelector('.lay-sum'); if(sm && sm !== this && !sm.contains(this) && getComputedStyle(sm).position === 'sticky'){ pad += sm.getBoundingClientRect().height; const ms = rail.querySelector('.map-status.in-rail'); if(ms && ms !== this && !ms.contains(this) && ms.offsetParent) pad += ms.getBoundingClientRect().height + 6; } }catch(e){}
       const top = er.top - rr.top, bot = er.bottom - rr.bottom; let dy = 0; if(blk === 'nearest'){ if(top < pad) dy = top - pad; else if(bot > 0) dy = Math.min(bot + 8, top - pad); } else if(blk === 'center') dy = (er.top + er.height / 2) - (rr.top + (rr.height + pad) / 2); else if(blk === 'end') dy = bot + 8; else dy = top - pad;
       if(Math.abs(dy) > 1) rail.scrollTo({ top: rail.scrollTop + dy, behavior: (o && typeof o === 'object' && o.behavior) || 'auto' }); return; } }catch(e){} return nat.apply(this, arguments); }; })();
 const LAY3_RIGHT = ['4', '7', '5', '6'];
@@ -3604,6 +3608,11 @@ function agriRender(){
 function csTabMarks(){ try{ csQuickUpdate(); }catch(e){} try{ const q = document.getElementById('csQuick'); if(q && q.offsetHeight) document.body.style.setProperty('--csq-h', q.offsetHeight + 'px'); }catch(e){} try{ const k = (lastParcelPnu || '') + '|' + (lastLandInfo ? (lastLandInfo.jimok + lastLandInfo.area + (lastLandInfo.uses || []).length) : ''); if(k !== agriLastKey){ agriLastKey = k; const ar = document.getElementById('agArea'); if(ar && !ar.dataset.user) ar.value = ''; agriRender(); } }catch(e){} try{ sumModeApply(); }catch(e){} try{ csBriefApply(); }catch(e){} const has = { land: 'landInfoPanel', kepco: 'kepcoResult', bld: 'bldrgstResult', links: 'mapLinks', agri: 'agriHasLand' }; document.querySelectorAll('#csTabs button').forEach(b => { const id = has[b.dataset.t]; const el = id && document.getElementById(id); b.classList.toggle('has', !!(el && el.textContent.trim().length > 0)); }); }
 window.addEventListener('DOMContentLoaded', () => { try{ document.body.classList.add('gs-apple'); }catch(e){} let t = 'land'; try{ const v = localStorage.getItem('solarCsTab'); if(['land', 'kepco', 'bld', 'site', 'links', 'agri'].includes(v)) t = v; }catch(e){} csTab(t); setInterval(csTabMarks, 700); });
 /* 2026-12-31e: 배치도 탭(넓은 화면)은 창이 움직이지 않게 — 어떤 이유로든 창이 밀리면 맨 위로 되돌림(탭이 화면에 고정이라 창이 밀리면 지도가 탭 밑으로 들어감) */
+/* 2026-12-31f: 알림 줄 자리 — 배치도 탭·넓은 화면 = 오른쪽 줄 요약(#laySum) 바로 아래(같이 붙어 다님), 그 밖 = 지도 위(원래 자리) */
+function mstSync(){ try{ const w = document.getElementById('mapStatusWrap'), st = document.getElementById('mapStage'), sum = document.getElementById('laySum'); if(!w || !st) return; const b = document.body; const inRail = !!sum && b.classList.contains('ui2') && b.getAttribute('data-rail') === 'railPaneLayout' && window.matchMedia('(min-width:981px)').matches;
+    if(inRail){ if(sum.nextElementSibling !== w) sum.parentNode.insertBefore(w, sum.nextSibling); w.classList.add('in-rail'); const stick = getComputedStyle(sum).position === 'sticky'; w.style.position = stick ? '' : 'static'; w.style.top = stick ? Math.round(sum.getBoundingClientRect().height + 6) + 'px' : ''; }
+    else if(w.parentNode !== st || w.classList.contains('in-rail')){ w.classList.remove('in-rail'); w.style.top = ''; w.style.position = ''; const ref = document.getElementById('kakaoRoadviewWrap'); if(ref && ref.parentNode === st) st.insertBefore(w, ref); else st.appendChild(w); } }catch(e){ console.warn('mst', e); } }
+window.addEventListener('resize', () => { try{ mstSync(); }catch(e){} });
 function layLock(){ try{ const b = document.body; if(b.classList.contains('ui2') && b.getAttribute('data-rail') === 'railPaneLayout' && window.matchMedia('(min-width:981px)').matches){ if(window.scrollY || document.documentElement.scrollTop || b.scrollTop){ window.scrollTo(0, 0); document.documentElement.scrollTop = 0; b.scrollTop = 0; } } }catch(e){} }
 window.addEventListener('scroll', layLock, { passive: true, capture: true });
 function switchRailTab(paneId){
@@ -3613,6 +3622,7 @@ function switchRailTab(paneId){
   try{ gmSync(); setTimeout(guAuto, 300); }catch(e){} /* 2026-12-30g: 배치도 탭 = 구글 위성 바탕 단추·자동 전환 */
   try{ lay3Sync(); }catch(e){} /* 탭마다 3단 묶음 자리 맞춤 */
   try{ layLock(); setTimeout(layLock, 60); }catch(e){}
+  try{ mstSync(); }catch(e){}
   if(typeof mapZoomK !== 'undefined' && mapZoomK > 1){ try{ setMapZoom(1); mapZoomNote(); }catch(e){} } // 탭마다 지도 높이가 달라 탭을 옮기면 추가 확대를 풀어 줌
   if(document.body.classList.contains('ui2')) ui2Relayout();
   if(paneId === 'railPaneLayout' && typeof autoLayoutPending !== 'undefined' && autoLayoutPending){ autoLayoutPending = false; setTimeout(() => { try{ autoLayoutAfterSearch(); }catch(e){} }, 50); }
@@ -4191,7 +4201,7 @@ function clickedParcelsSummary(){
     let timer = null;
     const sync = () => {
       const t = (el.textContent || '').trim();
-      wrap.style.display = t ? 'flex' : 'none'; wrap.scrollTop = 0; wrap.classList.remove('expanded');
+      wrap.style.display = t ? 'flex' : 'none'; wrap.scrollTop = 0; wrap.classList.remove('expanded'); try{ mstSync(); }catch(e){}
       el.title = t ? '클릭하면 전체 내용을 펼칩니다' : '';
       clearTimeout(timer);
       if(/^[✅↶⟲✥🗑➕✂]/.test(t)) timer = setTimeout(() => { if((el.textContent || '').trim() === t) wrap.style.display = 'none'; }, 6000);
@@ -11046,7 +11056,7 @@ function ridgeClear(){ RG.ovs.forEach(o => { try{ o.setMap(null); }catch(e){} })
 function ridgeLines(q){ const n = ridgeNorm(q); const vv = ridgeVals(n); return n.rs.map((t, i) => ({ k: 'r', i, t })).concat(vv.map((t, i) => ({ k: 'v', i, t }))); }
 function ridgeSync(q){ const ed = ridgeEd(); if(!ed){ if(RG.ovs.length) ridgeClear(); return; } if(RG.drag && q == null) return; const G = ridgeGeom(ed); const Q = ridgeNorm(q != null ? q : ridgeQ(ed)); const L = ridgeLines(Q); const D = RG.drag; const sig = [ed.groupId, L.map(l => l.k + l.t.toFixed(5)).join(), (ed.azRad || 0).toFixed(5), G.X0.toFixed(1), G.Y0.toFixed(1), G.X1.toFixed(1), G.Y1.toFixed(1), D ? D.k + D.i : ''].join('|'); if(sig === RG.sig) return; ridgeClear(); RG.sig = sig; const map = ensureKakaoMap(); const many = Q.rs.length > 1;
   L.forEach(l => { try{ const y = G.Y0 + G.D * l.t, act = !!D && D.k === l.k && D.i === l.i; const path = [G.LL(G.X0, y), G.LL(G.X1, y)]; const st = l.k === 'r' ? [[7, '#1D1D1F', 0.55, 16, 'solid'], [3, act ? '#FFE500' : '#FFFFFF', 1, 17, 'solid']] : [[3, act ? '#FFE500' : '#00B7E8', 1, 17, 'shortdash']]; st.forEach(s => { RG.ovs.push(new kakao.maps.Polyline({ map, path, strokeWeight: s[0], strokeColor: s[1], strokeOpacity: s[2], strokeStyle: s[4], zIndex: s[3] })); });
-    const txt = act ? `${G.lo}쪽 ${mmTxt(y - G.Y0)} | ${G.hi}쪽 ${mmTxt(G.Y1 - y)}${!many && Math.abs(l.t - 0.5) < 0.0005 ? ' · 가운데' : ''}` : (l.k === 'r' ? '⇕ 용마루' + (many ? ' ' + (l.i + 1) : '') : '⇕ 골'); const o = new kakao.maps.CustomOverlay({ position: G.LL(G.X0 + (G.X1 - G.X0) * (l.k === 'r' ? 0.5 : 0.3), y), content: `<div style="pointer-events:none;background:${act ? '#FFE500' : l.k === 'r' ? 'rgba(255,255,255,.94)' : 'rgba(224,246,253,.94)'};color:#1D1D1F;font:800 ${act ? 12.5 : 10.5}px/1.35 sans-serif;padding:0 6px;border-radius:8px;white-space:nowrap;box-shadow:0 0 0 1.5px ${l.k === 'r' ? '#1D1D1F' : '#0089B0'};">${txt}</div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 18 }); o.setMap(map); RG.ovs.push(o); }catch(e){ console.warn('ridge', e); } }); }
+    const txt = act ? `${G.lo}쪽 ${mmTxt(y - G.Y0)} | ${G.hi}쪽 ${mmTxt(G.Y1 - y)}${!many && Math.abs(l.t - 0.5) < 0.0005 ? ' · 가운데' : ''}` : (l.k === 'r' ? '⇕ 용마루' + (many ? ' ' + (l.i + 1) : '') : '⇕ 골'); /* 2026-12-31f: 용마루 라벨 옆 [↻ 방향 전환] — 누르면 용마루(모듈 줄) 방향을 90° 돌려 같은 유형으로 다시 배치(카드의 [용마루 방향 바꾸기(90°)]와 같은 동작) */ const turn = (!act && !D && l.k === 'r' && l.i === 0 && (ed.preset || ed.genPreset)) ? `<button type="button" class="rg-turn" onclick="event.stopPropagation();layCardTurn(${ed.groupId},90)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ondblclick="event.stopPropagation()" title="용마루(모듈 줄) 방향을 90° 돌려 같은 경계·같은 유형으로 다시 배치합니다(남북지붕 ↔ 동서지붕). 다시 누르면 원래 방향. 되돌리기 ↶" aria-label="용마루 방향 90° 전환" style="pointer-events:auto;cursor:pointer;min-height:24px;font:800 11px/1.35 sans-serif;padding:2px 8px;border-radius:8px;border:1.5px solid #1E2B4F;background:#1E2B4F;color:#fff;white-space:nowrap;">↻ 방향 전환</button>` : ''; const o = new kakao.maps.CustomOverlay({ clickable: !!turn, position: G.LL(G.X0 + (G.X1 - G.X0) * (l.k === 'r' ? 0.5 : 0.3), y), content: `<div style="display:flex;align-items:center;gap:5px;pointer-events:none;">${turn}<div style="pointer-events:none;background:${act ? '#FFE500' : l.k === 'r' ? 'rgba(255,255,255,.94)' : 'rgba(224,246,253,.94)'};color:#1D1D1F;font:800 ${act ? 12.5 : 10.5}px/1.35 sans-serif;padding:0 6px;border-radius:8px;white-space:nowrap;box-shadow:0 0 0 1.5px ${l.k === 'r' ? '#1D1D1F' : '#0089B0'};">${txt}</div></div>`, xAnchor: 0.5, yAnchor: 0.5, zIndex: 18 }); o.setMap(map); RG.ovs.push(o); }catch(e){ console.warn('ridge', e); } }); }
 function ridgeNear(e, tol){ const ed = ridgeEd(); if(!ed) return null; const G = ridgeGeom(ed); const pr = ensureKakaoMap().getProjection(), c = roPx(e); let best = null, bd = tol || 8; ridgeLines(ridgeQ(ed)).forEach(l => { const y = G.Y0 + G.D * l.t; const a = pr.containerPointFromCoords(G.LL(G.X0, y)), b = pr.containerPointFromCoords(G.LL(G.X1, y)); const ex = b.x - a.x, ey = b.y - a.y, L2 = ex * ex + ey * ey || 1; const t = ((c.x - a.x) * ex + (c.y - a.y) * ey) / L2; if(t < 0.02 || t > 0.98) return; const d = Math.hypot(c.x - a.x - ex * t, c.y - a.y - ey * t); if(d <= bd){ bd = d; best = { ed, k: l.k, i: l.i, t: l.t }; } }); return best; }
 function ridgeArm(){ if(RG.armed) return; const el = document.getElementById('kakaoMap'); if(!el) return; RG.armed = true;
   const llOf = e => { const c = roPx(e); return ensureKakaoMap().getProjection().coordsFromContainerPoint(new kakao.maps.Point(c.x, c.y)); };
